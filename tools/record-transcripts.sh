@@ -1,6 +1,7 @@
 #!/bin/sh
 # Records the transcript of every case that has a command.
 set -eu
+unset CDPATH
 
 transcripts="$(dirname "$0")/../tests/transcripts"
 
@@ -10,7 +11,7 @@ for case_dir in "$transcripts"/*/*; do
         cd "$case_dir"
         trap 'rm -f output.txt.new' EXIT
         trap 'exit 1' HUP INT TERM
-        { sh ./command 2> /dev/null || :; } > output.txt.new
+        { sh ./command 2> /dev/null || :; } > output.txt.new || exit
         [ -s output.txt.new ] || {
             echo "${case_dir#"$transcripts"/}: the command printed nothing" >&2
             exit 1
