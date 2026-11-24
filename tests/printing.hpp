@@ -53,6 +53,13 @@ template <typename Value, typename Error> struct StringMaker<std::expected<Value
     }
 };
 
+// Prints a result without a value as its success or its error.
+template <typename Error> struct StringMaker<std::expected<void, Error>> {
+    static std::string convert(const std::expected<void, Error> &result) {
+        return result ? "success" : "unexpected " + Detail::stringify(result.error());
+    }
+};
+
 // Prints an error as the error it holds.
 template <typename Error> struct StringMaker<std::unexpected<Error>> {
     static std::string convert(const std::unexpected<Error> &failure) {

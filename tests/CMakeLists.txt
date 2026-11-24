@@ -2,6 +2,7 @@ include("${PROJECT_SOURCE_DIR}/cmake/test-dependencies.cmake")
 include(Catch)
 
 add_executable(mkatoms_tests
+    answer_set_test.cpp
     assignment_test.cpp
     cost_test.cpp
     entry_property_test.cpp

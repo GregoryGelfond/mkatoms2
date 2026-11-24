@@ -48,8 +48,9 @@ The registry of the names mkatoms uses: one concept, one name.
   being better. clingo's is positional, as in `Optimization: 1 0`, highest priority first; the
   DLV family's tags each weight with its level, as in `COST 1@2 0@1`, a higher level being a
   higher priority. A cost's **shape** is its number of priorities.
-- **answer set**: entries, plus assignments where the solver prints them, plus a cost where
-  reported.
+- **answer set** (`AnswerSet`): entries, plus assignments where the solver prints them, plus a cost
+  where reported. It owns the text its entries and assignments view, so it can be copied, moved
+  and reused.
 - **candidate**: the costed answer set with the best cost so far, not yet emitted.
 - **selection**: which answer sets are emitted: *optimal* (the default) or *every reported* (`-x`).
 - **conclusion**: what the solver concluded.
