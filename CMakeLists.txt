@@ -1,0 +1,21 @@
+cmake_minimum_required(VERSION 4.0)
+project(mkatoms VERSION 3.0.0 LANGUAGES CXX)
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT CMAKE_CXX_COMPILER_VERSION MATCHES "^16\\.2\\.")
+    message(FATAL_ERROR "mkatoms builds with g++ 16.2, not g++ ${CMAKE_CXX_COMPILER_VERSION}")
+endif()
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+
+include(cmake/warnings.cmake)
+
+add_library(mkatoms STATIC src/version.cpp)
+target_include_directories(mkatoms PUBLIC include)
+target_compile_definitions(mkatoms PRIVATE MKATOMS_VERSION="${PROJECT_VERSION}")
+target_link_libraries(mkatoms PRIVATE mkatoms_warnings)
+
+enable_testing()
+add_subdirectory(tests)

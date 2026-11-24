@@ -1,0 +1,36 @@
+[workspace]
+name = "mkatoms"
+channels = ["conda-forge"]
+platforms = ["osx-arm64", "linux-64"]
+
+[dependencies]
+clangxx = "==23.1.6"
+libcxx = "==23.1.6"
+cmake = "4.5.*"
+ninja = "*"
+clang-tools = "==23.1.6"
+llvm-tools = "==23.1.6"
+compiler-rt = "==23.1.6"
+hyperfine = "*"
+lizard = "1.26.*"
+pmd = "7.19.*"
+python = "*"
+pytest = "*"
+ruff = "*"
+mypy = "*"
+
+[target.linux-64.dependencies]
+gxx = "16.2.*"
+
+# The g++ with libstdc++ that the gcc preset builds with.
+[target.osx-arm64.activation.env]
+MKATOMS_GXX = "/opt/homebrew/bin/g++-16"
+
+[target.linux-64.activation.env]
+MKATOMS_GXX = "$CONDA_PREFIX/bin/g++"
+
+[tasks]
+test-clang = "cmake --preset clang-libcxx-debug && cmake --build --preset clang-libcxx-debug && ctest --preset clang-libcxx-debug"
+test-gcc = "cmake --preset gcc-libstdcxx-debug && cmake --build --preset gcc-libstdcxx-debug && ctest --preset gcc-libstdcxx-debug"
+# Runs both; extra arguments reach both ctest runs.
+test = "sh -c 'pixi run test-clang \"$@\" && pixi run test-gcc \"$@\"' test"

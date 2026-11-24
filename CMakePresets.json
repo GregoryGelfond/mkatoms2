@@ -1,0 +1,63 @@
+{
+    "version": 10,
+    "configurePresets": [
+        {
+            "name": "common",
+            "hidden": true,
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/${presetName}",
+            "cacheVariables": {
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+            }
+        },
+        {
+            "name": "clang-libcxx-debug",
+            "inherits": "common",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_CXX_COMPILER": "$env{CONDA_PREFIX}/bin/clang++",
+                "CMAKE_CXX_FLAGS": "-stdlib=libc++"
+            }
+        },
+        {
+            "name": "gcc-libstdcxx-debug",
+            "inherits": "common",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_CXX_COMPILER": "$env{MKATOMS_GXX}"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "clang-libcxx-debug",
+            "configurePreset": "clang-libcxx-debug"
+        },
+        {
+            "name": "gcc-libstdcxx-debug",
+            "configurePreset": "gcc-libstdcxx-debug"
+        }
+    ],
+    "testPresets": [
+        {
+            "name": "common",
+            "hidden": true,
+            "output": {
+                "outputOnFailure": true
+            },
+            "execution": {
+                "noTestsAction": "error"
+            }
+        },
+        {
+            "name": "clang-libcxx-debug",
+            "inherits": "common",
+            "configurePreset": "clang-libcxx-debug"
+        },
+        {
+            "name": "gcc-libstdcxx-debug",
+            "inherits": "common",
+            "configurePreset": "gcc-libstdcxx-debug"
+        }
+    ]
+}
