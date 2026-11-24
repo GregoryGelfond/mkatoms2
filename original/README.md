@@ -6,10 +6,11 @@ given permission to redistribute it here.
 
 ## Provenance
 
-- Source: `MKAtoms/trunk` of the ASKLab Subversion repository `svn+ssh://svn.asklab.net`,
-  revision 4914, 2024-02-15.
-- Contents: the files Subversion tracks at that revision, under the top directory
-  `mkatoms-2.20/`, without the working copy's `.svn` directory or any build product.
+- Source: a working copy of `MKAtoms/trunk` from the ASKLab Subversion repository
+  `svn+ssh://svn.asklab.net`, at revision 4913, with `mkatoms.c` at revision 4914 (2024-02-15),
+  the commit of release 2.20.
+- Contents: the files Subversion tracks in that working copy, each identical to its pristine copy,
+  under the top directory `mkatoms-2.20/`, without the `.svn` directory or any build product.
 - SHA-256: `9c3097830afed55454b1dcf122e011847c715d6135f195d6be8a162a8c81b28b`
 
 ## Licence

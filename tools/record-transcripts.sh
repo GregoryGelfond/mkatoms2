@@ -8,6 +8,13 @@ for case_dir in "$transcripts"/*/*; do
     [ -f "$case_dir/command" ] || continue
     (
         cd "$case_dir"
-        { sh ./command 2> /dev/null || :; } > output.txt
+        trap 'rm -f output.txt.new' EXIT
+        trap 'exit 1' HUP INT TERM
+        { sh ./command 2> /dev/null || :; } > output.txt.new
+        [ -s output.txt.new ] || {
+            echo "${case_dir#"$transcripts"/}: the command printed nothing" >&2
+            exit 1
+        }
+        mv -f output.txt.new output.txt
     )
 done
