@@ -52,16 +52,6 @@ std::optional<std::size_t> symbol_length(std::string_view text) {
     return prefix_length(text, continues_symbol);
 }
 
-// Returns the length of the integer that text begins with, if it begins with one.
-std::optional<std::size_t> integer_length(std::string_view text) {
-    const std::size_t sign = sign_length(text);
-    const std::size_t digits = prefix_length(text.substr(sign), is_digit);
-    if (digits == 0) {
-        return std::nullopt;
-    }
-    return sign + digits;
-}
-
 // Returns the length of the string that text begins with, if the string is closed.
 std::optional<std::size_t> string_length(std::string_view text) {
     constexpr std::string_view quote_or_escape = R"("\)";
@@ -92,6 +82,15 @@ std::optional<std::size_t> infinity_length(std::string_view text) {
 bool begins_with_symbol(std::string_view text) {
     const auto first_letter = std::ranges::find_if_not(text, is_underscore);
     return first_letter != text.end() && is_lowercase(*first_letter);
+}
+
+std::optional<std::size_t> integer_length(std::string_view text) {
+    const std::size_t sign = sign_length(text);
+    const std::size_t digits = prefix_length(text.substr(sign), is_digit);
+    if (digits == 0) {
+        return std::nullopt;
+    }
+    return sign + digits;
 }
 
 std::optional<std::size_t> TermScanner::term_length(std::string_view text) {

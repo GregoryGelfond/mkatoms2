@@ -13,6 +13,7 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 include(cmake/warnings.cmake)
 
 add_library(mkatoms STATIC
+    src/assignment.cpp
     src/entry.cpp
     src/refusal.cpp
     src/term_scanner.cpp

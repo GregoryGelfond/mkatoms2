@@ -1,6 +1,7 @@
 #include "mkatoms/entry.hpp"
 
 #include "mkatoms/refusal.hpp"
+#include "separated.hpp"
 #include "term_scanner.hpp"
 
 #include <cstddef>
@@ -36,42 +37,25 @@ EntryKind kind_of(std::string_view term) {
     return EntryKind::shown_term;
 }
 
-// Appends the entries of a line, stopping at the first that is malformed.
-std::expected<void, RefusalKind> append_entries(std::string_view line, std::string_view separator,
-                                                std::vector<Entry> &entries) {
-    if (line.empty()) {
-        return {};
-    }
-    TermScanner scanner;
-    std::string_view rest = line;
-    while (true) {
-        const std::optional<std::size_t> length = scanner.term_length(rest);
-        if (!length) {
-            return std::unexpected(RefusalKind::malformed_entry);
-        }
-        const std::string_view term = rest.substr(0, *length);
-        entries.push_back(Entry{term, kind_of(term)});
-        rest.remove_prefix(*length);
-        if (rest.empty()) {
-            return {};
-        }
-        if (!rest.starts_with(separator)) {
-            return std::unexpected(RefusalKind::malformed_entry);
-        }
-        rest.remove_prefix(separator.size());
-    }
-}
-
 } // namespace
 
 std::expected<void, RefusalKind> split_entries(std::string_view line, Separator separator,
                                                std::vector<Entry> &entries) {
     entries.clear();
-    const auto appended = append_entries(line, spelling(separator), entries);
-    if (!appended) {
-        entries.clear();
-    }
-    return appended;
+    TermScanner scanner;
+    const auto read_entry = [&scanner, &entries](std::string_view rest) {
+        const std::optional<std::size_t> length = scanner.term_length(rest);
+        if (length) {
+            const std::string_view term = rest.substr(0, *length);
+            entries.push_back(Entry{term, kind_of(term)});
+        }
+        return length;
+    };
+    return read_separated(line, spelling(separator), RefusalKind::malformed_entry, read_entry)
+        .or_else([&entries](RefusalKind refusal) -> std::expected<void, RefusalKind> {
+            entries.clear();
+            return std::unexpected(refusal);
+        });
 }
 
 } // namespace mkatoms

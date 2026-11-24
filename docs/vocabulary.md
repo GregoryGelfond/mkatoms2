@@ -42,7 +42,8 @@ The registry of the names mkatoms uses: one concept, one name.
     string, a tuple, `#inf` or `#sup`.
 - **separator** (`Separator`): the text between the entries of an answer-set line: one space in
   the clingo family (`Separator::space`), and `, ` in the DLV family (`Separator::comma_space`).
-- **assignment**: a clingcon variable and its integer value.
+- **assignment** (`Assignment`): a clingcon variable, which is a term, and its integer value,
+  printed `x=1`. A line of assignments separates them with single spaces.
 - **cost**: weights by priority. clingo's is positional; the DLV family's is level-tagged.
 - **answer set**: entries, plus assignments where the solver prints them, plus a cost where
   reported.

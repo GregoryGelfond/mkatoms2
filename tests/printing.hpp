@@ -1,6 +1,7 @@
 #ifndef MKATOMS_TESTS_PRINTING_HPP
 #define MKATOMS_TESTS_PRINTING_HPP
 
+#include "mkatoms/assignment.hpp"
 #include "mkatoms/entry.hpp"
 #include "mkatoms/refusal.hpp"
 
@@ -26,6 +27,13 @@ template <> struct StringMaker<mkatoms::RefusalKind> {
 template <> struct StringMaker<mkatoms::Entry> {
     static std::string convert(const mkatoms::Entry &entry) {
         return "{" + Detail::stringify(entry.text) + ", " + Detail::stringify(entry.kind) + "}";
+    }
+};
+
+// Prints an assignment as its variable and value.
+template <> struct StringMaker<mkatoms::Assignment> {
+    static std::string convert(const mkatoms::Assignment &assignment) {
+        return Detail::stringify(assignment.variable) + "=" + Detail::stringify(assignment.value);
     }
 };
 

@@ -12,6 +12,9 @@ namespace mkatoms {
 // Whether text begins with a symbol: underscores, then a lowercase letter.
 [[nodiscard]] bool begins_with_symbol(std::string_view text);
 
+// Returns the length of the integer that text begins with, if it begins with one.
+[[nodiscard]] std::optional<std::size_t> integer_length(std::string_view text);
+
 // Reads ground terms as solvers print them.
 class TermScanner {
   public:
