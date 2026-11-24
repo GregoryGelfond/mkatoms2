@@ -1,2 +1,6 @@
 in(2)
 ::endmodel
+in(3)
+::endmodel
+in(1)
+::endmodel
