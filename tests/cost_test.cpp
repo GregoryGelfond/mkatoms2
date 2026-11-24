@@ -1,0 +1,100 @@
+#include "mkatoms/cost.hpp"
+
+#include "mkatoms/refusal.hpp"
+#include "printing.hpp"
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+
+#include <cstdint>
+#include <expected>
+#include <limits>
+#include <ranges>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace {
+
+using mkatoms::Cost;
+using mkatoms::RefusalKind;
+
+// Returns the weights of a cost that was read, highest priority first.
+std::vector<std::int64_t> weights(const std::expected<Cost, RefusalKind> &cost) {
+    REQUIRE(cost.has_value());
+    return cost->weights() | std::ranges::to<std::vector>();
+}
+
+// Returns the positional cost that weights spell, which must be well formed.
+Cost positional(std::string_view weights) {
+    std::expected<Cost, RefusalKind> cost = Cost::positional(weights);
+    REQUIRE(cost.has_value());
+    return *std::move(cost);
+}
+
+} // namespace
+
+TEST_CASE("a positional cost keeps its weights in the order printed") {
+    CHECK(weights(Cost::positional("2")) == std::vector<std::int64_t>{2});
+    CHECK(weights(Cost::positional("1 0")) == std::vector<std::int64_t>{1, 0});
+}
+
+TEST_CASE("a levelled cost orders its weights from the highest level down") {
+    CHECK(weights(Cost::levelled("1@2 0@1")) == std::vector<std::int64_t>{1, 0});
+    CHECK(weights(Cost::levelled("0@1 1@2")) == std::vector<std::int64_t>{1, 0});
+}
+
+TEST_CASE("a higher-priority weight decides the comparison") {
+    CHECK(positional("1 1") > positional("1 0"));
+    CHECK(positional("0 9") < positional("1 0"));
+}
+
+TEST_CASE("costs of different length differ in shape") {
+    CHECK_FALSE(positional("1 0").same_shape(positional("2")));
+}
+
+TEST_CASE("costs of equal length have the same shape") {
+    CHECK(positional("1 0").same_shape(positional("5 7")));
+}
+
+TEST_CASE("a negative weight is a weight") {
+    CHECK(weights(Cost::positional("-5")) == std::vector<std::int64_t>{-5});
+}
+
+TEST_CASE("the extreme 64-bit weights are weights") {
+    CHECK(weights(Cost::positional("9223372036854775807 -9223372036854775808")) ==
+          std::vector<std::int64_t>{std::numeric_limits<std::int64_t>::max(),
+                                    std::numeric_limits<std::int64_t>::min()});
+}
+
+TEST_CASE("a weight beyond 64 bits is refused") {
+    const auto out_of_range = std::unexpected(RefusalKind::cost_out_of_range);
+    SECTION("positional") {
+        const std::string_view weights =
+            GENERATE("9223372036854775808", "-9223372036854775809", "1 9223372036854775808");
+        CAPTURE(weights);
+        CHECK(Cost::positional(weights) == out_of_range);
+    }
+    SECTION("levelled") { CHECK(Cost::levelled("9223372036854775808@1") == out_of_range); }
+}
+
+TEST_CASE("a level beyond 64 bits is refused") {
+    CHECK(Cost::levelled("1@9223372036854775808") ==
+          std::unexpected(RefusalKind::cost_out_of_range));
+}
+
+TEST_CASE("malformed costs are refused") {
+    const auto malformed = std::unexpected(RefusalKind::malformed_cost);
+    SECTION("positional") {
+        const std::string_view weights = GENERATE("x", "", "1  0", " 1", "1 ", "+1", "1.5", "1@1",
+                                                  "0x1", "1,0", "1x", "99999999999999999999x");
+        CAPTURE(weights);
+        CHECK(Cost::positional(weights) == malformed);
+    }
+    SECTION("levelled") {
+        const std::string_view pairs = GENERATE("1@", "1@2 3@2", "", "1", "@1", "1@1@1", "1@x",
+                                                "x@1", "1@1  0@2", "1@1,0@2", "1@2 0@1 ");
+        CAPTURE(pairs);
+        CHECK(Cost::levelled(pairs) == malformed);
+    }
+}

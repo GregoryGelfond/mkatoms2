@@ -14,6 +14,9 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
         -Wno-lifetime-safety-invalidation # takes a reference to a container as invalidated when
                                    # the container changes, which invalidates only references to
                                    # its elements, so it refuses every fill of a caller's vector
+        -Wno-lifetime-safety-suggestions # asks for [[clang::lifetimebound]] on every accessor
+                                   # that returns a view of its object, which g++ rejects as an
+                                   # unknown attribute
     )
 elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_compile_options(mkatoms_warnings INTERFACE

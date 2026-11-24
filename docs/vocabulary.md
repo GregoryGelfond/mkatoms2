@@ -44,7 +44,10 @@ The registry of the names mkatoms uses: one concept, one name.
   the clingo family (`Separator::space`), and `, ` in the DLV family (`Separator::comma_space`).
 - **assignment** (`Assignment`): a clingcon variable, which is a term, and its integer value,
   printed `x=1`. A line of assignments separates them with single spaces.
-- **cost**: weights by priority. clingo's is positional; the DLV family's is level-tagged.
+- **cost** (`Cost`): weights by priority, compared from the highest priority down, a lower cost
+  being better. clingo's is positional, as in `Optimization: 1 0`, highest priority first; the
+  DLV family's tags each weight with its level, as in `COST 1@2 0@1`, a higher level being a
+  higher priority. A cost's **shape** is its number of priorities.
 - **answer set**: entries, plus assignments where the solver prints them, plus a cost where
   reported.
 - **candidate**: the costed answer set with the best cost so far, not yet emitted.

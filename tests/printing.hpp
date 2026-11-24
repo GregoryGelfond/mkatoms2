@@ -2,6 +2,7 @@
 #define MKATOMS_TESTS_PRINTING_HPP
 
 #include "mkatoms/assignment.hpp"
+#include "mkatoms/cost.hpp"
 #include "mkatoms/entry.hpp"
 #include "mkatoms/refusal.hpp"
 
@@ -34,6 +35,13 @@ template <> struct StringMaker<mkatoms::Entry> {
 template <> struct StringMaker<mkatoms::Assignment> {
     static std::string convert(const mkatoms::Assignment &assignment) {
         return Detail::stringify(assignment.variable) + "=" + Detail::stringify(assignment.value);
+    }
+};
+
+// Prints a cost as its weights, highest priority first.
+template <> struct StringMaker<mkatoms::Cost> {
+    static std::string convert(const mkatoms::Cost &cost) {
+        return Detail::stringify(cost.weights());
     }
 };
 
