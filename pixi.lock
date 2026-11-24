@@ -58,6 +58,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libcups-2.3.3-h7a8fb5f_6.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libcurl-8.23.0-ha042cf0_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libcxx-23.1.6-ha0f52bf_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/libcxx-devel-23.1.6-h45a2b09_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libcxxabi-23.1.6-h9fd08b6_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libdeflate-1.26-h351257e_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/libedit-3.1.20260512-pl5321h373387f_0.conda
@@ -135,6 +136,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/fonts-conda-forge-1-hc364b38_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/iniconfig-2.3.1-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/kernel-headers_linux-64-4.18.0-he073ed8_9.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/libcxx-headers-23.1.6-h707e725_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/libgcc-devel_linux-64-16.2.0-he3ce08f_107.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/libstdcxx-devel_linux-64-16.2.0-h86e191b_107.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/lizard-1.26.1-pyhd8ed1ab_0.conda
@@ -897,6 +899,19 @@ packages:
   run_exports: {}
   size: 2054440
   timestamp: 1794984094133
+- conda: https://conda.anaconda.org/conda-forge/linux-64/libcxx-devel-23.1.6-h45a2b09_0.conda
+  sha256: 072bb0617100e4ee5192c4dfd84858d262481dc00e65f3803808b470cb97bf6d
+  md5: 8be20a2c7e3055a2f7db1b624c6f84db
+  depends:
+  - libcxx * h*
+  - libcxx >=23.1.6
+  - libcxx-headers >=23.1.6,<23.1.7.0a0
+  - tzdata
+  license: Apache-2.0 WITH LLVM-exception
+  license_family: Apache
+  run_exports: {}
+  size: 22493
+  timestamp: 1794984101666
 - conda: https://conda.anaconda.org/conda-forge/linux-64/libcxxabi-23.1.6-h9fd08b6_0.conda
   sha256: 42ccfcd01b22f5b5451bc9dd347f3bca36853ca73916674e2d1c4c5ef8fefddd
   md5: 24e823e2574283df3155a853d9c67f8e

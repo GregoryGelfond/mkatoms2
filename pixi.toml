@@ -6,6 +6,7 @@ platforms = ["osx-arm64", "linux-64"]
 [dependencies]
 clangxx = "==23.1.6"
 libcxx = "==23.1.6"
+libcxx-devel = "==23.1.6"
 cmake = "4.5.*"
 ninja = "*"
 clang-tools = "==23.1.6"
