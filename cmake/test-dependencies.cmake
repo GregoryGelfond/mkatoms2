@@ -10,3 +10,17 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(Catch2)
 
 list(APPEND CMAKE_MODULE_PATH "${catch2_SOURCE_DIR}/extras")
+
+# RapidCheck's own build sets C++11 and adds -Wall for its directory, so only its sources are
+# fetched (SOURCE_SUBDIR names a directory with no CMakeLists.txt) and the target below builds them.
+FetchContent_Declare(
+    rapidcheck
+    URL https://github.com/emil-e/rapidcheck/archive/2c3c4365aca21ef4e612768fdc95b1ce8b39a651.tar.gz
+    URL_HASH SHA256=d7c87d2a728b9cd7adec09aed44f34938cd1b0928b373f9b490c5b2f6d5ab9dc
+    SOURCE_SUBDIR sources-only
+)
+FetchContent_MakeAvailable(rapidcheck)
+
+file(GLOB_RECURSE rapidcheck_sources "${rapidcheck_SOURCE_DIR}/src/*.cpp")
+add_library(rapidcheck STATIC ${rapidcheck_sources})
+target_include_directories(rapidcheck SYSTEM PUBLIC "${rapidcheck_SOURCE_DIR}/include")

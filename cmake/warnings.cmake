@@ -8,6 +8,12 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
         -Wno-c++98-compat          # flags every feature newer than C++98, and the code is C++23
         -Wno-c++98-compat-pedantic # likewise, for the pedantic C++98 checks
         -Wno-padded                # reports the padding alignment requires, which is no defect
+        -Wno-switch-default        # asks for a default even when every enumerator has a case,
+                                   # which -Wcovered-switch-default forbids; -Wswitch-enum checks
+                                   # those switches for completeness
+        -Wno-lifetime-safety-invalidation # takes a reference to a container as invalidated when
+                                   # the container changes, which invalidates only references to
+                                   # its elements, so it refuses every fill of a caller's vector
     )
 elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_compile_options(mkatoms_warnings INTERFACE

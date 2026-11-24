@@ -12,7 +12,12 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 include(cmake/warnings.cmake)
 
-add_library(mkatoms STATIC src/version.cpp)
+add_library(mkatoms STATIC
+    src/entry.cpp
+    src/refusal.cpp
+    src/term_scanner.cpp
+    src/version.cpp
+)
 target_include_directories(mkatoms PUBLIC include)
 target_compile_definitions(mkatoms PRIVATE MKATOMS_VERSION="${PROJECT_VERSION}")
 target_link_libraries(mkatoms PRIVATE mkatoms_warnings)

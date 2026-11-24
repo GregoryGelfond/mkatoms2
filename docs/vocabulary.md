@@ -29,10 +29,19 @@ The registry of the names mkatoms uses: one concept, one name.
     time.
   - `event::OptimisationReported`: a cost statistic in the postamble.
   - `event::Postamble`: a line after the conclusion that does not change the run's meaning.
-- **entry**: one element of an answer-set line, either an atom or a shown term, validated on input.
-  - **atom**: a symbolic constant or a function term, optionally strongly negated with a leading
-    `-`.
-  - **shown term**: any other ground term, such as an integer, a string, a tuple, `#inf` or `#sup`.
+- **term**: a ground term as a solver prints it: a symbol, such as `a` or `_b'`, with optional
+  arguments and an optional leading `-` of strong negation; an integer; a string; a tuple; `#inf`;
+  or `#sup`.
+- **entry** (`Entry`): one element of an answer-set line, a term validated on input. Its kind
+  (`EntryKind`) is one of:
+  - **atom** (`EntryKind::atom`): a symbolic constant or a function term, such as `a` or
+    `f(g(1),"x")`.
+  - **negated atom** (`EntryKind::negated_atom`): an atom strongly negated with a leading `-`,
+    such as `-a` or `-p(1)`.
+  - **shown term** (`EntryKind::shown_term`): any other term, such as an integer (`-3` included), a
+    string, a tuple, `#inf` or `#sup`.
+- **separator** (`Separator`): the text between the entries of an answer-set line: one space in
+  the clingo family (`Separator::space`), and `, ` in the DLV family (`Separator::comma_space`).
 - **assignment**: a clingcon variable and its integer value.
 - **cost**: weights by priority. clingo's is positional; the DLV family's is level-tagged.
 - **answer set**: entries, plus assignments where the solver prints them, plus a cost where
@@ -41,4 +50,19 @@ The registry of the names mkatoms uses: one concept, one name.
 - **selection**: which answer sets are emitted: *optimal* (the default) or *every reported* (`-x`).
 - **conclusion**: what the solver concluded.
 - **view**: a function from an emitted answer set to bytes: *plain*, *facts* or *meta-model*.
-- **refusal**: a typed statement that the input cannot be read, with line number, kind and excerpt.
+- **refusal** (`Refusal`): a typed statement that the input cannot be read, with line number, kind
+  and excerpt. Its kinds (`RefusalKind`):
+  - `unrecognised_input`: the transcript is not the output of a supported solver.
+  - `unrecognised_line`: a line that the solver's protocol does not allow where it stands.
+  - `malformed_entry`: an answer-set line that is not well-formed terms joined by the solver's
+    separator.
+  - `malformed_assignment`: an assignments line that is not variables paired with integers.
+  - `malformed_cost`: a cost whose weights or levels are not integers, or that repeats a level.
+  - `cost_out_of_range`: a cost whose weight or level does not fit in 64 bits.
+  - `cost_shape_changed`: a cost with a different number of priorities from the run's earlier
+    costs.
+  - `cost_worsened`: a cost worse than the candidate's.
+  - `better_after_tie`: a cost better than that of tied optima already emitted.
+  - `unsupported_mode`: output of a solver mode that mkatoms does not read, such as multi-shot
+    solving or consequence enumeration.
+  - `shown_term_as_fact`: a shown term under the facts view, which cannot write it as a fact.
