@@ -1,0 +1,19 @@
+clingo version 5.8.2
+Reading from program.lp
+Solving...
+Answer: 1 (Time: 0.000s)
+in(2)
+Optimization: 2
+Answer: 2 (Time: 0.000s)
+in(3)
+Optimization: 3
+Answer: 3 (Time: 0.000s)
+in(1)
+Optimization: 1
+OPTIMUM FOUND
+
+Models       : 3
+  Optimum    : yes
+Calls        : 1
+Time         : 0.000s (Solving: 0.00s 1st Model: 0.00s Unsat: 0.00s)
+CPU Time     : 0.000s

@@ -1,0 +1,1 @@
+clingo --opt-mode=optN -n 0 program.lp

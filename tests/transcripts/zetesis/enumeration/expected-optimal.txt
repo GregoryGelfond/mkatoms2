@@ -1,0 +1,14 @@
+b
+c
+-d
+f(g(1),"q\"z")
+neg(-3)
+s("x y")
+::endmodel
+a
+c
+-d
+f(g(1),"q\"z")
+neg(-3)
+s("x y")
+::endmodel

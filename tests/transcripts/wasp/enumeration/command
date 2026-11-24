@@ -1,0 +1,1 @@
+gringo -o smodels program.lp | wasp -n 0

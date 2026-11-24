@@ -1,0 +1,7 @@
+WASP 2.0
+
+{in(2)}
+COST 2@1
+{in(1)}
+COST 1@1
+OPTIMUM

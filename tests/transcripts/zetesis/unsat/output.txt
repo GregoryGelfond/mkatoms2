@@ -1,0 +1,7 @@
+zetesis 0.8.0 | Copyright (c) 2026 Gregory Gelfond | MIT License
+Backend: CPU · 14 threads · direct source evaluation
+
+UNSATISFIABLE
+Models: 0
+
+Time: grounding 0.074 ms · solving 0.001 ms

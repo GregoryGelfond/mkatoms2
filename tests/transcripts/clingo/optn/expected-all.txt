@@ -1,0 +1,8 @@
+in(3)
+::endmodel
+in(1)
+::endmodel
+in(1)
+::endmodel
+in(2)
+::endmodel

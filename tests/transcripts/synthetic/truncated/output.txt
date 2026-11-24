@@ -1,0 +1,6 @@
+clingo version 5.8.2
+Reading from program.lp
+Solving...
+Answer: 1 (Time: 0.000s)
+s("x y") f(g(1),"q\"z") neg(-3) -d b c
+Answer: 2 (Time: 0.000s)

@@ -1,0 +1,1 @@
+clingo --time-limit=1 -n 0 program.lp

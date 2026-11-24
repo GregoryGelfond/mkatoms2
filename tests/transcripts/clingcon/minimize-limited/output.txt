@@ -1,0 +1,14 @@
+clingcon version 5.2.1
+Reading from program.lp
+Solving...
+Answer: 1 (Time: 0.000s)
+
+Assignment:
+x=2 y=2
+Cost: 2
+SATISFIABLE
+
+Models       : 1+
+Calls        : 1
+Time         : 0.000s (Solving: 0.00s 1st Model: 0.00s Unsat: 0.00s)
+CPU Time     : 0.000s

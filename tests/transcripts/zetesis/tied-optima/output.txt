@@ -1,0 +1,13 @@
+zetesis 0.8.0 | Copyright (c) 2026 Gregory Gelfond | MIT License
+Backend: CPU · 14 threads · eager grounding
+
+Answer: 1
+in(1)
+Optimization: 1 0
+Answer: 2
+in(2)
+Optimization: 1 0
+OPTIMUM FOUND
+Models: 2
+
+Time: grounding 0.180 ms · solving 0.191 ms

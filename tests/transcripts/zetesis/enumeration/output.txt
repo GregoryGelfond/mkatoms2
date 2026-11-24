@@ -1,0 +1,11 @@
+zetesis 0.8.0 | Copyright (c) 2026 Gregory Gelfond | MIT License
+Backend: CPU · 14 threads · eager grounding
+
+Answer: 1
+b c -d f(g(1),"q\"z") neg(-3) s("x y")
+Answer: 2
+a c -d f(g(1),"q\"z") neg(-3) s("x y")
+SATISFIABLE
+Models: 2
+
+Time: grounding 0.266 ms · solving 0.132 ms

@@ -1,0 +1,7 @@
+DLV 2.1.2
+
+{in(1)}
+COST 1@2 0@1
+{in(1)}
+{in(2)}
+OPTIMUM
