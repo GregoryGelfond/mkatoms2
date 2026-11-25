@@ -46,9 +46,9 @@ std::optional<std::uint64_t> decimal(std::string_view text) {
 }
 
 bool begins_with_version(std::string_view text) noexcept {
-    const std::size_t major = leading_digits(text);
-    return major != 0 && text.substr(major).starts_with('.') &&
-           leading_digits(text.substr(major + 1)) != 0;
+    const std::size_t major_length = leading_digit_count(text);
+    return major_length != 0 && text.substr(major_length).starts_with('.') &&
+           leading_digit_count(text.substr(major_length + 1)) != 0;
 }
 
 } // namespace mkatoms::clingo_family

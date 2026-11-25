@@ -38,8 +38,8 @@ class ClaspLines {
         detailed_statistics,    // after the summary, in the sections of detailed statistics
     };
 
-    // Whether an answer set completed without a cost line, which an optimisation prints with each.
-    enum class CostLines : std::uint8_t { none_missing, missing };
+    // Whether an answer set completed without a cost line.
+    enum class AnswerWithoutCostLine : std::uint8_t { none, completed };
 
     // Whether the summary's previous line was its Optimum statistic.
     enum class PreviousLine : std::uint8_t { other, optimum };
@@ -84,7 +84,7 @@ class ClaspLines {
 
     Stage stage_ = Stage::preamble;
     std::optional<std::uint64_t> last_answer_number_;
-    CostLines cost_lines_ = CostLines::none_missing;
+    AnswerWithoutCostLine answer_without_cost_line_ = AnswerWithoutCostLine::none;
     PreviousLine previous_line_ = PreviousLine::other;
 };
 

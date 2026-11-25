@@ -309,8 +309,8 @@ TEST_CASE("a cost line after an answer set printed without one is refused as uns
                                   std::unexpected(RefusalKind::unsupported_mode)});
 }
 
-// clasp_output.cpp prints an answer set's entry line and cost line each at the quiet levels that
-// allow it (lines 1015-1016).
+// clasp_output.cpp prints an answer set's entry line and its cost line each only at the quiet
+// levels that allow it (lines 1010-1011 and 1016-1017).
 TEST_CASE("a cost line in place of an entry line is refused as unsupported") {
     ClingoLines classifier = after_preamble();
     CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "Optimization: 2"}) ==

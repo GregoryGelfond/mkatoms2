@@ -104,17 +104,26 @@ std::vector<std::string> numbered_texts(const std::string &prefix, std::size_t c
            std::ranges::to<std::vector>();
 }
 
+// Returns the report of the improving answer set with a number, followed by its restatements.
+std::vector<Report> restated_reports(std::size_t number, const Weights &weights,
+                                     std::size_t restatement_count) {
+    const std::string text = "a" + std::to_string(number);
+    return std::views::iota(std::size_t{0}, restatement_count + 1) |
+           std::views::transform([&text, &weights](std::size_t report) {
+               return Report{text, weights, report == 0 ? Role::improving : Role::restatement};
+           }) |
+           std::ranges::to<std::vector>();
+}
+
 // Returns the reports of improving answer sets, a0, a1 and so on, each followed by restatements.
 std::vector<Report> improving_reports(const std::vector<Weights> &costs,
                                       const std::vector<std::size_t> &restatements) {
-    std::vector<Report> reports;
-    for (std::size_t index = 0; index < costs.size(); ++index) {
-        const std::string text = "a" + std::to_string(index);
-        reports.push_back(Report{text, costs[index], Role::improving});
-        reports.insert(reports.end(), restatements[index],
-                       Report{text, costs[index], Role::restatement});
-    }
-    return reports;
+    return std::views::zip(std::views::iota(std::size_t{0}), costs, restatements) |
+           std::views::transform([](const auto &improving) {
+               const auto &[number, weights, restatement_count] = improving;
+               return restated_reports(number, weights, restatement_count);
+           }) |
+           std::views::join | std::ranges::to<std::vector>();
 }
 
 // Returns reports of answer sets in a role with the optimal weights, in order.
@@ -215,15 +224,17 @@ Events report_events(const GeneratedRun &run, const Report &report, mkatoms::Eve
 
 // Returns the events of a generated run, ending with its proven optimum.
 Events events_of(const GeneratedRun &run) {
-    const auto first_settled = std::ranges::find(run.reports, Role::settled, &Report::role);
-    Events events;
-    for (auto report = run.reports.begin(); report != run.reports.end(); ++report) {
-        const mkatoms::Event header = report == first_settled
-                                          ? mkatoms::Event{event::SettledAnswersFollow{}}
-                                          : mkatoms::Event{event::AnswerBegins{}};
-        const Events reported = report_events(run, *report, header);
-        events.insert(events.end(), reported.begin(), reported.end());
-    }
+    const auto first_settled = static_cast<std::size_t>(std::ranges::distance(
+        run.reports.begin(), std::ranges::find(run.reports, Role::settled, &Report::role)));
+    Events events = std::views::zip(std::views::iota(std::size_t{0}), run.reports) |
+                    std::views::transform([&run, first_settled](const auto &placed) {
+                        const auto &[position, report] = placed;
+                        return report_events(run, report,
+                                             position == first_settled
+                                                 ? mkatoms::Event{event::SettledAnswersFollow{}}
+                                                 : mkatoms::Event{event::AnswerBegins{}});
+                    }) |
+                    std::views::join | std::ranges::to<Events>();
     events.push_back(event::OptimumProven{});
     return events;
 }
@@ -246,7 +257,7 @@ Texts reported_texts(const GeneratedRun &run) {
 // Returns the weights of the optimum a run proves.
 Weights optimum_of(const GeneratedRun &run) { return run.reports.back().weights; }
 
-// Returns the texts of the optima a run reports: its settled answer sets, or else its candidate.
+// Returns the texts of the optima a run reports: its answer sets with the optimal cost, each once.
 Texts optima_of(const GeneratedRun &run) {
     Texts optima = run.reports | std::views::filter([&run](const Report &report) {
                        return report.weights == optimum_of(run);

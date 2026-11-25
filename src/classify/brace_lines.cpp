@@ -57,8 +57,8 @@ bool is_brace_banner(std::string_view line, std::string_view banner_prefix) noex
         return false;
     }
     const std::string_view version = line.substr(banner_prefix.size());
-    const std::size_t major = leading_digits(version);
-    return major != 0 && version.substr(major).starts_with('.');
+    const std::size_t major_length = leading_digit_count(version);
+    return major_length != 0 && version.substr(major_length).starts_with('.');
 }
 
 bool is_brace_line(std::string_view line) noexcept {

@@ -137,9 +137,9 @@ The registry of the names mkatoms uses: one concept, one name.
   to the best cost, as WASP prints its optimum again. It replaces the candidate, so equal-cost
   reports are never emitted twice.
 - **another optimum**: a numbered answer set, not settled, reported with a cost equal to the
-  candidate's. A numbered protocol shows a repeat by restarting its numbering, so this is a
-  different answer set. The candidate and it are emitted, in that order, as settled answer sets.
-  `clingo --opt-mode=optN --quiet=1` lists its optima this way.
+  best cost. A numbered protocol shows a repeat by restarting its numbering, so this is a
+  different answer set. The pending candidate, if there is one, and it are emitted, in that order,
+  as settled answer sets. `clingo --opt-mode=optN --quiet=1` lists its optima this way.
 - **settled answer set**: a reported answer set that the solver will neither supersede nor restate,
   so it is emitted as reported. Settled answer sets begin where clingo restarts its answer numbering
   to list every optimum, where an answer set of the DLV family completes without a cost after costs

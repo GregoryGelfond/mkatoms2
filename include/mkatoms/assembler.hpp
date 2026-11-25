@@ -74,7 +74,7 @@ class Assembler {
     // The rules that a completed answer set falls under.
     enum class Standing : std::uint8_t {
         without_cost, // not settled, without a cost, and no cost was reported before it
-        settled,      // settled
+        settled,      // settled, with or without a cost
         with_cost,    // not settled, with a cost
     };
 

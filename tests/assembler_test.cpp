@@ -159,6 +159,10 @@ TEST_CASE("optima under new answer numbers are each emitted once") {
 }
 
 TEST_CASE("a worse cost on a settled answer set is refused") {
+    const Assembled at_restart =
+        run(Selection::optimal, {answer("a", "1"), settled("b", "2"), ev(event::OptimumProven{})});
+    CHECK(at_restart.texts == Texts{});
+    CHECK(at_restart.outcome == refused(RefusalKind::cost_worsened));
     const Assembled after_restart =
         run(Selection::optimal, {settled("a", "1"), answer("b", "2"), ev(event::OptimumProven{})});
     CHECK(after_restart.texts == Texts{"a"});
@@ -190,6 +194,7 @@ TEST_CASE("a cost of another shape is refused") {
         {answer("a", "1 0"), answer("b", "0")},
         {answer("a", "1"), answer("b", "1 0")},
         {brace("a", "1@2"), brace("b", "1@1")},
+        {answer("a", "1 0"), settled("b", "1")},
     }));
     const Assembled assembled =
         run(Selection::optimal, {first, second, ev(event::OptimumProven{})});

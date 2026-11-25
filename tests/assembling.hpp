@@ -17,7 +17,7 @@
 // The events of a stretch of a transcript, in order.
 using Events = std::vector<mkatoms::Event>;
 
-// The entries of each emitted answer set, joined by spaces, in the order emitted.
+// One text for each of several answer sets, in order.
 using Texts = std::vector<std::string>;
 
 // Returns a stretch of one event.
