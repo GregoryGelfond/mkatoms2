@@ -5,6 +5,7 @@ FetchContent_Declare(
     Catch2
     URL https://github.com/catchorg/Catch2/archive/refs/tags/v3.16.1.tar.gz
     URL_HASH SHA256=d16bd1b8b2364918bd472cb216394acb93bde6784890df0d91bccfb3f28d777d
+    DOWNLOAD_NO_PROGRESS TRUE
     SYSTEM
 )
 FetchContent_MakeAvailable(Catch2)
@@ -17,6 +18,7 @@ FetchContent_Declare(
     rapidcheck
     URL https://github.com/emil-e/rapidcheck/archive/2c3c4365aca21ef4e612768fdc95b1ce8b39a651.tar.gz
     URL_HASH SHA256=d7c87d2a728b9cd7adec09aed44f34938cd1b0928b373f9b490c5b2f6d5ab9dc
+    DOWNLOAD_NO_PROGRESS TRUE
     SOURCE_SUBDIR sources-only
 )
 FetchContent_MakeAvailable(rapidcheck)
@@ -33,6 +35,7 @@ FetchContent_Declare(
     benchmark
     URL https://github.com/google/benchmark/archive/refs/tags/v1.10.0.tar.gz
     URL_HASH SHA256=acc5c7c0fbed855c4aaa2d7c3c36fb82b0c15c28f4e151e3f679c2fc0aa404af
+    DOWNLOAD_NO_PROGRESS TRUE
     SYSTEM
 )
 FetchContent_MakeAvailable(benchmark)

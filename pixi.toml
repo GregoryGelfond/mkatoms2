@@ -33,6 +33,7 @@ MKATOMS_GXX = "$CONDA_PREFIX/bin/g++"
 MKATOMS_GCC = "$CONDA_PREFIX/bin/gcc"
 
 [tasks]
+# pixi appends a task's extra arguments to its command; ctest is last in each test task's chain.
 test-clang = "cmake --preset clang-libcxx-debug && cmake --build --preset clang-libcxx-debug && ctest --preset clang-libcxx-debug"
 test-gcc = "cmake --preset gcc-libstdcxx-debug && cmake --build --preset gcc-libstdcxx-debug && ctest --preset gcc-libstdcxx-debug"
 # Runs both; extra arguments reach both ctest runs.

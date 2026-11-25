@@ -24,6 +24,21 @@
             "name": "gcc-libstdcxx",
             "hidden": true,
             "inherits": "common",
+            "condition": {
+                "type": "allOf",
+                "conditions": [
+                    {
+                        "type": "notEquals",
+                        "lhs": "$env{MKATOMS_GXX}",
+                        "rhs": ""
+                    },
+                    {
+                        "type": "notEquals",
+                        "lhs": "$env{MKATOMS_GCC}",
+                        "rhs": ""
+                    }
+                ]
+            },
             "cacheVariables": {
                 "CMAKE_C_COMPILER": "$env{MKATOMS_GCC}",
                 "CMAKE_CXX_COMPILER": "$env{MKATOMS_GXX}"
