@@ -2,14 +2,13 @@
 
 #include "stream_reading.hpp"
 
-#include <algorithm>
 #include <cerrno>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <exception>
 #include <expected>
-#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -40,6 +39,19 @@ std::size_t write_bytes(std::FILE *file, std::string_view bytes) noexcept {
 IoFailure failure(std::string_view what, int error) {
     return IoFailure{std::string{what} + ": " + std::strerror(error)};
 }
+
+#if defined(__clang__)
+#pragma clang diagnostic push
+// resize_and_overwrite lends its buffer as a pointer and a size.
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-container"
+#endif
+
+// Returns the bytes that resize_and_overwrite lends, as a span.
+std::span<char> lent_bytes(char *bytes, std::size_t size) noexcept { return {bytes, size}; }
+
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 
 } // namespace
 
@@ -84,13 +96,12 @@ std::expected<std::optional<std::string_view>, IoFailure> LineReader::next() {
 std::uint64_t LineReader::line_number() const noexcept { return line_number_; }
 
 std::optional<std::size_t> LineReader::next_newline() noexcept {
-    const std::string_view unsearched{buffer().subspan(searched_, filled_ - searched_)};
-    const std::size_t found = unsearched.find('\n');
+    const std::size_t found = std::string_view{buffer_}.find('\n', searched_);
     if (found == std::string_view::npos) {
-        searched_ = filled_;
+        searched_ = buffer_.size();
         return std::nullopt;
     }
-    return searched_ + found;
+    return found;
 }
 
 std::string_view LineReader::take_terminated_line(std::size_t newline) noexcept {
@@ -102,14 +113,14 @@ std::string_view LineReader::take_terminated_line(std::size_t newline) noexcept 
 }
 
 std::optional<std::string_view> LineReader::take_last_line() noexcept {
-    if (unread_ == filled_) {
+    if (unread_ == buffer_.size()) {
         return std::nullopt;
     }
-    return take_line(filled_, filled_);
+    return take_line(buffer_.size(), buffer_.size());
 }
 
 std::string_view LineReader::take_line(std::size_t end, std::size_t resume) noexcept {
-    const std::string_view line{buffer().subspan(unread_, end - unread_)};
+    const std::string_view line = std::string_view{buffer_}.substr(unread_, end - unread_);
     unread_ = resume;
     searched_ = resume;
     ++line_number_;
@@ -117,43 +128,37 @@ std::string_view LineReader::take_line(std::size_t end, std::size_t resume) noex
 }
 
 std::expected<void, IoFailure> LineReader::fill() {
-    make_room();
-    return source_->read(buffer().subspan(filled_, io_chunk_bytes))
-        .transform([this](std::size_t count) {
-            filled_ += count;
-            if (count == 0) {
-                input_ = Input::ended;
-            }
-        });
+    drop_returned_bytes();
+    return read_more().transform([this](std::size_t count) {
+        if (count == 0) {
+            input_ = Input::ended;
+        }
+    });
 }
 
-void LineReader::make_room() {
-    const std::span<const char> unread = buffer().subspan(unread_, filled_ - unread_);
-    const std::size_t needed = unread.size() + io_chunk_bytes;
-    if (buffer_bytes_ < needed) {
-        const std::size_t grown_bytes = std::max(needed, 2 * buffer_bytes_);
-        std::unique_ptr<char[]> grown = std::make_unique_for_overwrite<char[]>(grown_bytes);
-        std::ranges::copy(unread, grown.get());
-        buffer_ = std::move(grown);
-        buffer_bytes_ = grown_bytes;
-    } else if (unread_ > 0) {
-        std::ranges::copy(unread, buffer().begin());
-    }
-    filled_ -= unread_;
+void LineReader::drop_returned_bytes() {
+    buffer_.erase(0, unread_);
     searched_ -= unread_;
     unread_ = 0;
 }
 
-#if defined(__clang__)
-#pragma clang diagnostic push
-// The buffer is buffer_bytes_ long.
-#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-container"
-#endif
-
-std::span<char> LineReader::buffer() noexcept { return {buffer_.get(), buffer_bytes_}; }
-
-#if defined(__clang__)
-#pragma clang diagnostic pop
-#endif
+std::expected<std::size_t, IoFailure> LineReader::read_more() {
+    const std::size_t kept = buffer_.size();
+    std::expected<std::size_t, IoFailure> read{std::size_t{0}};
+    std::exception_ptr thrown;
+    buffer_.resize_and_overwrite(
+        kept + io_chunk_bytes, [&](char *bytes, std::size_t size) noexcept {
+            try {
+                read = source_->read(lent_bytes(bytes, size).subspan(kept));
+            } catch (...) {
+                thrown = std::current_exception();
+            }
+            return kept + read.value_or(std::size_t{0});
+        });
+    if (thrown) {
+        std::rethrow_exception(thrown);
+    }
+    return read;
+}
 
 } // namespace mkatoms

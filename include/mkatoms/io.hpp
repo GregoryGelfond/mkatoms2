@@ -7,7 +7,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <expected>
-#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -100,18 +99,16 @@ class LineReader {
     // Reads more of the input after the unread bytes, noting its end.
     std::expected<void, IoFailure> fill();
 
-    // Moves the unread bytes to the front of the buffer, and grows it to fit a chunk after them.
-    void make_room();
+    // Drops the bytes of the lines already returned from the front of the buffer.
+    void drop_returned_bytes();
 
-    // Returns the buffer: the bytes read before filled_, and room after them.
-    [[nodiscard]] std::span<char> buffer() noexcept;
+    // Appends one read of the source to the buffer, returning how many bytes it read.
+    std::expected<std::size_t, IoFailure> read_more();
 
-    ByteSource *source_;             // never null
-    std::unique_ptr<char[]> buffer_; // its bytes from filled_ on are not yet written
-    std::size_t buffer_bytes_ = 0;   // the size of the buffer
-    std::size_t unread_ = 0;         // where the bytes not yet returned begin
-    std::size_t searched_ = 0;       // where the unread bytes not yet searched for a newline begin
-    std::size_t filled_ = 0;         // where the bytes read end
+    ByteSource *source_;       // never null
+    std::string buffer_;       // the bytes read and not yet dropped
+    std::size_t unread_ = 0;   // where the bytes not yet returned begin
+    std::size_t searched_ = 0; // where the unread bytes not yet searched for a newline begin
     Input input_ = Input::open;
     std::uint64_t line_number_ = 0;
 };
