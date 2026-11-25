@@ -24,6 +24,8 @@ struct ViewOptions {
     Form form = Form::plain;
     Wrapping wrapping = Wrapping::none;
     Marker marker = Marker::written;
+
+    friend bool operator==(const ViewOptions &, const ViewOptions &) = default;
 };
 
 // Appends the lines of an answer set, the k-th emitted, as a view writes them; refuses the first

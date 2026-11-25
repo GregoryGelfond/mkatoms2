@@ -261,3 +261,25 @@ The registry of the names mkatoms uses: one concept, one name.
   - `shown_term_as_fact`: a shown term under the facts view, which cannot write it as a fact. It
     is refused when its answer set is emitted, so an answer set never emitted is never refused
     for it.
+- **command line** (`CommandLine`): the arguments after the program's name, as
+  `parse_command_line` reads them, one at a time, with a **command-line parser**
+  (`CommandLineParser`): a request, and the options of the transcription it asks for. It follows
+  GNU conventions. Its **command-line options** are **short options**, `-` and a letter, as in
+  `-a`, which cluster, as in `-am`, and **long options** (`LongOption`), `--` and a name, as in
+  `--facts`, which are never abbreviated. A **flag** (`Flag`) is a command-line option that takes no
+  value, and its **setting** (`Setting`) is what it sets in the command line. `-s` and `--solver`
+  take a solver name as their value: the rest of the cluster or else the next argument, as in
+  `-swasp` and `-s wasp`, or what follows `=` or else the next argument, as in `--solver=wasp` and
+  `--solver wasp`. `--` ends the command-line options. Any other argument is a **positional
+  argument**, which mkatoms does not take, since it reads standard input only.
+- **request** (`Request`): what a command line asks of mkatoms: to transcribe standard input
+  (`Request::transcribe`), to print the usage (`Request::help`, `-h`), or to print the version text
+  (`Request::version`, `-V`). Help is the request whatever else the command line gives; the version
+  is the request only of a command line without a usage error.
+- **usage error** (`UsageError`): a command line that mkatoms cannot read, with the message that
+  says why: an unknown or abbreviated command-line option, a flag given a value, `--solver` without
+  a solver name or with one that names no solver, or a positional argument. A command line's first
+  usage error is the one reported.
+- **usage** (`usage_text`): the synopsis of the command line and its command-line options, which
+  `--help` prints.
+- **version text** (`version_text`): `mkatoms 3.0.0`, the line that `--version` prints.

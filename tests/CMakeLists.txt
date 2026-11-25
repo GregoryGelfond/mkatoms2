@@ -10,6 +10,7 @@ add_executable(mkatoms_tests
     brace_lines_test.cpp
     clingcon_lines_test.cpp
     clingo_lines_test.cpp
+    command_line_test.cpp
     cost_test.cpp
     entry_property_test.cpp
     entry_test.cpp
@@ -28,7 +29,8 @@ add_executable(mkatoms_tests
 target_include_directories(mkatoms_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(mkatoms_tests PRIVATE
     MKATOMS_TRANSCRIPTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/transcripts")
-target_link_libraries(mkatoms_tests PRIVATE mkatoms mkatoms_warnings Catch2::Catch2WithMain rapidcheck)
+target_link_libraries(mkatoms_tests PRIVATE
+    mkatoms mkatoms_cli mkatoms_warnings Catch2::Catch2WithMain rapidcheck)
 # A test that runs for a minute fails, rather than stalling the suite.
 catch_discover_tests(mkatoms_tests PROPERTIES TIMEOUT 60)
 

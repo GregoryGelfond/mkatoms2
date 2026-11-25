@@ -1,6 +1,7 @@
 #ifndef MKATOMS_TESTS_PRINTING_HPP
 #define MKATOMS_TESTS_PRINTING_HPP
 
+#include "command_line.hpp"
 #include "mkatoms/assembler.hpp"
 #include "mkatoms/assignment.hpp"
 #include "mkatoms/cost.hpp"
@@ -10,6 +11,7 @@
 #include "mkatoms/refusal.hpp"
 #include "mkatoms/solver.hpp"
 #include "mkatoms/transcribe.hpp"
+#include "mkatoms/view.hpp"
 
 #include <catch2/catch_tostring.hpp>
 
@@ -28,6 +30,10 @@ CATCH_REGISTER_ENUM(mkatoms::Selection, mkatoms::Selection::optimal,
 CATCH_REGISTER_ENUM(mkatoms::Status, mkatoms::Status::conclusive, mkatoms::Status::no_conclusion,
                     mkatoms::Status::unknown, mkatoms::Status::truncated,
                     mkatoms::Status::cut_short, mkatoms::Status::optimality_unproven)
+CATCH_REGISTER_ENUM(mkatoms::Form, mkatoms::Form::plain, mkatoms::Form::facts)
+CATCH_REGISTER_ENUM(mkatoms::Wrapping, mkatoms::Wrapping::none, mkatoms::Wrapping::meta_model)
+CATCH_REGISTER_ENUM(mkatoms::Marker, mkatoms::Marker::written, mkatoms::Marker::omitted)
+CATCH_REGISTER_ENUM(Request, Request::transcribe, Request::help, Request::version)
 
 namespace Catch {
 
@@ -88,6 +94,39 @@ template <> struct StringMaker<mkatoms::Report> {
         const std::string solver =
             report.solver ? Detail::stringify(*report.solver) : std::string{"no solver"};
         return "{" + Detail::stringify(report.outcome) + ", " + solver + "}";
+    }
+};
+
+// Prints view options as their form, wrapping and marker.
+template <> struct StringMaker<mkatoms::ViewOptions> {
+    static std::string convert(const mkatoms::ViewOptions &view) {
+        return "{" + Detail::stringify(view.form) + ", " + Detail::stringify(view.wrapping) + ", " +
+               Detail::stringify(view.marker) + "}";
+    }
+};
+
+// Prints options as the solver they name, if any, their selection and their view options.
+template <> struct StringMaker<mkatoms::Options> {
+    static std::string convert(const mkatoms::Options &options) {
+        const std::string solver =
+            options.solver ? Detail::stringify(*options.solver) : std::string{"no solver"};
+        return "{" + solver + ", " + Detail::stringify(options.selection) + ", " +
+               Detail::stringify(options.view) + "}";
+    }
+};
+
+// Prints a command line as its request and its options.
+template <> struct StringMaker<CommandLine> {
+    static std::string convert(const CommandLine &command_line) {
+        return "{" + Detail::stringify(command_line.request) + ", " +
+               Detail::stringify(command_line.options) + "}";
+    }
+};
+
+// Prints a usage error as its message.
+template <> struct StringMaker<UsageError> {
+    static std::string convert(const UsageError &error) {
+        return "usage error " + Detail::stringify(error.message);
     }
 };
 

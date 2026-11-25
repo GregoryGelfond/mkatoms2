@@ -18,6 +18,8 @@ struct Options {
     std::optional<Solver> solver = std::nullopt;
     Selection selection = Selection::optimal;
     ViewOptions view = {};
+
+    friend bool operator==(const Options &, const Options &) = default;
 };
 
 // Why transcription stopped: a refusal of the transcript, or a failure to read or write.
