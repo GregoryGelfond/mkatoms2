@@ -53,7 +53,8 @@ The registry of the names mkatoms uses: one concept, one name.
   - `event::Assignments`: an answer set's assignment line.
   - `event::CostReported`: the cost of the answer set just reported.
   - `event::OptimumProven`: the solver's statement that it has proven the optimum, such as
-    `OPTIMUM FOUND`.
+    `OPTIMUM FOUND`, or zetesis's `Optimum proved; …` directly after `INCOMPLETE: …` or
+    `Search coverage: …`.
   - `event::Satisfiable`: the conclusion that the program has an answer set.
   - `event::Unsatisfiable`: the conclusion that the program has no answer set.
   - `event::Unknown`: the solver's statement that it reached no conclusion.

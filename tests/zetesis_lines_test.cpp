@@ -160,6 +160,22 @@ TEST_CASE("a proved optimum after a stopped delivery proves the optimum") {
           std::vector<Classified>{event::Postamble{}, event::Postamble{}, event::OptimumProven{}});
 }
 
+TEST_CASE("a proved optimum anywhere else is refused") {
+    ZetesisLines after_satisfiable_word = after_satisfiable();
+    CHECK(classify_lines(after_satisfiable_word, {"Optimum proved; optimal family incomplete"}) ==
+          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+    ZetesisLines after_model_count = after_incomplete();
+    CHECK(classify_lines(after_model_count, {"Models: 1 (search incomplete)",
+                                             "Optimum proved; optimal family incomplete"}) ==
+          std::vector<Classified>{event::SearchCutShort{},
+                                  std::unexpected(RefusalKind::unrecognised_line)});
+    ZetesisLines after_publication = after_incomplete();
+    CHECK(classify_lines(after_publication, {"Publication: incomplete; complete model records: 1",
+                                             "Optimum proved; delivery incomplete"}) ==
+          std::vector<Classified>{event::Postamble{},
+                                  std::unexpected(RefusalKind::unrecognised_line)});
+}
+
 TEST_CASE("a zetesis model count of another form is refused") {
     const std::string_view count = GENERATE("Models: incomplete; complete model records: 1",
                                             "Models: 2 (more)", "Models: ", "Models: 2+");

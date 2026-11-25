@@ -12,6 +12,7 @@
 #include <optional>
 #include <string_view>
 #include <utility>
+#include <variant>
 
 namespace mkatoms {
 
@@ -42,8 +43,10 @@ constexpr std::string_view answer_limit_reached = " (answer limit reached)";
 constexpr std::string_view search_incomplete = " (search incomplete)";
 
 // The starts of the statistics that do not change the run's meaning.
-constexpr std::array<std::string_view, 3> skipped_prefixes{
-    "Time: ", "Publication: ", "Search coverage: "};
+constexpr std::array<std::string_view, 2> skipped_prefixes{"Time: ", "Publication: "};
+
+// The start of the statistic stating how far a search whose delivery stopped got.
+constexpr std::string_view coverage_prefix = "Search coverage: ";
 
 // Whether a line is an answer header, Answer: N.
 bool is_answer_header(std::string_view line) {
@@ -114,6 +117,8 @@ std::expected<Event, RefusalKind> ZetesisLines::classify(std::string_view line) 
         return protocol_line(line);
     case Stage::postamble:
         return postamble_line(line);
+    case Stage::coverage_stated:
+        return coverage_stated_line(line);
     }
     std::unreachable();
 }
@@ -154,24 +159,34 @@ std::optional<Event> ZetesisLines::opening_event(std::string_view line, Event he
     if (!conclusion) {
         return std::nullopt;
     }
-    stage_ = Stage::postamble;
+    stage_ = std::holds_alternative<event::Unknown>(*conclusion) ? Stage::coverage_stated
+                                                                 : Stage::postamble;
     return *std::move(conclusion);
 }
 
 std::expected<Event, RefusalKind> ZetesisLines::postamble_line(std::string_view line) {
+    if (line.starts_with(coverage_prefix)) {
+        stage_ = Stage::coverage_stated;
+        return event::Postamble{};
+    }
     if (line.empty() || is_skipped_statistic(line)) {
         return event::Postamble{};
     }
     if (line.starts_with(models_prefix)) {
         return model_count(line.substr(models_prefix.size()));
     }
-    if (line.starts_with(optimum_proved_prefix)) {
-        return event::OptimumProven{};
-    }
     if (starts_or_concludes(line)) {
         return std::unexpected(RefusalKind::unsupported_mode);
     }
     return std::unexpected(RefusalKind::unrecognised_line);
+}
+
+std::expected<Event, RefusalKind> ZetesisLines::coverage_stated_line(std::string_view line) {
+    stage_ = Stage::postamble;
+    if (line.starts_with(optimum_proved_prefix)) {
+        return event::OptimumProven{};
+    }
+    return postamble_line(line);
 }
 
 } // namespace mkatoms

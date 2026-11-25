@@ -26,11 +26,12 @@ class ZetesisLines {
   private:
     // Where the classifier stands in zetesis's output.
     enum class Stage : std::uint8_t {
-        preamble,   // before the first answer set or the conclusion
-        entry_line, // after an answer header, whose entry line comes next
-        answer,     // after an answer set's entry line, which its cost may follow
-        protocol,   // after an answer set, before the next one or the conclusion
-        postamble,  // after the conclusion
+        preamble,        // before the first answer set or the conclusion
+        entry_line,      // after an answer header, whose entry line comes next
+        answer,          // after an answer set's entry line, which its cost may follow
+        protocol,        // after an answer set, before the next one or the conclusion
+        postamble,       // after the conclusion
+        coverage_stated, // the same, just after a line stating how far the search got
     };
 
     // Classifies a line of the preamble.
@@ -49,7 +50,10 @@ class ZetesisLines {
     std::optional<Event> opening_event(std::string_view line, Event header);
 
     // Classifies a line of the postamble.
-    [[nodiscard]] static std::expected<Event, RefusalKind> postamble_line(std::string_view line);
+    std::expected<Event, RefusalKind> postamble_line(std::string_view line);
+
+    // Classifies the line after one stating how far the search got, which a proved optimum may be.
+    std::expected<Event, RefusalKind> coverage_stated_line(std::string_view line);
 
     Stage stage_ = Stage::preamble;
 };
