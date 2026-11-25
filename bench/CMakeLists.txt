@@ -13,12 +13,36 @@ target_link_libraries(stages_bench PRIVATE
 
 # Runs each stage benchmark once.
 add_test(NAME "each stage benchmark runs once" COMMAND stages_bench --benchmark_min_time=1x)
-# The output that fails the run: a benchmark's error, or the CPU caches' heading, a cache or a CPU
+# The output that fails the test: a benchmark's error, or the CPU caches' heading, a cache or a CPU
 # frequency figure in the console context.
 set(stage_benchmark_failure_patterns
     "ERROR OCCURRED" "CPU Caches:" "L[0-9] (Data|Instruction|Unified) " " MHz CPU")
 set_tests_properties("each stage benchmark runs once" PROPERTIES
     FAIL_REGULAR_EXPRESSION "${stage_benchmark_failure_patterns}" TIMEOUT 60 LABELS bench)
+
+# Runs one stage benchmark with a context pair; the run must succeed, and its console context must
+# keep Google Benchmark's date, its Running, Run on and Load Average lines, and the pair.
+add_test(
+    NAME "the stage benchmarks keep the date, program, CPU count, load average and context pairs"
+    COMMAND sh -c [[
+key=machine
+value=mkatoms-test
+standard_error=$("$0" --benchmark_filter=render/plain --benchmark_min_time=1x \
+    "--benchmark_context=$key=$value" 2>&1 > /dev/null) || { echo "the run failed"; exit 1; }
+keeps() {
+    printf '%s\n' "$standard_error" | grep -q "$@" && return
+    echo "no line matches $*"
+    printf '%s\n' "$standard_error"
+    exit 1
+}
+keeps -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}'
+keeps -F -x "Running $0"
+keeps -E '^Run on \([0-9]+ CPU s?\)$'
+keeps -E '^Load Average: [0-9]+\.[0-9]{2}'
+keeps -F -x "$key: $value"]] $<TARGET_FILE:stages_bench>)
+set_tests_properties(
+    "the stage benchmarks keep the date, program, CPU count, load average and context pairs"
+    PROPERTIES TIMEOUT 60 LABELS bench)
 
 # Runs the stage benchmarks with a misspelled option; the run must fail and name the option.
 add_test(NAME "the stage benchmarks fail on a misspelled option" COMMAND sh -c [[

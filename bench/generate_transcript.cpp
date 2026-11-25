@@ -15,11 +15,12 @@
 
 namespace {
 
-// The line that a command line naming no shape and count writes.
+// The usage that the transcript generator writes for a command line it cannot read.
 constexpr std::string_view usage =
     "usage: generate_transcript many-small|one-huge|strings|optimisation COUNT\n";
 
-// Returns the positive count that a text spells in decimal, if it spells one.
+// Returns the count that a text spells in decimal, if it spells one from 1 to the largest
+// std::size_t.
 std::optional<std::size_t> count_spelled_by(std::string_view text) {
     std::size_t count{};
     const auto [end, error] =

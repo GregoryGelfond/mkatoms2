@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdlib>
+#include <limits>
 #include <string>
 #include <string_view>
 
@@ -14,6 +15,10 @@ namespace {
 // The usage that the transcript generator writes for a command line it cannot read.
 constexpr std::string_view usage =
     "usage: generate_transcript many-small|one-huge|strings|optimisation COUNT\n";
+
+// The decimal spelling of one more than the largest std::size_t.
+constexpr std::string_view count_past_the_largest = "18446744073709551616";
+static_assert(std::numeric_limits<std::size_t>::max() == 18'446'744'073'709'551'615U);
 
 // Runs the transcript generator with arguments, as the shell spells them.
 Run run_generator(std::string_view arguments) {
@@ -37,11 +42,19 @@ TEST_CASE("the transcript generator writes a transcript of the shape and count i
     CHECK(run.diagnostics.empty());
 }
 
-TEST_CASE("the transcript generator fails on a count that is not a positive decimal number") {
-    const std::string_view count = GENERATE(as<std::string_view>{}, "0", "-1", "+1", "1x", "x",
-                                            "''", "' 1'", "18446744073709551616");
+TEST_CASE("the transcript generator fails on a count that is not a positive number in decimal "
+          "digits") {
+    const std::string_view count =
+        GENERATE(as<std::string_view>{}, "0", "-1", "+1", "1x", "x", "''", "' 1'");
     CAPTURE(count);
     const Run run = run_generator("many-small " + std::string{count});
+    CHECK(run.exit_status == EXIT_FAILURE);
+    CHECK(run.output.empty());
+    CHECK(run.diagnostics == usage);
+}
+
+TEST_CASE("the transcript generator fails on a count larger than the largest std::size_t") {
+    const Run run = run_generator("many-small " + std::string{count_past_the_largest});
     CHECK(run.exit_status == EXIT_FAILURE);
     CHECK(run.output.empty());
     CHECK(run.diagnostics == usage);
