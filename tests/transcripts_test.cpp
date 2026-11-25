@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <expected>
 #include <filesystem>
 #include <optional>
@@ -42,6 +43,12 @@ constexpr std::array expectations{
     Expectation{Selection::optimal, "expected-optimal.txt", "expected-status"},
     Expectation{Selection::every_reported, "expected-all.txt", "expected-status-all"},
 };
+
+// The directory of the cases that no solver recorded.
+constexpr std::string_view synthetic_cases = "synthetic";
+
+// A read size that splits most lines of a transcript across reads.
+constexpr std::size_t small_chunk_bytes = 7;
 
 // What transcribing a recorded case gave: the bytes it wrote, and its result as a status file
 // spells it.
@@ -76,9 +83,15 @@ std::vector<std::string> recorded_cases() {
     return cases;
 }
 
-// Returns the solver a case was recorded from, which a synthetic case names none of.
+// Returns the solver a case was recorded from, which only a synthetic case has none of.
 std::optional<mkatoms::Solver> recorded_solver(std::string_view recorded_case) {
-    return mkatoms::solver_named(recorded_case.substr(0, recorded_case.find('/')));
+    const std::string_view directory = recorded_case.substr(0, recorded_case.find('/'));
+    if (directory == synthetic_cases) {
+        return std::nullopt;
+    }
+    const std::optional<mkatoms::Solver> solver = mkatoms::solver_named(directory);
+    REQUIRE(solver.has_value());
+    return solver;
 }
 
 // Returns a status as a status file spells it.
@@ -147,9 +160,11 @@ std::string result_text(const std::expected<mkatoms::Report, mkatoms::Failure> &
 // Returns the first line of a text, without its newline.
 std::string first_line(const std::string &text) { return text.substr(0, text.find('\n')); }
 
-// Transcribes a recorded case under options.
-Reading reading_of(std::string_view recorded_case, const Options &options) {
-    Transcribed transcription = transcribed(recorded_file(recorded_case, "output.txt"), options);
+// Transcribes a recorded case under options, served in reads of at most chunk_bytes.
+Reading reading_of(std::string_view recorded_case, const Options &options,
+                   std::size_t chunk_bytes = mkatoms::io_chunk_bytes) {
+    Transcribed transcription =
+        transcribed(recorded_file(recorded_case, "output.txt"), options, chunk_bytes);
     return Reading{std::move(transcription.output), result_text(transcription.result)};
 }
 
@@ -170,6 +185,12 @@ TEST_CASE("each recorded transcript is read as expected") {
                 reading_of(recorded_case, {.selection = expectation.selection});
             CHECK(recognised.output == named.output);
             CHECK(recognised.result == named.result);
+            const Reading in_small_reads = reading_of(
+                recorded_case,
+                {.solver = recorded_solver(recorded_case), .selection = expectation.selection},
+                small_chunk_bytes);
+            CHECK(in_small_reads.output == named.output);
+            CHECK(in_small_reads.result == named.result);
         }
     }
 }

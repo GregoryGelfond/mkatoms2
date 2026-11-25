@@ -6,6 +6,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
 #include <expected>
 #include <filesystem>
 #include <fstream>
@@ -15,8 +16,9 @@
 #include <string_view>
 #include <utility>
 
-Transcribed transcribed(std::string transcript, const mkatoms::Options &options) {
-    ChunkedSource input{std::move(transcript), mkatoms::io_chunk_bytes};
+Transcribed transcribed(std::string transcript, const mkatoms::Options &options,
+                        std::size_t chunk_bytes) {
+    ChunkedSource input{std::move(transcript), chunk_bytes};
     CollectingSink output;
     std::expected<mkatoms::Report, mkatoms::Failure> result =
         mkatoms::transcribe(input, output, options);
