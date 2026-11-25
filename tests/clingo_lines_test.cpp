@@ -129,7 +129,9 @@ TEST_CASE("optimum and optimization statistics report optimisation") {
 }
 
 // clasp_output.cpp prints Optimum for any run with costs, but Optimal and Optimization only if
-// run.optimize() (lines 818-823), which is false in enumerate mode (enumerator.h line 224).
+// run.optimize() (lines 818-823), which is e->optimize() || e->lastModel().opt (clasp_facade.cpp
+// lines 1082-1087): it holds in opt and optN modes, and neither part holds in enumerate mode
+// (enumerator.h line 224, enumerator.cpp line 281).
 TEST_CASE("a summary line after Optimum that states no optimisation shows costs not optimised") {
     ClingoLines classifier = after_preamble();
     CHECK(classify_lines(classifier,

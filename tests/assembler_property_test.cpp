@@ -109,8 +109,8 @@ std::vector<Report> restated_reports(std::size_t number, const Weights &weights,
                                      std::size_t restatement_count) {
     const std::string text = "a" + std::to_string(number);
     return std::views::iota(std::size_t{0}, restatement_count + 1) |
-           std::views::transform([&text, &weights](std::size_t report) {
-               return Report{text, weights, report == 0 ? Role::improving : Role::restatement};
+           std::views::transform([&text, &weights](std::size_t position) {
+               return Report{text, weights, position == 0 ? Role::improving : Role::restatement};
            }) |
            std::ranges::to<std::vector>();
 }
