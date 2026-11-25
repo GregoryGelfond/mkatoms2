@@ -3,10 +3,18 @@
 # both write alike, in a release build.
 set -eu
 
-if [ "$#" -ne 1 ]; then
+# Writes the usage and fails.
+usage() {
     echo "usage: sh bench/measure.sh BUILD-DIRECTORY" >&2
     exit 1
-fi
+}
+
+# Fails with the usage unless the one argument is a build directory holding the programs the script
+# runs.
+[ "$#" -eq 1 ] || usage
+for program in mkatoms tests/oracle/mkatoms220 bench/stages_bench bench/generate_transcript; do
+    [ -f "$1/$program" ] && [ -x "$1/$program" ] || usage
+done
 build=$1
 mkatoms=$build/mkatoms
 original=$build/tests/oracle/mkatoms220
