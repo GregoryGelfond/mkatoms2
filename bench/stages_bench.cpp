@@ -13,6 +13,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <ranges>
 #include <string>
 #include <string_view>
@@ -116,6 +117,29 @@ void transcribe_stage(benchmark::State &state, TranscriptShape shape, std::size_
     state.SetBytesProcessed(state.iterations() * counted_bytes(transcript.size()));
 }
 
+// Returns load averages as Google Benchmark writes them: to two decimals, separated by commas.
+std::string load_averages(const std::vector<double> &loads) {
+    return loads | std::views::transform([](double load) { return std::format("{:.2f}", load); }) |
+           std::views::join_with(std::string_view{", "}) | std::ranges::to<std::string>();
+}
+
+// Reports in Google Benchmark's plain console format, with only the context known to be true: the
+// program, the number of CPUs and the load averages.
+class TrueContextReporter final : public benchmark::ConsoleReporter {
+  public:
+    TrueContextReporter() : ConsoleReporter{OO_None} {}
+
+    bool ReportContext(const Context &context) override {
+        name_field_width_ = context.name_field_width;
+        printed_header_ = false;
+        prev_counters_.clear();
+        GetErrorStream() << std::format("Running {}\nRun on {} CPUs\nLoad Average: {}\n",
+                                        Context::executable_name, context.cpu_info.num_cpus,
+                                        load_averages(context.cpu_info.load_avg));
+        return true;
+    }
+};
+
 } // namespace
 
 // Measures each stage of transcription, and transcription itself on each transcript shape.
@@ -131,6 +155,7 @@ int main(int argc, char **argv) {
         benchmark::RegisterBenchmark(std::string{measured.name}, transcribe_stage, measured.shape,
                                      measured.count);
     });
-    benchmark::RunSpecifiedBenchmarks();
+    TrueContextReporter reporter;
+    benchmark::RunSpecifiedBenchmarks(&reporter);
     benchmark::Shutdown();
 }

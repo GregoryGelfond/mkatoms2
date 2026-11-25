@@ -19,7 +19,19 @@ peak_memory() {
     fi
 }
 
-"$build/bench/stages_bench"
+# Runs the stage benchmarks, leaving out the lines that Google Benchmark writes where it cannot read
+# the CPU's clock rate, as on macOS arm64; any other line shows.
+stages=$transcripts/stages.txt
+if ! "$build/bench/stages_bench" > "$stages" 2>&1; then
+    cat "$stages" >&2
+    exit 1
+fi
+grep -v -x -F \
+    -e 'Unable to determine clock rate from sysctl: hw.cpufrequency: No such file or directory' \
+    -e 'This does not affect benchmark measurements, only the metadata output.' \
+    -e '***WARNING*** Failed to set thread affinity. Estimated CPU frequency may be incorrect.' \
+    "$stages" || [ $? -eq 1 ]
+rm "$stages"
 
 for measured in "many-small 1000000" "one-huge 1000000" "strings 100000" "optimisation 100000"; do
     set -- $measured
