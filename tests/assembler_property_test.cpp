@@ -42,16 +42,17 @@ enum class Protocol : std::uint8_t {
 enum class Role : std::uint8_t { improving, restatement, another_optimum, settled };
 
 // An answer set that a generated run reports: its entry, its cost's weights, and its role.
-struct Report {
+struct ReportedAnswerSet {
     std::string text;
     Weights weights;
     Role role;
 };
 
-// A generated optimisation run: its protocol and its reports in order, before a proven optimum.
+// A generated optimisation run: its protocol and the answer sets it reports in order, before a
+// proven optimum.
 struct GeneratedRun {
     Protocol protocol;
-    std::vector<Report> reports;
+    std::vector<ReportedAnswerSet> answer_sets;
 };
 
 // How a generated run of improving answer sets ends: with the proof, or first with settled answer
@@ -76,10 +77,10 @@ void showValue(const GeneratedRun &run, std::ostream &out) {
     constexpr std::array protocol_names{"clingo", "dlv", "zetesis"};
     constexpr std::array role_marks{"", " restated", " another optimum", " settled"};
     out << protocol_names.at(static_cast<std::size_t>(run.protocol)) << ':';
-    for (const Report &report : run.reports) {
-        out << ' ' << report.text << '[';
-        std::ranges::copy(report.weights, std::ostream_iterator<std::int64_t>(out, " "));
-        out << ']' << role_marks.at(static_cast<std::size_t>(report.role));
+    for (const ReportedAnswerSet &answer_set : run.answer_sets) {
+        out << ' ' << answer_set.text << '[';
+        std::ranges::copy(answer_set.weights, std::ostream_iterator<std::int64_t>(out, " "));
+        out << ']' << role_marks.at(static_cast<std::size_t>(answer_set.role));
     }
 }
 
@@ -104,33 +105,34 @@ std::vector<std::string> numbered_texts(const std::string &prefix, std::size_t c
            std::ranges::to<std::vector>();
 }
 
-// Returns the report of the improving answer set with a number, followed by its restatements.
-std::vector<Report> restated_reports(std::size_t number, const Weights &weights,
-                                     std::size_t restatement_count) {
+// Returns the improving answer set with a number, followed by its restatements.
+std::vector<ReportedAnswerSet> restated_answer_sets(std::size_t number, const Weights &weights,
+                                                    std::size_t restatement_count) {
     const std::string text = "a" + std::to_string(number);
     return std::views::iota(std::size_t{0}, restatement_count + 1) |
            std::views::transform([&text, &weights](std::size_t position) {
-               return Report{text, weights, position == 0 ? Role::improving : Role::restatement};
+               return ReportedAnswerSet{text, weights,
+                                        position == 0 ? Role::improving : Role::restatement};
            }) |
            std::ranges::to<std::vector>();
 }
 
-// Returns the reports of improving answer sets, a0, a1 and so on, each followed by restatements.
-std::vector<Report> improving_reports(const std::vector<Weights> &costs,
-                                      const std::vector<std::size_t> &restatements) {
+// Returns the improving answer sets, a0, a1 and so on, each followed by its restatements.
+std::vector<ReportedAnswerSet> improving_answer_sets(const std::vector<Weights> &costs,
+                                                     const std::vector<std::size_t> &restatements) {
     return std::views::zip(std::views::iota(std::size_t{0}), costs, restatements) |
            std::views::transform([](const auto &improving) {
                const auto &[number, weights, restatement_count] = improving;
-               return restated_reports(number, weights, restatement_count);
+               return restated_answer_sets(number, weights, restatement_count);
            }) |
            std::views::join | std::ranges::to<std::vector>();
 }
 
-// Returns reports of answer sets in a role with the optimal weights, in order.
-std::vector<Report> optimal_reports(const std::vector<std::string> &texts, const Weights &optimum,
-                                    Role role) {
+// Returns answer sets in a role with the optimal weights, in order.
+std::vector<ReportedAnswerSet> optimal_answer_sets(const std::vector<std::string> &texts,
+                                                   const Weights &optimum, Role role) {
     return texts | std::views::transform([&optimum, role](const std::string &text) {
-               return Report{text, optimum, role};
+               return ReportedAnswerSet{text, optimum, role};
            }) |
            std::ranges::to<std::vector>();
 }
@@ -154,10 +156,10 @@ std::vector<std::string> settled_texts(const std::string &candidate) {
     return texts;
 }
 
-// Generates the reports that follow a run's candidate before its proof: none, settled answer sets,
+// Generates the answer sets that follow a run's candidate before its proof: none, settled ones,
 // or, in the clingo protocol, other optima under new numbers.
-std::vector<Report> ending_reports(Protocol protocol, const std::string &candidate,
-                                   const Weights &optimum) {
+std::vector<ReportedAnswerSet> ending_answer_sets(Protocol protocol, const std::string &candidate,
+                                                  const Weights &optimum) {
     const Ending ending =
         protocol == Protocol::clingo
             ? *rc::gen::element(Ending::proof, Ending::settled_answer_sets, Ending::other_optima)
@@ -166,9 +168,9 @@ std::vector<Report> ending_reports(Protocol protocol, const std::string &candida
     case Ending::proof:
         return {};
     case Ending::settled_answer_sets:
-        return optimal_reports(settled_texts(candidate), optimum, Role::settled);
+        return optimal_answer_sets(settled_texts(candidate), optimum, Role::settled);
     case Ending::other_optima:
-        return optimal_reports(
+        return optimal_answer_sets(
             numbered_texts("o", *rc::gen::inRange<std::size_t>(1, max_other_optima + 1)), optimum,
             Role::another_optimum);
     }
@@ -184,15 +186,15 @@ rc::Gen<GeneratedRun> optimisation_run() {
         const std::vector<Weights> costs = *improving_costs(priorities);
         if (protocol == Protocol::zetesis) {
             const std::size_t optima = *rc::gen::inRange<std::size_t>(1, max_other_optima + 1);
-            return GeneratedRun{protocol, optimal_reports(numbered_texts("s", optima), costs.back(),
-                                                          Role::settled)};
+            return GeneratedRun{protocol, optimal_answer_sets(numbered_texts("s", optima),
+                                                              costs.back(), Role::settled)};
         }
-        std::vector<Report> reports =
-            improving_reports(costs, restatement_counts(protocol, costs.size()));
-        const std::vector<Report> ending =
-            ending_reports(protocol, reports.back().text, costs.back());
-        reports.insert(reports.end(), ending.begin(), ending.end());
-        return GeneratedRun{protocol, std::move(reports)};
+        std::vector<ReportedAnswerSet> answer_sets =
+            improving_answer_sets(costs, restatement_counts(protocol, costs.size()));
+        const std::vector<ReportedAnswerSet> ending =
+            ending_answer_sets(protocol, answer_sets.back().text, costs.back());
+        answer_sets.insert(answer_sets.end(), ending.begin(), ending.end());
+        return GeneratedRun{protocol, std::move(answer_sets)};
     });
 }
 
@@ -213,28 +215,32 @@ std::string levelled_text(const Weights &weights) {
 }
 
 // Returns the events by which a run's protocol reports one of its answer sets.
-Events report_events(const GeneratedRun &run, const Report &report, mkatoms::Event header) {
+Events events_of_answer_set(const GeneratedRun &run, const ReportedAnswerSet &answer_set,
+                            mkatoms::Event header) {
     if (run.protocol == Protocol::dlv) {
-        return report.role == Role::settled ? brace(report.text)
-                                            : brace(report.text, levelled_text(report.weights));
+        return answer_set.role == Role::settled
+                   ? brace(answer_set.text)
+                   : brace(answer_set.text, levelled_text(answer_set.weights));
     }
-    return Events{std::move(header), event::Entries{report.text, mkatoms::Separator::space},
-                  cost_reported(Cost::positional(positional_text(report.weights)))};
+    return Events{std::move(header), event::Entries{answer_set.text, mkatoms::Separator::space},
+                  cost_reported(Cost::positional(positional_text(answer_set.weights)))};
 }
 
 // Returns the events of a generated run, ending with its proven optimum.
 Events events_of(const GeneratedRun &run) {
     const auto first_settled = static_cast<std::size_t>(std::ranges::distance(
-        run.reports.begin(), std::ranges::find(run.reports, Role::settled, &Report::role)));
-    Events events = std::views::zip(std::views::iota(std::size_t{0}), run.reports) |
-                    std::views::transform([&run, first_settled](const auto &placed) {
-                        const auto &[position, report] = placed;
-                        return report_events(run, report,
-                                             position == first_settled
-                                                 ? mkatoms::Event{event::SettledAnswersFollow{}}
-                                                 : mkatoms::Event{event::AnswerBegins{}});
-                    }) |
-                    std::views::join | std::ranges::to<Events>();
+        run.answer_sets.begin(),
+        std::ranges::find(run.answer_sets, Role::settled, &ReportedAnswerSet::role)));
+    Events events =
+        std::views::zip(std::views::iota(std::size_t{0}), run.answer_sets) |
+        std::views::transform([&run, first_settled](const auto &placed) {
+            const auto &[position, answer_set] = placed;
+            return events_of_answer_set(run, answer_set,
+                                        position == first_settled
+                                            ? mkatoms::Event{event::SettledAnswersFollow{}}
+                                            : mkatoms::Event{event::AnswerBegins{}});
+        }) |
+        std::views::join | std::ranges::to<Events>();
     events.push_back(event::OptimumProven{});
     return events;
 }
@@ -251,18 +257,20 @@ Texts emitted(const GeneratedRun &run, Selection selection) {
 
 // Returns the texts of the answer sets a run reports, in order.
 Texts reported_texts(const GeneratedRun &run) {
-    return run.reports | std::views::transform(&Report::text) | std::ranges::to<std::vector>();
+    return run.answer_sets | std::views::transform(&ReportedAnswerSet::text) |
+           std::ranges::to<std::vector>();
 }
 
 // Returns the weights of the optimum a run proves.
-Weights optimum_of(const GeneratedRun &run) { return run.reports.back().weights; }
+Weights optimum_of(const GeneratedRun &run) { return run.answer_sets.back().weights; }
 
 // Returns the texts of the optima a run reports: its answer sets with the optimal cost, each once.
 Texts optima_of(const GeneratedRun &run) {
-    Texts optima = run.reports | std::views::filter([&run](const Report &report) {
-                       return report.weights == optimum_of(run);
+    Texts optima = run.answer_sets |
+                   std::views::filter([&run](const ReportedAnswerSet &answer_set) {
+                       return answer_set.weights == optimum_of(run);
                    }) |
-                   std::views::transform(&Report::text) | std::ranges::to<std::vector>();
+                   std::views::transform(&ReportedAnswerSet::text) | std::ranges::to<std::vector>();
     std::ranges::sort(optima);
     const auto repeated = std::ranges::unique(optima);
     optima.erase(repeated.begin(), repeated.end());
@@ -271,7 +279,7 @@ Texts optima_of(const GeneratedRun &run) {
 
 // Returns the weights that a run reports for the answer set of a text.
 Weights weights_of(const GeneratedRun &run, const std::string &text) {
-    return std::ranges::find(run.reports, text, &Report::text)->weights;
+    return std::ranges::find(run.answer_sets, text, &ReportedAnswerSet::text)->weights;
 }
 
 // Whether every text of part occurs in whole, in the same order.
@@ -315,8 +323,8 @@ TEST_CASE("each optimum the run reports is emitted exactly once") {
     }));
 }
 
-TEST_CASE("every-reported selection emits each report in order") {
-    REQUIRE(rc::check("every-reported selection emits each report in order", [] {
+TEST_CASE("every-reported selection emits each reported answer set in order") {
+    REQUIRE(rc::check("every-reported selection emits each reported answer set in order", [] {
         const GeneratedRun run = *optimisation_run();
         RC_ASSERT(emitted(run, Selection::every_reported) == reported_texts(run));
     }));

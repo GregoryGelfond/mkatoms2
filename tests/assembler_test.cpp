@@ -307,7 +307,7 @@ TEST_CASE("an optimum proved after UNKNOWN is not a conclusion") {
           Outcome{Status::unknown, 0});
 }
 
-TEST_CASE("every-reported selection emits re-reports too") {
+TEST_CASE("every-reported selection emits an answer set each time it is reported") {
     const Assembled assembled =
         run(Selection::every_reported, {answer("a", "1 1"), answer("b", "1 0"), settled("b", "1 0"),
                                         answer("c", "1 0"), ev(event::OptimumProven{})});

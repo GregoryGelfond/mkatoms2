@@ -149,8 +149,8 @@ The registry of the names mkatoms uses: one concept, one name.
 - **best cost**: the best cost of the answer sets completed so far: the candidate's while one is
   pending, and then that of the settled answer sets.
 - **restatement**: an answer set that no header announced, not settled, reported with a cost equal
-  to the best cost, as WASP prints its optimum again. It replaces the candidate, so equal-cost
-  reports are never emitted twice.
+  to the best cost, as WASP prints its optimum again. It replaces the candidate, so an answer set
+  reported again with an equal cost is never emitted twice.
 - **another optimum**: a numbered answer set, not settled, reported with a cost equal to the
   best cost. A numbered protocol shows a repeat by restarting its numbering, so this is a
   different answer set. The pending candidate, if there is one, and it are emitted, in that order,
