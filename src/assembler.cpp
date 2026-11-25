@@ -1,9 +1,7 @@
 #include "mkatoms/assembler.hpp"
 
-#include "entry_reading.hpp"
 #include "mkatoms/answer_set.hpp"
 #include "mkatoms/cost.hpp"
-#include "mkatoms/entry.hpp"
 #include "mkatoms/event.hpp"
 #include "mkatoms/refusal.hpp"
 
@@ -42,12 +40,6 @@ bool extends_answer(const Event &event) noexcept {
     return std::holds_alternative<event::AssignmentsFollow>(event) ||
            std::holds_alternative<event::Assignments>(event) ||
            std::holds_alternative<event::CostReported>(event);
-}
-
-// Refuses an entry line whose entries are not well formed.
-Step validate_entries(const event::Entries &entries) {
-    return read_entries(entries.line, entries.separator, [](const Entry & /*entry*/) {})
-        .transform_error(as_failure);
 }
 
 } // namespace
@@ -151,12 +143,10 @@ std::expected<void, AssemblyFailure> Assembler::take_entry_line(const event::Ent
     if (position_ == Position::entry_line) {
         return keep_entries(entries);
     }
-    return validate_entries(entries)
-        .and_then([this] { return complete_open(); })
-        .and_then([this, &entries] {
-            open(Opened::by_entry_line);
-            return keep_entries(entries);
-        });
+    return complete_open().and_then([this, &entries] {
+        open(Opened::by_entry_line);
+        return keep_entries(entries);
+    });
 }
 
 std::expected<void, AssemblyFailure> Assembler::keep_entries(const event::Entries &entries) {

@@ -123,6 +123,8 @@ The registry of the names mkatoms uses: one concept, one name.
   **completes** when the next event shows that nothing more belongs to it: the next opening, a
   conclusion, a statistic of the search or of optimisation, a postamble line, or the end of the
   transcript. It holds copies of its entry and assignment lines, since events only view their line.
+  An entry line that opens one first completes the answer set before it, and is then copied and
+  checked, so a malformed one is refused after that answer set is complete.
 - **emit**: to pass a completed answer set to an **answer sink** (`AnswerSink`), which renders it.
   The selection decides which answer sets are emitted, and when.
 - **candidate**: the costed answer set with the best cost so far, not yet emitted.

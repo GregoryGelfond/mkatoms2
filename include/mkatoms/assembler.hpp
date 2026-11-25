@@ -50,7 +50,7 @@ class AnswerSink {
 };
 
 // Turns a transcript's events into answer sets, emits those its selection keeps, and states the
-// run's status.
+// run's status. Once consume or finish has failed, neither is called again.
 class Assembler {
   public:
     // Assembles answer sets for a sink, emitting those that a selection keeps.

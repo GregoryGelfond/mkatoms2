@@ -424,9 +424,9 @@ TEST_CASE("a malformed entry line is refused") {
           refused(RefusalKind::malformed_entry));
 }
 
-TEST_CASE("a malformed brace line is refused before it completes the answer set before it") {
+TEST_CASE("a malformed brace line is refused after the answer set before it completes") {
     const Assembled assembled = run(Selection::optimal, {brace("a"), brace("b(")});
-    CHECK(assembled.texts == Texts{});
+    CHECK(assembled.texts == Texts{"a"});
     CHECK(assembled.outcome == refused(RefusalKind::malformed_entry));
 }
 
