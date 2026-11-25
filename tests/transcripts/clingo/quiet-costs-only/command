@@ -1,0 +1,1 @@
+clingo --quiet=1,0 program.lp

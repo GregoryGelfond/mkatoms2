@@ -38,14 +38,17 @@ class ClaspLines {
         detailed_statistics,    // after the summary, in the sections of detailed statistics
     };
 
+    // Whether an answer set completed without a cost line, which an optimisation prints with each.
+    enum class CostLines : std::uint8_t { none_missing, missing };
+
     // Classifies a line of the preamble.
     std::expected<Event, RefusalKind> preamble_line(std::string_view line);
 
     // Classifies a protocol line between answer sets.
     std::expected<Event, RefusalKind> protocol_line(std::string_view line);
 
-    // Classifies an answer set's entry line.
-    Event entry_line(std::string_view line) noexcept;
+    // Classifies an answer set's entry line, refusing a cost line in its place.
+    std::expected<Event, RefusalKind> entry_line(std::string_view line);
 
     // Classifies the line after an answer set's entry line.
     std::expected<Event, RefusalKind> after_entries_line(std::string_view line);
@@ -75,6 +78,7 @@ class ClaspLines {
 
     Stage stage_ = Stage::preamble;
     std::optional<std::uint64_t> last_answer_number_;
+    CostLines cost_lines_ = CostLines::none_missing;
 };
 
 } // namespace mkatoms

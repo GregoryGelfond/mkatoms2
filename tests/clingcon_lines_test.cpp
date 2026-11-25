@@ -150,6 +150,33 @@ TEST_CASE("clasp's optimization line is read after the assignment block") {
                                   event::CostReported{Cost::positional("2").value()}});
 }
 
+TEST_CASE("clasp's cost line after each assignment block reports each answer set's cost") {
+    ClingconLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "in(2)", "Assignment:", "x=1",
+                                      "Optimization: 2", "Answer: 2 (Time: 0.000s)", "in(1)",
+                                      "Assignment:", "x=1", "Optimization: 1", "OPTIMUM FOUND"}) ==
+          std::vector<Classified>{
+              event::AnswerBegins{}, event::Entries{"in(2)", space}, event::AssignmentsFollow{},
+              event::Assignments{"x=1"}, event::CostReported{Cost::positional("2").value()},
+              event::AnswerBegins{}, event::Entries{"in(1)", space}, event::AssignmentsFollow{},
+              event::Assignments{"x=1"}, event::CostReported{Cost::positional("1").value()},
+              event::OptimumProven{}});
+}
+
+TEST_CASE("clasp's cost line after an answer set printed without one is refused as unsupported") {
+    ClingconLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "in(2)", "Assignment:", "x=1",
+                                      "Answer: 2 (Time: 0.001s)", "in(1)", "Assignment:", "x=1",
+                                      "Answer: 2 (Time: 0.001s)", "in(1)", "Assignment:", "x=1",
+                                      "Optimization: 1"}) ==
+          std::vector<Classified>{
+              event::AnswerBegins{}, event::Entries{"in(2)", space}, event::AssignmentsFollow{},
+              event::Assignments{"x=1"}, event::AnswerBegins{}, event::Entries{"in(1)", space},
+              event::AssignmentsFollow{}, event::Assignments{"x=1"}, event::SettledAnswersFollow{},
+              event::Entries{"in(1)", space}, event::AssignmentsFollow{}, event::Assignments{"x=1"},
+              std::unexpected(RefusalKind::unsupported_mode)});
+}
+
 TEST_CASE("the next answer header follows an assignment block") {
     ClingconLines classifier = after_preamble();
     CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "", "Assignment:", "x=1 y=3",

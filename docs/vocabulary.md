@@ -95,6 +95,11 @@ The registry of the names mkatoms uses: one concept, one name.
 - **brace line**: an entry line between braces, as the DLV family prints it, such as `{a, b}`.
 - **assignment line**: the line that lists an answer set's clingcon assignments, after the header
   `Assignment:`, even when empty.
+- **cost line**: the line that reports an answer set's cost, after its entry line: clasp's
+  `Optimization: 1 0`, clingcon's `Cost: 2`, or the DLV family's `COST 1@2 0@1`. An optimisation
+  prints clasp's cost line with every answer set unless a quiet level withholds it, so clasp's cost
+  line is refused as `unsupported_mode` in place of an entry line, and after an answer set printed
+  without one.
 - **element**: one of the entries or assignments that a line lists, joined by its separator.
 - **separator** (`Separator`): the text between the elements of a line. An entry line uses one
   space in the clingo family (`Separator::space`) and `, ` in the DLV family
@@ -171,7 +176,8 @@ The registry of the names mkatoms uses: one concept, one name.
   - `cost_worsened`: a cost worse than the best cost, of an answer set that is not settled.
   - `better_after_settled`: a cost better than that of settled answer sets already emitted.
   - `unsupported_mode`: output of a solver mode that mkatoms does not read, such as multi-shot
-    solving or consequence enumeration. Under the optimal selection, it also refuses optimisation
+    solving, consequence enumeration, or a quiet level that withholds clasp's cost line or entry
+    line from some answer sets. Under the optimal selection, it also refuses optimisation
     that cannot be ranked: an optimum proven as the conclusion, or an optimisation statistic, in a
     run that reported no cost, and a second cost for one answer set.
   - `shown_term_as_fact`: a shown term under the facts view, which cannot write it as a fact.

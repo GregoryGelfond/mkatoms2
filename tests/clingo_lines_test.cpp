@@ -12,6 +12,7 @@
 #include <catch2/generators/catch_generators.hpp>
 
 #include <expected>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -247,11 +248,71 @@ TEST_CASE("an optimization line follows only an entry line") {
                                   std::unexpected(RefusalKind::unrecognised_line)});
     ClingoLines after_progression = after_preamble();
     CHECK(classify_lines(after_progression,
+                         {"Answer: 1 (Time: 0.000s)", "in(2)", "Optimization: 2",
+                          "Progression : [1;2] (Error: 1 Time: 0.000s)", "Optimization: 1"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"in(2)", space},
+                                  event::CostReported{Cost::positional("2").value()},
+                                  event::Ignorable{},
+                                  std::unexpected(RefusalKind::unrecognised_line)});
+}
+
+// clasp_output.cpp prints a run's last answer set again with the lines a quiet level withheld
+// from it (lines 160-165).
+TEST_CASE("a cost line after an answer set printed without one is refused as unsupported") {
+    ClingoLines repeated = after_preamble();
+    CHECK(classify_lines(repeated,
+                         {"Answer: 1 (Time: 0.000s)", "in(2)", "Answer: 2 (Time: 0.000s)", "in(1)",
+                          "Answer: 2 (Time: 0.000s)", "in(1)", "Optimization: 1"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"in(2)", space},
+                                  event::AnswerBegins{}, event::Entries{"in(1)", space},
+                                  event::SettledAnswersFollow{}, event::Entries{"in(1)", space},
+                                  std::unexpected(RefusalKind::unsupported_mode)});
+    ClingoLines after_progression = after_preamble();
+    CHECK(classify_lines(after_progression,
                          {"Answer: 1 (Time: 0.000s)", "in(2)",
                           "Progression : [1;2] (Error: 1 Time: 0.000s)", "Optimization: 1"}) ==
           std::vector<Classified>{event::AnswerBegins{}, event::Entries{"in(2)", space},
                                   event::Ignorable{},
-                                  std::unexpected(RefusalKind::unrecognised_line)});
+                                  std::unexpected(RefusalKind::unsupported_mode)});
+}
+
+// clasp_output.cpp prints an answer set's entry line and cost line each at the quiet levels that
+// allow it (lines 1015-1016).
+TEST_CASE("a cost line in place of an entry line is refused as unsupported") {
+    ClingoLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "Optimization: 2"}) ==
+          std::vector<Classified>{event::AnswerBegins{},
+                                  std::unexpected(RefusalKind::unsupported_mode)});
+}
+
+TEST_CASE("a run that prints a cost line with every answer set is read through its restart") {
+    const std::vector<std::string> transcript = transcript_lines("clingo/optn");
+    ClingoLines classifier;
+    CHECK(classify_lines(classifier, transcript) ==
+          std::vector<Classified>{event::Preamble{},
+                                  event::Preamble{},
+                                  event::Preamble{},
+                                  event::AnswerBegins{},
+                                  event::Entries{"in(3)", space},
+                                  event::CostReported{Cost::positional("1 1").value()},
+                                  event::AnswerBegins{},
+                                  event::Entries{"in(1)", space},
+                                  event::CostReported{Cost::positional("1 0").value()},
+                                  event::SettledAnswersFollow{},
+                                  event::Entries{"in(1)", space},
+                                  event::CostReported{Cost::positional("1 0").value()},
+                                  event::AnswerBegins{},
+                                  event::Entries{"in(2)", space},
+                                  event::CostReported{Cost::positional("1 0").value()},
+                                  event::OptimumProven{},
+                                  event::Postamble{},
+                                  event::SearchExhausted{},
+                                  event::OptimisationReported{},
+                                  event::OptimisationReported{},
+                                  event::OptimisationReported{},
+                                  event::Postamble{},
+                                  event::Postamble{},
+                                  event::Postamble{}});
 }
 
 TEST_CASE("a protocol line ends the preamble wherever it stands") {

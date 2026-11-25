@@ -194,7 +194,10 @@ std::expected<Event, RefusalKind> ClaspLines::protocol_line(std::string_view lin
     return listed_event(line).value_or(std::unexpected(RefusalKind::unrecognised_line));
 }
 
-Event ClaspLines::entry_line(std::string_view line) noexcept {
+std::expected<Event, RefusalKind> ClaspLines::entry_line(std::string_view line) {
+    if (line.starts_with(clingo_family::cost_prefix)) {
+        return std::unexpected(RefusalKind::unsupported_mode);
+    }
     stage_ = Stage::after_entries;
     return event::Entries{line, Separator::space};
 }
@@ -202,7 +205,11 @@ Event ClaspLines::entry_line(std::string_view line) noexcept {
 std::expected<Event, RefusalKind> ClaspLines::after_entries_line(std::string_view line) {
     stage_ = Stage::protocol;
     if (!line.starts_with(clingo_family::cost_prefix)) {
+        cost_lines_ = CostLines::missing;
         return protocol_line(line);
+    }
+    if (cost_lines_ == CostLines::missing) {
+        return std::unexpected(RefusalKind::unsupported_mode);
     }
     return clingo_family::reported_cost(line.substr(clingo_family::cost_prefix.size()));
 }
@@ -218,8 +225,11 @@ std::optional<std::expected<Event, RefusalKind>> ClaspLines::listed_event(std::s
     if (const std::optional<AnswerHeader> header = answer_header_of(line)) {
         return begin_answer(header->number);
     }
-    if (line.starts_with(clingo_family::answer_prefix) ||
-        line.starts_with(clingo_family::cost_prefix)) {
+    if (line.starts_with(clingo_family::cost_prefix)) {
+        return std::unexpected(cost_lines_ == CostLines::missing ? RefusalKind::unsupported_mode
+                                                                 : RefusalKind::unrecognised_line);
+    }
+    if (line.starts_with(clingo_family::answer_prefix)) {
         return std::unexpected(RefusalKind::unrecognised_line);
     }
     std::optional<Event> conclusion = conclusion_of(line);
