@@ -2,11 +2,7 @@
 
 #include "classify/brace_lines.hpp"
 #include "classify/clasp_lines.hpp"
-#include "classify/clingcon_lines.hpp"
-#include "classify/clingo_lines.hpp"
-#include "classify/dlv_lines.hpp"
-#include "classify/wasp_lines.hpp"
-#include "classify/zetesis_lines.hpp"
+#include "classify/classifier.hpp"
 
 #include <algorithm>
 #include <array>
@@ -22,22 +18,16 @@ namespace {
 constexpr std::array solvers{Solver::clingo, Solver::clingcon, Solver::zetesis, Solver::dlv,
                              Solver::wasp};
 
-// A test of a transcript's first line, and the solver whose transcript a line passing it begins.
-struct Opening {
-    bool (*begins)(std::string_view line) noexcept;
-    Solver solver;
-};
-
-// The first lines that recognise a solver: its banner, or else its family's first protocol line.
-constexpr std::array openings{
-    Opening{ClingoLines::is_banner, Solver::clingo},
-    Opening{ClingconLines::is_banner, Solver::clingcon},
-    Opening{ZetesisLines::is_banner, Solver::zetesis},
-    Opening{DlvLines::is_banner, Solver::dlv},
-    Opening{WaspLines::is_banner, Solver::wasp},
-    Opening{is_timed_answer_header, Solver::clingcon},
-    Opening{is_brace_line, Solver::dlv},
-};
+// Returns the solver read from a protocol line that begins a transcript without a preamble.
+std::optional<Solver> solver_without_preamble(std::string_view line) noexcept {
+    if (is_timed_answer_header(line)) {
+        return Solver::clingcon;
+    }
+    if (is_brace_line(line)) {
+        return Solver::dlv;
+    }
+    return std::nullopt;
+}
 
 } // namespace
 
@@ -66,12 +56,7 @@ std::optional<Solver> solver_named(std::string_view name) noexcept {
 }
 
 std::optional<Solver> recognise(std::string_view line) noexcept {
-    const auto found = std::ranges::find_if(
-        openings, [line](const Opening &opening) { return opening.begins(line); });
-    if (found == openings.end()) {
-        return std::nullopt;
-    }
-    return found->solver;
+    return solver_of_banner(line).or_else([line] { return solver_without_preamble(line); });
 }
 
 } // namespace mkatoms

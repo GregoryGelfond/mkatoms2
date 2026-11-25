@@ -101,6 +101,57 @@ TEST_CASE("a classifier skips another solver's banner as the first line") {
     CHECK(classify_lines(classifier, {"WASP 2.0"}) == std::vector<Classified>{event::Preamble{}});
 }
 
+TEST_CASE("another solver's banner after the conclusion is refused") {
+    const std::string_view banner =
+        GENERATE("DLV 2.1.2", "clingcon version 5.2.1",
+                 "zetesis 0.8.0 | Copyright (c) 2026 Gregory Gelfond | MIT License", "WASP 2.0");
+    CAPTURE(banner);
+    Classifier classifier{Solver::clingo};
+    CHECK(classify_lines(classifier, {"clingo version 5.8.2", "Reading from program.lp",
+                                      "Solving...", "Answer: 1 (Time: 0.000s)", "a", "SATISFIABLE",
+                                      "", "Models       : 1", "Calls        : 1", banner}) ==
+          std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Preamble{},
+                                  event::AnswerBegins{}, event::Entries{"a", space},
+                                  event::Satisfiable{}, event::Postamble{},
+                                  event::SearchExhausted{}, event::Postamble{},
+                                  std::unexpected(RefusalKind::unsupported_mode)});
+}
+
+TEST_CASE("a banner in the detailed statistics is refused as unsupported") {
+    Classifier classifier{Solver::clingo};
+    CHECK(classify_lines(classifier, {"clingo version 5.8.2", "Solving...", "UNSATISFIABLE", "",
+                                      "Models       : 0", "============ Thread Stats ============",
+                                      "clingo version 5.8.2"}) ==
+          std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Unsatisfiable{},
+                                  event::Postamble{}, event::SearchExhausted{}, event::Postamble{},
+                                  std::unexpected(RefusalKind::unsupported_mode)});
+}
+
+TEST_CASE("a banner after the first line is refused wherever it stands") {
+    Classifier in_preamble{Solver::wasp};
+    CHECK(classify_lines(in_preamble, {"WASP 2.0", "", "DLV 2.1.2"}) ==
+          std::vector<Classified>{event::Preamble{}, event::Preamble{},
+                                  std::unexpected(RefusalKind::unsupported_mode)});
+    Classifier as_entry_line{Solver::clingo};
+    CHECK(classify_lines(as_entry_line, {"clingo version 5.8.2", "Solving...",
+                                         "Answer: 1 (Time: 0.000s)", "clingo version 5.8.2"}) ==
+          std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::AnswerBegins{},
+                                  std::unexpected(RefusalKind::unsupported_mode)});
+    Classifier after_entries{Solver::zetesis};
+    CHECK(classify_lines(after_entries,
+                         {"zetesis 0.8.0 | Copyright (c) 2026 Gregory Gelfond | MIT License",
+                          "Answer: 1", "a", "clingcon version 5.2.1"}) ==
+          std::vector<Classified>{event::Preamble{}, event::SettledAnswersFollow{},
+                                  event::Entries{"a", space},
+                                  std::unexpected(RefusalKind::unsupported_mode)});
+}
+
+TEST_CASE("a banner after blank lines is still the first line") {
+    Classifier classifier{Solver::clingo};
+    CHECK(classify_lines(classifier, {"", "clingo version 5.8.2", "Solving..."}) ==
+          std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Preamble{}});
+}
+
 TEST_CASE("a classifier's end is its solver's") {
     Classifier wasp{Solver::wasp};
     REQUIRE(classify_lines(wasp, {"WASP 2.0", "", "{a}"}) ==

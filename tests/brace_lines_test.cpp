@@ -158,7 +158,7 @@ TEST_CASE("a malformed COST line is refused") {
 
 TEST_CASE("a line of the DLV family after the conclusion is refused as unsupported") {
     const std::string_view line =
-        GENERATE("DLV 2.1.2", "{in(2)}", "COST 1@1", "COST UB: 1", "OPTIMUM", "INCOHERENT");
+        GENERATE("{in(2)}", "COST 1@1", "COST UB: 1", "OPTIMUM", "INCOHERENT");
     DlvLines classifier = after_optimum();
     CHECK(classify_lines(classifier, {line}) ==
           std::vector<Classified>{std::unexpected(RefusalKind::unsupported_mode)});

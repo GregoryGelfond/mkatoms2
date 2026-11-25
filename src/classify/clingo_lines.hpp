@@ -3,7 +3,6 @@
 
 #include "clasp_lines.hpp"
 #include "mkatoms/event.hpp"
-#include "mkatoms/lifetime.hpp"
 #include "mkatoms/refusal.hpp"
 
 #include <expected>
@@ -28,7 +27,7 @@ class ClingoLines {
     // The name that clingo's banner gives it.
     static constexpr std::string_view program = "clingo";
 
-    ClaspLines clasp_{program};
+    ClaspLines clasp_;
 };
 
 } // namespace mkatoms

@@ -154,8 +154,6 @@ bool is_timed_answer_header(std::string_view line) noexcept {
     return header.has_value() && header->time.has_value();
 }
 
-ClaspLines::ClaspLines(std::string_view program) noexcept : program_{program} {}
-
 std::expected<Event, RefusalKind> ClaspLines::classify(std::string_view line) {
     switch (stage_) {
     case Stage::preamble:
@@ -289,10 +287,10 @@ Event ClaspLines::begin_answer(std::uint64_t number) noexcept {
     return event::AnswerBegins{};
 }
 
-bool ClaspLines::starts_or_concludes(std::string_view line) const noexcept {
-    return is_clasp_banner(line, program_) || line.starts_with(reading_prefix) ||
-           line == solving_line || line.starts_with(clingo_family::answer_prefix) ||
-           line.starts_with(update_prefix) || conclusion_of(line).has_value();
+bool ClaspLines::starts_or_concludes(std::string_view line) noexcept {
+    return line.starts_with(reading_prefix) || line == solving_line ||
+           line.starts_with(clingo_family::answer_prefix) || line.starts_with(update_prefix) ||
+           conclusion_of(line).has_value();
 }
 
 } // namespace mkatoms

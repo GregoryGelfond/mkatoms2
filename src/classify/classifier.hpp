@@ -10,12 +10,16 @@
 #include "wasp_lines.hpp"
 #include "zetesis_lines.hpp"
 
+#include <cstdint>
 #include <expected>
 #include <optional>
 #include <string_view>
 #include <variant>
 
 namespace mkatoms {
+
+// Returns the solver whose banner a line is, if it is any solver's banner.
+[[nodiscard]] std::optional<Solver> solver_of_banner(std::string_view line) noexcept;
 
 // Classifies the lines of a solver's transcript with that solver's classifier.
 class Classifier {
@@ -36,10 +40,14 @@ class Classifier {
     // The classifier of each solver's lines.
     using Lines = std::variant<ClingoLines, ClingconLines, ZetesisLines, DlvLines, WaspLines>;
 
+    // Whether the transcript's first non-blank line, the only one that may be a banner, was read.
+    enum class FirstLine : std::uint8_t { unread, read };
+
     // Returns the classifier of a solver's lines, before it has read any.
     static Lines lines_of(Solver solver) noexcept;
 
     Lines lines_;
+    FirstLine first_line_ = FirstLine::unread;
 };
 
 } // namespace mkatoms

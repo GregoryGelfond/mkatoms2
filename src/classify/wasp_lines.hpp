@@ -27,7 +27,7 @@ class WaspLines {
     // The start of WASP's banner, such as WASP 2.0.
     static constexpr std::string_view banner_prefix = "WASP ";
 
-    BraceLines brace_{banner_prefix};
+    BraceLines brace_;
 };
 
 } // namespace mkatoms

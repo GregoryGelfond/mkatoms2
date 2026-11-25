@@ -170,18 +170,10 @@ TEST_CASE("a models line in the detailed statistics is skipped") {
                                   event::Postamble{}, event::Postamble{}});
 }
 
-TEST_CASE("a banner in the detailed statistics is refused as unsupported") {
-    ClingoLines classifier = after_conclusion();
-    CHECK(classify_lines(classifier,
-                         {"============ Thread Stats ============", "clingo version 5.8.2"}) ==
-          std::vector<Classified>{event::Postamble{},
-                                  std::unexpected(RefusalKind::unsupported_mode)});
-}
-
 TEST_CASE("a protocol line after the conclusion is refused") {
     const std::string_view line =
-        GENERATE("clingo version 5.8.2", "Reading from program.lp", "Solving...",
-                 "Answer: 1 (Time: 0.000s)", "Update: 1 (Time: 0.000s)", "SATISFIABLE");
+        GENERATE("Reading from program.lp", "Solving...", "Answer: 1 (Time: 0.000s)",
+                 "Update: 1 (Time: 0.000s)", "SATISFIABLE");
     ClingoLines classifier = after_conclusion();
     CHECK(classify_lines(classifier, {line}) ==
           std::vector<Classified>{std::unexpected(RefusalKind::unsupported_mode)});

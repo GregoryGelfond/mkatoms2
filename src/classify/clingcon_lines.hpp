@@ -48,7 +48,7 @@ class ClingconLines {
     // The name that clingcon's banner gives it.
     static constexpr std::string_view program = "clingcon";
 
-    ClaspLines clasp_{program};
+    ClaspLines clasp_;
     Block block_ = Block::outside;
 };
 

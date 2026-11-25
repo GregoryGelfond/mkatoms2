@@ -27,7 +27,7 @@ class DlvLines {
     // The start of DLV 2's banner, such as DLV 2.1.2.
     static constexpr std::string_view banner_prefix = "DLV 2.";
 
-    BraceLines brace_{banner_prefix};
+    BraceLines brace_;
 };
 
 } // namespace mkatoms

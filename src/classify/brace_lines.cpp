@@ -58,8 +58,6 @@ bool is_brace_line(std::string_view line) noexcept {
     return line.starts_with(opening_brace) && line.ends_with(closing_brace);
 }
 
-BraceLines::BraceLines(std::string_view banner_prefix) noexcept : banner_prefix_{banner_prefix} {}
-
 std::expected<Event, RefusalKind> BraceLines::classify(std::string_view line) {
     switch (stage_) {
     case Stage::preamble:
@@ -126,9 +124,8 @@ std::expected<Event, RefusalKind> BraceLines::listing_line(std::string_view line
     return std::unexpected(RefusalKind::unrecognised_line);
 }
 
-std::expected<Event, RefusalKind> BraceLines::concluded_line(std::string_view line) const {
-    const bool continues_output = is_brace_banner(line, banner_prefix_) ||
-                                  line.starts_with(cost_prefix) || is_brace_line(line) ||
+std::expected<Event, RefusalKind> BraceLines::concluded_line(std::string_view line) {
+    const bool continues_output = line.starts_with(cost_prefix) || is_brace_line(line) ||
                                   line == optimum_word || line == incoherent_word;
     if (continues_output) {
         return std::unexpected(RefusalKind::unsupported_mode);

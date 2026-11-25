@@ -9,7 +9,8 @@ The registry of the names mkatoms uses: one concept, one name.
 - **DLV family**: DLV 2 and WASP, which print each answer set as a brace line and state a
   conclusion only for an optimum or for a program without answer sets.
 - **banner**: the line that opens a solver's preamble and names the solver and its version, such
-  as `clingo version 5.8.2` or `DLV 2.1.2`.
+  as `clingo version 5.8.2` or `DLV 2.1.2`. Any solver's banner after a transcript's first line
+  begins another transcript, so it is refused wherever it stands.
 - **preamble**: the lines before the protocol region: the banner and the lines that follow it,
   such as clasp's `Reading from program.lp`. clasp's preamble ends with `Solving...`. Its lines
   are skipped, whatever they say, until one begins the protocol region.

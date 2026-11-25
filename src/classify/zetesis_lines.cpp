@@ -84,10 +84,10 @@ bool is_skipped_statistic(std::string_view line) {
         skipped_prefixes, [line](std::string_view prefix) { return line.starts_with(prefix); });
 }
 
-// Whether a line starts a run or an answer set, or states a conclusion.
+// Whether a line starts a run's preamble or an answer set, or states a conclusion.
 bool starts_or_concludes(std::string_view line) {
-    return ZetesisLines::is_banner(line) || line.starts_with(backend_prefix) ||
-           is_answer_header(line) || conclusion_of(line).has_value();
+    return line.starts_with(backend_prefix) || is_answer_header(line) ||
+           conclusion_of(line).has_value();
 }
 
 } // namespace

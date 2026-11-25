@@ -2,7 +2,6 @@
 #define MKATOMS_BRACE_LINES_HPP
 
 #include "mkatoms/event.hpp"
-#include "mkatoms/lifetime.hpp"
 #include "mkatoms/refusal.hpp"
 
 #include <cstdint>
@@ -21,9 +20,6 @@ namespace mkatoms {
 // Classifies the lines the DLV family prints: answer sets between braces, costs and conclusions.
 class BraceLines {
   public:
-    // Reads the output of the solver whose banner begins with banner_prefix, such as "DLV 2.".
-    explicit BraceLines(std::string_view banner_prefix MKATOMS_LIFETIME_BOUND) noexcept;
-
     // Returns a line's event or refuses a misplaced line; an Entries event views the line.
     [[nodiscard]] std::expected<Event, RefusalKind> classify(std::string_view line);
 
@@ -52,9 +48,8 @@ class BraceLines {
     std::expected<Event, RefusalKind> listing_line(std::string_view line);
 
     // Classifies a line after the conclusion.
-    [[nodiscard]] std::expected<Event, RefusalKind> concluded_line(std::string_view line) const;
+    [[nodiscard]] static std::expected<Event, RefusalKind> concluded_line(std::string_view line);
 
-    std::string_view banner_prefix_;
     Stage stage_ = Stage::preamble;
 };
 

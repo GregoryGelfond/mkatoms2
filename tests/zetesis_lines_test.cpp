@@ -170,8 +170,7 @@ TEST_CASE("a zetesis model count of another form is refused") {
 
 TEST_CASE("a zetesis protocol line after the conclusion is refused") {
     const std::string_view line =
-        GENERATE("zetesis 0.8.0 | Copyright (c) 2026 Gregory Gelfond | MIT License",
-                 "Backend: CPU · 14 threads · eager grounding", "Answer: 2", "SATISFIABLE",
+        GENERATE("Backend: CPU · 14 threads · eager grounding", "Answer: 2", "SATISFIABLE",
                  "INCOMPLETE: operation cancelled");
     ZetesisLines classifier = after_satisfiable();
     CHECK(classify_lines(classifier, {line}) ==

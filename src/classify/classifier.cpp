@@ -9,6 +9,8 @@
 #include "wasp_lines.hpp"
 #include "zetesis_lines.hpp"
 
+#include <algorithm>
+#include <array>
 #include <expected>
 #include <optional>
 #include <string_view>
@@ -34,7 +36,31 @@ constexpr Solver solver_of(const DlvLines & /*lines*/) noexcept { return Solver:
 // Returns the solver whose lines WASP's classifier reads.
 constexpr Solver solver_of(const WaspLines & /*lines*/) noexcept { return Solver::wasp; }
 
+// A solver and the test of whether a line is its banner.
+struct Banner {
+    bool (*is_banner)(std::string_view line) noexcept;
+    Solver solver;
+};
+
+// Each solver's banner, as its classifier spells it.
+constexpr std::array banners{
+    Banner{ClingoLines::is_banner, Solver::clingo},
+    Banner{ClingconLines::is_banner, Solver::clingcon},
+    Banner{ZetesisLines::is_banner, Solver::zetesis},
+    Banner{DlvLines::is_banner, Solver::dlv},
+    Banner{WaspLines::is_banner, Solver::wasp},
+};
+
 } // namespace
+
+std::optional<Solver> solver_of_banner(std::string_view line) noexcept {
+    const auto found = std::ranges::find_if(
+        banners, [line](const Banner &banner) { return banner.is_banner(line); });
+    if (found == banners.end()) {
+        return std::nullopt;
+    }
+    return found->solver;
+}
 
 Classifier::Classifier(Solver solver) : lines_{lines_of(solver)} {}
 
@@ -43,6 +69,12 @@ Solver Classifier::solver() const noexcept {
 }
 
 std::expected<Event, RefusalKind> Classifier::classify(std::string_view line) {
+    if (first_line_ == FirstLine::read && solver_of_banner(line)) {
+        return std::unexpected(RefusalKind::unsupported_mode);
+    }
+    if (!line.empty()) {
+        first_line_ = FirstLine::read;
+    }
     return std::visit([line](auto &lines) { return lines.classify(line); }, lines_);
 }
 

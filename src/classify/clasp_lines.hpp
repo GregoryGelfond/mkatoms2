@@ -2,7 +2,6 @@
 #define MKATOMS_CLASP_LINES_HPP
 
 #include "mkatoms/event.hpp"
-#include "mkatoms/lifetime.hpp"
 #include "mkatoms/refusal.hpp"
 
 #include <cstdint>
@@ -21,9 +20,6 @@ namespace mkatoms {
 // Classifies the lines that clasp's text output prints for a clasp-based solver.
 class ClaspLines {
   public:
-    // Reads the output of the clasp-based solver named program, such as clingo.
-    explicit ClaspLines(std::string_view program MKATOMS_LIFETIME_BOUND) noexcept;
-
     // Returns a line's event or refuses a misplaced line; an Entries event views the line.
     [[nodiscard]] std::expected<Event, RefusalKind> classify(std::string_view line);
 
@@ -75,9 +71,8 @@ class ClaspLines {
     Event begin_answer(std::uint64_t number) noexcept;
 
     // Whether a line starts a run, a solve call or an answer set, or states a conclusion.
-    [[nodiscard]] bool starts_or_concludes(std::string_view line) const noexcept;
+    [[nodiscard]] static bool starts_or_concludes(std::string_view line) noexcept;
 
-    std::string_view program_;
     Stage stage_ = Stage::preamble;
     std::optional<std::uint64_t> last_answer_number_;
 };
