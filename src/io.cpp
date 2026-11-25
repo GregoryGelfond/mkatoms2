@@ -18,8 +18,7 @@ namespace {
 
 #if defined(__clang__)
 #pragma clang diagnostic push
-// fread and fwrite take a pointer and a count, and each count here is the size of the span or
-// view whose data the pointer is, so neither call can pass the end of its buffer.
+// Each call to fread and fwrite passes a span's or a view's own data and size.
 #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
 #endif
 
