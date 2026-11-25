@@ -110,14 +110,53 @@ The registry of the names mkatoms uses: one concept, one name.
 - **answer set** (`AnswerSet`): entries, plus assignments where the solver prints them, plus a cost
   where reported. It owns the text its entries and assignments view, so it can be copied, moved
   and reused.
+- **assembler** (`Assembler`): turns a transcript's events into answer sets, emits those its
+  selection keeps, and states the run's status. One assembler serves every solver. It holds the
+  open answer set and at most one candidate.
+- **open answer set**: an answer set that has begun and is not yet complete. An answer header
+  opens one, and so does an entry line that no header announced, such as a brace line. It
+  **completes** when the next event shows that nothing more belongs to it: the next opening, a
+  conclusion, a statistic of the search or of optimisation, a postamble line, or the end of the
+  transcript. It holds copies of its entry and assignment lines, since events only view their line.
+- **emit**: to pass a completed answer set to an **answer sink** (`AnswerSink`), which renders it.
+  The selection decides which answer sets are emitted, and when.
 - **candidate**: the costed answer set with the best cost so far, not yet emitted.
+- **best cost**: the best cost of the answer sets completed so far: the candidate's while one is
+  pending, and then that of the settled answer sets.
+- **restatement**: an answer set, not settled, reported with a cost equal to the best cost, as WASP
+  prints its optimum again. It replaces the candidate, so equal-cost reports are never emitted
+  twice.
 - **settled answer set**: a reported answer set that the solver will neither supersede nor restate,
   so it is emitted as reported. Settled answer sets begin where clingo restarts its answer numbering
   to list every optimum, where an answer set of the DLV family completes without a cost after costs
   were reported, and at zetesis's first answer set, since zetesis reports no answer set that it
   later supersedes.
-- **selection**: which answer sets are emitted: *optimal* (the default) or *every reported* (`-x`).
-- **conclusion**: what the solver concluded.
+- **proof of optimality**: what proves the candidate optimal: `event::OptimumProven`, or
+  `event::Satisfiable` followed by `event::SearchExhausted`, as clingcon proves its optimum.
+- **selection** (`Selection`): which answer sets are emitted: *optimal* (`Selection::optimal`, the
+  default) or *every reported* (`Selection::every_reported`, `-x`). The selection rules, and the
+  refusals that protect them, apply only to the optimal selection.
+- **conclusion**: what the solver concluded: `event::Satisfiable`, `event::Unsatisfiable`,
+  `event::Unknown`, or `event::OptimumProven` when no conclusion came before it. zetesis's
+  `Optimum proved; …` after `INCOMPLETE: …` is no conclusion. A **satisfiable conclusion**,
+  `event::Satisfiable` or `event::OptimumProven` as the conclusion, with no answer set reported
+  before it is refused as `unsupported_mode`.
+- **status** (`Status`): what a transcript establishes about its run, stated at its end. It is the
+  first of these that holds:
+  - `Status::truncated`: the transcript ends inside an answer set's lines, after an answer header
+    or `Assignment:` and before the line it announces;
+  - `Status::unknown`: the solver stated that it reached no conclusion;
+  - `Status::cut_short`: a statistic shows that the search was cut short;
+  - `Status::no_conclusion`: the transcript ends without a conclusion;
+  - `Status::optimality_unproven`: a candidate still awaits its proof of optimality, so it is
+    emitted as the best found;
+  - `Status::conclusive`: the solver stated its conclusion and no candidate awaits its proof.
+
+  A run is **conclusive** with `Status::conclusive`, and **inconclusive** otherwise.
+- **outcome** (`Outcome`): a run's status and the number of answer sets emitted from it.
+- **I/O failure** (`IoFailure`): a failure to read or write a stream, stating what failed.
+- **assembly failure** (`AssemblyFailure`): why assembly stopped: a refusal kind, or an I/O failure
+  of the answer sink.
 - **view**: a function from an emitted answer set to bytes: *plain*, *facts* or *meta-model*.
 - **refusal** (`Refusal`): a typed statement that the input cannot be read, with line number, kind
   and excerpt. Its kinds (`RefusalKind`):
@@ -129,8 +168,10 @@ The registry of the names mkatoms uses: one concept, one name.
   - `malformed_cost`: a cost whose weights or levels are not integers, or that repeats a level.
   - `cost_out_of_range`: a cost whose weight or level does not fit in 64 bits.
   - `cost_shape_changed`: a cost whose shape differs from that of the run's earlier costs.
-  - `cost_worsened`: a cost worse than the candidate's.
+  - `cost_worsened`: a cost worse than the best cost, of an answer set that is not settled.
   - `better_after_settled`: a cost better than that of settled answer sets already emitted.
   - `unsupported_mode`: output of a solver mode that mkatoms does not read, such as multi-shot
-    solving or consequence enumeration.
+    solving or consequence enumeration. Under the optimal selection, it also refuses optimisation
+    that cannot be ranked: an optimum proven as the conclusion, or an optimisation statistic, in a
+    run that reported no cost, and a second cost for one answer set.
   - `shown_term_as_fact`: a shown term under the facts view, which cannot write it as a fact.

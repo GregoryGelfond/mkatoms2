@@ -3,6 +3,9 @@ include(Catch)
 
 add_executable(mkatoms_tests
     answer_set_test.cpp
+    assembler_property_test.cpp
+    assembler_test.cpp
+    assembling.cpp
     assignment_test.cpp
     brace_lines_test.cpp
     clingcon_lines_test.cpp

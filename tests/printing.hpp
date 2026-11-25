@@ -1,10 +1,12 @@
 #ifndef MKATOMS_TESTS_PRINTING_HPP
 #define MKATOMS_TESTS_PRINTING_HPP
 
+#include "mkatoms/assembler.hpp"
 #include "mkatoms/assignment.hpp"
 #include "mkatoms/cost.hpp"
 #include "mkatoms/entry.hpp"
 #include "mkatoms/event.hpp"
+#include "mkatoms/io.hpp"
 #include "mkatoms/refusal.hpp"
 #include "mkatoms/solver.hpp"
 
@@ -20,6 +22,11 @@ CATCH_REGISTER_ENUM(mkatoms::EntryKind, mkatoms::EntryKind::positive_atom,
 CATCH_REGISTER_ENUM(mkatoms::Separator, mkatoms::Separator::space, mkatoms::Separator::comma_space)
 CATCH_REGISTER_ENUM(mkatoms::Solver, mkatoms::Solver::clingo, mkatoms::Solver::clingcon,
                     mkatoms::Solver::zetesis, mkatoms::Solver::dlv, mkatoms::Solver::wasp)
+CATCH_REGISTER_ENUM(mkatoms::Selection, mkatoms::Selection::optimal,
+                    mkatoms::Selection::every_reported)
+CATCH_REGISTER_ENUM(mkatoms::Status, mkatoms::Status::conclusive, mkatoms::Status::no_conclusion,
+                    mkatoms::Status::unknown, mkatoms::Status::truncated,
+                    mkatoms::Status::cut_short, mkatoms::Status::optimality_unproven)
 
 namespace Catch {
 
@@ -27,6 +34,24 @@ namespace Catch {
 template <> struct StringMaker<mkatoms::RefusalKind> {
     static std::string convert(mkatoms::RefusalKind kind) {
         return std::string{mkatoms::describe(kind)};
+    }
+};
+
+// Prints an assembly failure as the refusal kind or the I/O failure it holds.
+template <> struct StringMaker<mkatoms::AssemblyFailure> {
+    static std::string convert(const mkatoms::AssemblyFailure &failure) {
+        if (const auto *kind = std::get_if<mkatoms::RefusalKind>(&failure)) {
+            return Detail::stringify(*kind);
+        }
+        return "I/O failure: " + std::get<mkatoms::IoFailure>(failure).what;
+    }
+};
+
+// Prints an outcome as its status and the number of answer sets emitted.
+template <> struct StringMaker<mkatoms::Outcome> {
+    static std::string convert(const mkatoms::Outcome &outcome) {
+        return "{" + Detail::stringify(outcome.status) + ", " + Detail::stringify(outcome.emitted) +
+               " emitted}";
     }
 };
 
