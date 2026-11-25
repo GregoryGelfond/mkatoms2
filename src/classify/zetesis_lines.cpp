@@ -1,0 +1,172 @@
+#include "zetesis_lines.hpp"
+
+#include "clingo_family.hpp"
+#include "mkatoms/entry.hpp"
+#include "mkatoms/event.hpp"
+#include "mkatoms/refusal.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <expected>
+#include <optional>
+#include <string_view>
+#include <utility>
+
+namespace mkatoms {
+
+namespace {
+
+// The text before zetesis's version in its banner.
+constexpr std::string_view banner_prefix = "zetesis ";
+
+// The text after zetesis's version in its banner.
+constexpr std::string_view version_end = " |";
+
+// The start of the line that names the backend.
+constexpr std::string_view backend_prefix = "Backend: ";
+
+// The start of the status word of a search or a delivery that stopped before completing.
+constexpr std::string_view incomplete_prefix = "INCOMPLETE: ";
+
+// The start of the statement, after an incomplete status word, that the optimum was proved.
+constexpr std::string_view optimum_proved_prefix = "Optimum proved; ";
+
+// The start of the model count.
+constexpr std::string_view models_prefix = "Models: ";
+
+// The qualification of a model count that stopped at the answer limit.
+constexpr std::string_view answer_limit_reached = " (answer limit reached)";
+
+// The qualification of a model count whose search stopped before completing.
+constexpr std::string_view search_incomplete = " (search incomplete)";
+
+// The starts of the statistics that do not change the run's meaning.
+constexpr std::array<std::string_view, 3> skipped_prefixes{
+    "Time: ", "Publication: ", "Search coverage: "};
+
+// Whether a line is an answer header, Answer: N.
+bool is_answer_header(std::string_view line) {
+    return line.starts_with(clingo_family::answer_prefix) &&
+           clingo_family::decimal(line.substr(clingo_family::answer_prefix.size())).has_value();
+}
+
+// Returns the conclusion that a status word states, if the line is one.
+std::optional<Event> conclusion_of(std::string_view line) {
+    if (line.starts_with(incomplete_prefix)) {
+        return event::Unknown{};
+    }
+    return clingo_family::shared_conclusion(line);
+}
+
+// Returns the event a model count gives: N, N (answer limit reached) or N (search incomplete).
+std::expected<Event, RefusalKind> model_count(std::string_view count) {
+    const std::size_t space = count.find(' ');
+    if (!clingo_family::decimal(count.substr(0, space))) {
+        return std::unexpected(RefusalKind::unrecognised_line);
+    }
+    if (space == std::string_view::npos) {
+        return event::SearchExhausted{};
+    }
+    const std::string_view qualification = count.substr(space);
+    if (qualification == answer_limit_reached) {
+        return event::SearchStoppedAtLimit{};
+    }
+    if (qualification == search_incomplete) {
+        return event::SearchCutShort{};
+    }
+    return std::unexpected(RefusalKind::unrecognised_line);
+}
+
+// Whether a line is a statistic that does not change the run's meaning.
+bool is_skipped_statistic(std::string_view line) {
+    return std::ranges::any_of(
+        skipped_prefixes, [line](std::string_view prefix) { return line.starts_with(prefix); });
+}
+
+// Whether a line starts a run or an answer set, or states a conclusion.
+bool starts_or_concludes(std::string_view line) {
+    return is_zetesis_banner(line) || line.starts_with(backend_prefix) || is_answer_header(line) ||
+           conclusion_of(line).has_value();
+}
+
+} // namespace
+
+bool is_zetesis_banner(std::string_view line) noexcept {
+    if (!line.starts_with(banner_prefix)) {
+        return false;
+    }
+    const std::string_view rest = line.substr(banner_prefix.size());
+    const std::size_t version_length = rest.find(' ');
+    return version_length != 0 && version_length != std::string_view::npos &&
+           rest.substr(version_length).starts_with(version_end);
+}
+
+std::expected<Event, RefusalKind> ZetesisLines::classify(std::string_view line) {
+    switch (stage_) {
+    case Stage::preamble:
+        return preamble_line(line);
+    case Stage::entry_line:
+        return entry_line(line);
+    case Stage::answer:
+        return answer_line(line);
+    case Stage::protocol:
+        return opening_line(line, event::AnswerBegins{});
+    case Stage::postamble:
+        return postamble_line(line);
+    }
+    std::unreachable();
+}
+
+std::optional<Event> ZetesisLines::finish() const noexcept { return std::nullopt; }
+
+std::expected<Event, RefusalKind> ZetesisLines::preamble_line(std::string_view line) {
+    if (line.empty() || line.starts_with(backend_prefix) || is_zetesis_banner(line)) {
+        return event::Preamble{};
+    }
+    return opening_line(line, event::SettledAnswersFollow{});
+}
+
+Event ZetesisLines::entry_line(std::string_view line) noexcept {
+    stage_ = Stage::answer;
+    return event::Entries{line, Separator::space};
+}
+
+std::expected<Event, RefusalKind> ZetesisLines::answer_line(std::string_view line) {
+    stage_ = Stage::protocol;
+    if (!line.starts_with(clingo_family::cost_prefix)) {
+        return opening_line(line, event::AnswerBegins{});
+    }
+    return clingo_family::reported_cost(line.substr(clingo_family::cost_prefix.size()));
+}
+
+std::expected<Event, RefusalKind> ZetesisLines::opening_line(std::string_view line, Event header) {
+    if (is_answer_header(line)) {
+        stage_ = Stage::entry_line;
+        return header;
+    }
+    std::optional<Event> conclusion = conclusion_of(line);
+    if (!conclusion) {
+        return std::unexpected(RefusalKind::unrecognised_line);
+    }
+    stage_ = Stage::postamble;
+    return *std::move(conclusion);
+}
+
+std::expected<Event, RefusalKind> ZetesisLines::postamble_line(std::string_view line) {
+    if (line.empty() || is_skipped_statistic(line)) {
+        return event::Postamble{};
+    }
+    if (line.starts_with(models_prefix)) {
+        return model_count(line.substr(models_prefix.size()));
+    }
+    if (line.starts_with(optimum_proved_prefix)) {
+        return event::OptimumProven{};
+    }
+    if (starts_or_concludes(line)) {
+        return std::unexpected(RefusalKind::unsupported_mode);
+    }
+    return std::unexpected(RefusalKind::unrecognised_line);
+}
+
+} // namespace mkatoms

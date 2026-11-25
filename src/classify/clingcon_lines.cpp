@@ -1,6 +1,6 @@
 #include "clingcon_lines.hpp"
 
-#include "mkatoms/cost.hpp"
+#include "clingo_family.hpp"
 #include "mkatoms/event.hpp"
 #include "mkatoms/refusal.hpp"
 
@@ -63,9 +63,7 @@ std::expected<Event, RefusalKind> ClingconLines::after_assignments_line(std::str
         return clasp_line(line);
     }
     block_ = Block::outside;
-    return Cost::positional(line.substr(cost_prefix.size())).transform([](Cost cost) -> Event {
-        return event::CostReported{std::move(cost)};
-    });
+    return clingo_family::reported_cost(line.substr(cost_prefix.size()));
 }
 
 } // namespace mkatoms

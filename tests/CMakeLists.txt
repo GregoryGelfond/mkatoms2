@@ -12,6 +12,7 @@ add_executable(mkatoms_tests
     refusal_test.cpp
     separated_test.cpp
     version_test.cpp
+    zetesis_lines_test.cpp
 )
 target_include_directories(mkatoms_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(mkatoms_tests PRIVATE

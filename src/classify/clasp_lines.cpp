@@ -1,20 +1,17 @@
 #include "clasp_lines.hpp"
 
-#include "mkatoms/cost.hpp"
+#include "clingo_family.hpp"
 #include "mkatoms/entry.hpp"
 #include "mkatoms/event.hpp"
 #include "mkatoms/refusal.hpp"
 
 #include <algorithm>
 #include <array>
-#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <memory>
 #include <optional>
 #include <string_view>
-#include <system_error>
 #include <utility>
 
 namespace mkatoms {
@@ -30,9 +27,6 @@ constexpr std::string_view reading_prefix = "Reading from ";
 // The line that starts a solve call.
 constexpr std::string_view solving_line = "Solving...";
 
-// The start of an answer header.
-constexpr std::string_view answer_prefix = "Answer: ";
-
 // The start of the header of an updated answer set.
 constexpr std::string_view update_prefix = "Update: ";
 
@@ -41,9 +35,6 @@ constexpr std::string_view time_prefix = " (Time: ";
 
 // The end of the time that may end an answer header.
 constexpr char time_suffix = ')';
-
-// The start of a cost line.
-constexpr std::string_view cost_prefix = "Optimization: ";
 
 // The start of a line reporting the bounds of core-guided optimisation.
 constexpr std::string_view progression_prefix = "Progression : ";
@@ -116,23 +107,13 @@ std::optional<Meaning> meaning_of(std::string_view key) {
     return found->meaning;
 }
 
-// Returns the decimal number that text spells, if it spells one that fits in 64 bits.
-std::optional<std::uint64_t> decimal(std::string_view text) {
-    std::uint64_t value{};
-    const auto [end, error] =
-        std::from_chars(std::to_address(text.begin()), std::to_address(text.end()), value);
-    if (error != std::errc{} || end != std::to_address(text.end())) {
-        return std::nullopt;
-    }
-    return value;
-}
-
 // Returns the event a model count gives: N exhausted the search, and N+ stopped at its limit.
 std::expected<Event, RefusalKind> model_count(std::string_view count) {
-    if (decimal(count)) {
+    if (clingo_family::decimal(count)) {
         return event::SearchExhausted{};
     }
-    if (count.ends_with(more_models_mark) && decimal(count.substr(0, count.size() - 1))) {
+    if (count.ends_with(more_models_mark) &&
+        clingo_family::decimal(count.substr(0, count.size() - 1))) {
         return event::SearchStoppedAtLimit{};
     }
     return std::unexpected(RefusalKind::unrecognised_line);
@@ -159,34 +140,25 @@ std::expected<Event, RefusalKind> summary_statistic(const Statistic &statistic) 
 
 // Returns the conclusion that a status word states, if the line is one.
 std::optional<Event> conclusion_of(std::string_view line) {
-    if (line == "SATISFIABLE") {
-        return event::Satisfiable{};
-    }
-    if (line == "UNSATISFIABLE") {
-        return event::Unsatisfiable{};
-    }
-    if (line == "OPTIMUM FOUND") {
-        return event::OptimumProven{};
-    }
     if (line == "UNKNOWN") {
         return event::Unknown{};
     }
-    return std::nullopt;
+    return clingo_family::shared_conclusion(line);
 }
 
 // Returns the number of an answer header, Answer: N or Answer: N (Time: …), if the line is one.
 std::optional<std::uint64_t> answer_number(std::string_view line) {
-    if (!line.starts_with(answer_prefix)) {
+    if (!line.starts_with(clingo_family::answer_prefix)) {
         return std::nullopt;
     }
-    std::string_view number = line.substr(answer_prefix.size());
+    std::string_view number = line.substr(clingo_family::answer_prefix.size());
     if (const std::size_t time = number.find(time_prefix); time != std::string_view::npos) {
         if (!number.ends_with(time_suffix)) {
             return std::nullopt;
         }
         number = number.substr(0, time);
     }
-    return decimal(number);
+    return clingo_family::decimal(number);
 }
 
 } // namespace
@@ -244,16 +216,11 @@ Event ClaspLines::entry_line(std::string_view line) noexcept {
 }
 
 std::expected<Event, RefusalKind> ClaspLines::answer_line(std::string_view line) {
-    if (!line.starts_with(cost_prefix)) {
-        stage_ = Stage::protocol;
+    stage_ = Stage::protocol;
+    if (!line.starts_with(clingo_family::cost_prefix)) {
         return protocol_line(line);
     }
-    std::expected<Cost, RefusalKind> cost = Cost::positional(line.substr(cost_prefix.size()));
-    if (!cost) {
-        return std::unexpected(cost.error());
-    }
-    stage_ = Stage::protocol;
-    return event::CostReported{*std::move(cost)};
+    return clingo_family::reported_cost(line.substr(clingo_family::cost_prefix.size()));
 }
 
 std::expected<Event, RefusalKind> ClaspLines::opening_line(std::string_view line) {
@@ -304,7 +271,7 @@ Event ClaspLines::begin_answer(std::uint64_t number) noexcept {
 
 bool ClaspLines::starts_or_concludes(std::string_view line) const noexcept {
     return is_clasp_banner(line, program_) || line.starts_with(reading_prefix) ||
-           line == solving_line || line.starts_with(answer_prefix) ||
+           line == solving_line || line.starts_with(clingo_family::answer_prefix) ||
            line.starts_with(update_prefix) || conclusion_of(line).has_value();
 }
 

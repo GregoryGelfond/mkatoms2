@@ -4,6 +4,8 @@ The registry of the names mkatoms uses: one concept, one name.
 
 - **transcript**: the solver output read on standard input.
 - **line**: one line of the transcript, with its terminator (`\n` or `\r\n`) removed.
+- **clingo family**: clingo, clingcon and zetesis, which begin each answer set with an answer
+  header and state their conclusion with a status word.
 - **banner**: the line that opens a solver's preamble and names the solver and its version, such
   as `clingo version 5.8.2` or `DLV 2.1.2`.
 - **preamble**: the lines before the protocol region: the banner and the lines that follow it,
@@ -11,6 +13,10 @@ The registry of the names mkatoms uses: one concept, one name.
 - **protocol region**: the lines of the search, from the end of the preamble to the conclusion:
   the answer sets, their costs and the solver's informational lines. A transcript without a
   preamble begins its protocol region at its first answer set or conclusion.
+- **answer header**: the line that begins an answer set in the clingo family, `Answer: N`, which
+  clasp follows with the time it was found, as in `Answer: 1 (Time: 0.000s)`.
+- **status word**: the line that states a solver's conclusion, such as `SATISFIABLE`,
+  `UNSATISFIABLE`, `OPTIMUM FOUND`, clasp's `UNKNOWN` or zetesis's `INCOMPLETE: …`.
 - **postamble**: the lines after the conclusion, such as the statistics.
 - **statistic**: a line of the postamble that names a key and its value, such as clasp's
   `Models       : 2`, whose key is padded with spaces, or zetesis's `Models: 2`.
