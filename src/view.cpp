@@ -53,7 +53,7 @@ std::optional<TermRefusal> unwritable_term(const AnswerSet &answer_set,
         return std::nullopt;
     }
     return first_shown_term(answer_set).transform([](std::string_view term) {
-        return TermRefusal{RefusalKind::shown_term_as_fact, std::string{term}};
+        return TermRefusal{std::string{term}};
     });
 }
 

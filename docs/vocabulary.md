@@ -192,9 +192,9 @@ The registry of the names mkatoms uses: one concept, one name.
 - **I/O failure** (`IoFailure`): a failure to read or write a stream, stating what failed.
 - **assembly failure** (`AssemblyFailure`): why assembly stopped: a refusal kind, or a term
   refusal or an I/O failure of the answer sink.
-- **term refusal** (`TermRefusal`): a refusal of one term of an emitted answer set that its view
-  cannot write, with its kind and the term: the first shown term of an answer set that the facts
-  view writes.
+- **term refusal** (`TermRefusal`): the refusal of the first shown term of an emitted answer set
+  that the facts view cannot write, which names the term. Transcription refuses it as
+  `shown_term_as_fact`.
 - **view**: a function from an emitted answer set to bytes: *plain*, *facts* or *meta-model*. It
   writes each entry on its own line, in the order reported, then each assignment as the atom
   `clingcon_assignment(V,N)`, then the marker. Its **view options** (`ViewOptions`) are:

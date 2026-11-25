@@ -178,7 +178,7 @@ class Transcription {
             return refusal(*kind, excerpt_);
         }
         if (const auto *term_refusal = std::get_if<TermRefusal>(&failure)) {
-            return refusal(term_refusal->kind, term_refusal->term);
+            return refusal(RefusalKind::shown_term_as_fact, term_refusal->term);
         }
         return std::get<IoFailure>(failure);
     }

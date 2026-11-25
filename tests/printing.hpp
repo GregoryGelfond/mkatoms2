@@ -45,10 +45,10 @@ template <> struct StringMaker<mkatoms::IoFailure> {
     }
 };
 
-// Prints the refusal of a term as the description of its kind and the term.
+// Prints the refusal of a term as the term.
 template <> struct StringMaker<mkatoms::TermRefusal> {
     static std::string convert(const mkatoms::TermRefusal &refusal) {
-        return Detail::stringify(refusal.kind) + ": " + Detail::stringify(refusal.term);
+        return "refused term " + Detail::stringify(refusal.term);
     }
 };
 

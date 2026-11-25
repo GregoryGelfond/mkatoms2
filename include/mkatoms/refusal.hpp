@@ -27,9 +27,8 @@ enum class RefusalKind : std::uint8_t {
 // Returns the phrase that describes a refusal kind.
 [[nodiscard]] std::string_view describe(RefusalKind kind) noexcept;
 
-// A refusal of one term of an emitted answer set that its view cannot write: the kind and the term.
+// A refusal of the shown term of an emitted answer set that the facts view cannot write.
 struct TermRefusal {
-    RefusalKind kind;
     std::string term;
 
     friend bool operator==(const TermRefusal &, const TermRefusal &) = default;

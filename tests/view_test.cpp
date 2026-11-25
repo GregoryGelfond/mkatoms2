@@ -203,12 +203,12 @@ TEST_CASE("a shown term is written as it is in the plain view") {
 
 TEST_CASE("a shown term cannot be written as a fact") {
     CHECK(rendered(answer_set_of("3"), 1, {.form = Form::facts}) ==
-          std::unexpected(TermRefusal{RefusalKind::shown_term_as_fact, "3"}));
+          std::unexpected(TermRefusal{"3"}));
 }
 
 TEST_CASE("the first shown term is the one refused as a fact") {
     CHECK(rendered(answer_set_of("a 3 \"s\""), 1, {.form = Form::facts}) ==
-          std::unexpected(TermRefusal{RefusalKind::shown_term_as_fact, "3"}));
+          std::unexpected(TermRefusal{"3"}));
 }
 
 TEST_CASE("an answer set refused as facts appends nothing") {
