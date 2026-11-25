@@ -28,23 +28,25 @@ namespace {
 
 using mkatoms::Form;
 using mkatoms::Selection;
+using mkatoms::Wrapping;
 
-// An option set that mkatoms and 2.20 both take: its arguments, and the selection and form it
-// gives.
+// An option set that mkatoms and 2.20 both take: its arguments, and the selection, form and
+// wrapping it gives.
 struct OptionSet {
     std::string_view arguments;
     Selection selection;
     Form form;
+    Wrapping wrapping;
 };
 
 // The option sets that mkatoms and 2.20 both take.
 constexpr std::array option_sets{
-    OptionSet{"", Selection::optimal, Form::plain},
-    OptionSet{"-a", Selection::optimal, Form::facts},
-    OptionSet{"-n", Selection::optimal, Form::plain},
-    OptionSet{"-x", Selection::every_reported, Form::plain},
-    OptionSet{"-m", Selection::optimal, Form::plain},
-    OptionSet{"-m -a", Selection::optimal, Form::facts},
+    OptionSet{"", Selection::optimal, Form::plain, Wrapping::none},
+    OptionSet{"-a", Selection::optimal, Form::facts, Wrapping::none},
+    OptionSet{"-n", Selection::optimal, Form::plain, Wrapping::none},
+    OptionSet{"-x", Selection::every_reported, Form::plain, Wrapping::none},
+    OptionSet{"-m", Selection::optimal, Form::plain, Wrapping::meta_model},
+    OptionSet{"-m -a", Selection::optimal, Form::facts, Wrapping::meta_model},
 };
 
 // A part of the option sets: all of them, those of one selection, or those of one form.
@@ -110,8 +112,8 @@ constexpr std::string_view assignments_as_tokens =
 constexpr std::string_view last_of_optn = "2.20 writes only the last answer set of clingo's optN";
 constexpr std::string_view every_brace_answer_set =
     "2.20 writes every answer set that DLV 2 and WASP report, suboptimal and restated ones too";
-constexpr std::string_view shown_terms_as_facts =
-    "2.20 writes shown terms as facts, such as 3., and -3 as neg(3)";
+constexpr std::string_view shown_terms_with_periods =
+    "2.20 writes shown terms under -a as non-facts, such as 3., and -3 as neg(3)";
 constexpr std::string_view inconclusive_as_complete =
     "2.20 treats an inconclusive run like a complete one";
 constexpr std::string_view refused_as_complete =
@@ -144,7 +146,7 @@ constexpr std::array left_out{
     LeftOut{"clingo/quiet-costs-only", Part::all, refused_as_complete},
     LeftOut{"clingo/quiet-last-cost", Part::all, refused_as_complete},
     LeftOut{"clingo/quiet-no-models", Part::all, refused_as_complete},
-    LeftOut{"clingo/shown-terms", Part::facts, shown_terms_as_facts},
+    LeftOut{"clingo/shown-terms", Part::facts, shown_terms_with_periods},
     LeftOut{"clingo/time-limit", Part::all, inconclusive_as_complete},
     LeftOut{"clingo/unknown", Part::all, inconclusive_as_complete},
     LeftOut{"dlv/opt-all", Part::optimal, every_brace_answer_set},
@@ -252,8 +254,12 @@ std::string line_counting_from_one(std::string_view line) {
            std::string{line.substr(k_end)};
 }
 
-// Returns the output of 2.20 with K counted from 1, as mkatoms counts it.
-std::string counting_from_one(std::string_view output) {
+// Returns the output of 2.20 with K counted from 1, as mkatoms counts it, if the option set writes
+// the meta-model; any other output as it is.
+std::string with_k_from_one(std::string_view output, const OptionSet &option_set) {
+    if (option_set.wrapping != Wrapping::meta_model) {
+        return std::string{output};
+    }
     return output | std::views::split('\n') | std::views::transform([](const auto &line) {
                return line_counting_from_one(std::string_view{line});
            }) |
@@ -278,7 +284,7 @@ TEST_CASE("mkatoms agrees with 2.20 where 2.20 is right") {
         const Run ours =
             run_program(MKATOMS_BINARY, mkatoms_arguments(recorded_case, option_set), transcript);
         const Run theirs = run_program(MKATOMS220_BINARY, option_set.arguments, transcript);
-        CHECK(ours.output == counting_from_one(theirs.output));
+        CHECK(ours.output == with_k_from_one(theirs.output, option_set));
         CHECK(ours.diagnostics == theirs.diagnostics);
         CHECK(ours.exit_status == theirs.exit_status);
     }

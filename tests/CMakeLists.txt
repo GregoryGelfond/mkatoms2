@@ -47,8 +47,7 @@ add_dependencies(mkatoms_tests mkatoms_command mkatoms220)
 target_link_libraries(mkatoms_tests PRIVATE
     mkatoms mkatoms_cli streaming transcript_shapes mkatoms_warnings Catch2::Catch2WithMain
     rapidcheck)
-# A test that runs for a minute fails, rather than stalling the suite, except the scaling tripwire,
-# which has five minutes. A test's tags are its labels.
+# A test fails after a minute; the scaling tripwire, after five. A test's tags are its labels.
 catch_discover_tests(mkatoms_tests TEST_SPEC "~[scaling]" ADD_TAGS_AS_LABELS PROPERTIES TIMEOUT 60)
 catch_discover_tests(mkatoms_tests TEST_SPEC "[scaling]" ADD_TAGS_AS_LABELS PROPERTIES TIMEOUT 300)
 

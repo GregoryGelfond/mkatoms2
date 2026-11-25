@@ -14,11 +14,12 @@
 #include <ranges>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace {
 
-// How many times a transcript is transcribed to time it; the shortest time counts.
-constexpr std::size_t timed_runs = 3;
+// How many rounds of runs time the transcripts; the shortest time of each counts.
+constexpr std::size_t timed_rounds = 3;
 
 // The most that doubling a transcript may multiply the time to transcribe it.
 constexpr double growth_bound = 3.0;
@@ -35,12 +36,23 @@ std::chrono::steady_clock::duration time_to_transcribe(const std::string &transc
     return time;
 }
 
-// Returns the shortest of the times to transcribe a transcript in timed_runs runs.
-std::chrono::steady_clock::duration shortest_time_to_transcribe(const std::string &transcript) {
-    return std::ranges::min(std::views::iota(std::size_t{0}, timed_runs) |
-                            std::views::transform([&transcript](std::size_t /*run*/) {
-                                return time_to_transcribe(transcript);
-                            }));
+// The times to transcribe a transcript of size N and one of size 2N.
+struct Times {
+    std::chrono::steady_clock::duration for_n;
+    std::chrono::steady_clock::duration for_2n;
+};
+
+// Returns the shortest times of timed_rounds rounds, each of which transcribes the N transcript and
+// then the 2N transcript, so that a change in load reaches both alike.
+Times shortest_times(const std::string &n_transcript, const std::string &twice_n_transcript) {
+    const std::vector<Times> rounds =
+        std::views::iota(std::size_t{0}, timed_rounds) |
+        std::views::transform([&](std::size_t /*round*/) {
+            return Times{time_to_transcribe(n_transcript), time_to_transcribe(twice_n_transcript)};
+        }) |
+        std::ranges::to<std::vector>();
+    return Times{std::ranges::min(rounds | std::views::transform(&Times::for_n)),
+                 std::ranges::min(rounds | std::views::transform(&Times::for_2n))};
 }
 
 } // namespace
@@ -53,9 +65,7 @@ TEST_CASE("transcription time grows linearly", "[scaling]") {
     CAPTURE(shape_name, n);
     const std::optional<TranscriptShape> shape = transcript_shape_named(shape_name);
     REQUIRE(shape.has_value());
-    const std::chrono::steady_clock::duration time_for_n =
-        shortest_time_to_transcribe(generated_transcript(*shape, n));
-    const std::chrono::steady_clock::duration time_for_2n =
-        shortest_time_to_transcribe(generated_transcript(*shape, 2 * n));
-    CHECK(time_for_2n < growth_bound * time_for_n);
+    const Times shortest =
+        shortest_times(generated_transcript(*shape, n), generated_transcript(*shape, 2 * n));
+    CHECK(shortest.for_2n < growth_bound * shortest.for_n);
 }
