@@ -15,6 +15,7 @@ add_executable(mkatoms_tests
     cost_test.cpp
     entry_property_test.cpp
     entry_test.cpp
+    escaped_test.cpp
     io_test.cpp
     refusal_test.cpp
     separated_test.cpp

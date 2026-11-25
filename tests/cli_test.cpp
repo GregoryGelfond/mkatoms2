@@ -206,6 +206,16 @@ TEST_CASE("a refusal with an empty excerpt ends at its description") {
     CHECK(run.diagnostics == "mkatoms: line 4: unrecognised line\n");
 }
 
+TEST_CASE("an excerpt holding ESC prints it as an escape") {
+    const TemporaryDirectory directory;
+    const std::filesystem::path transcript = directory.file("transcript");
+    write_file(transcript, "a\x1b[2Jb\n");
+    const Run run = run_mkatoms("", transcript);
+    CHECK(run.exit_status == 3);
+    CHECK(run.diagnostics == R"(mkatoms: line 1: not the output of a supported solver: a\x1b[2Jb)"
+                             "\n");
+}
+
 TEST_CASE("a usage error exits 2") {
     const Run run = run_on_recorded("clingo/enumeration", "-q");
     CHECK(run.exit_status == 2);

@@ -288,8 +288,14 @@ The registry of the names mkatoms uses: one concept, one name.
   diagnostic, if one is due, and its exit status.
 - **diagnostic**: a line on standard error, `mkatoms: ` and a message: what an inconclusive run
   lacks, as its status states it; a refusal, as `line N: `, the description of its kind and, unless
-  it is empty, `: ` and its excerpt; a usage error, followed by the line `Try 'mkatoms --help'.`;
-  or an I/O failure, as it states what failed.
+  it is empty, `: ` and its excerpt, escaped; a usage error, which quotes each argument it names
+  escaped, followed by the line `Try 'mkatoms --help'.`; or an I/O failure, as it states what
+  failed.
+- **escaped** (`escaped`): text as a diagnostic quotes it, so that input cannot drive the terminal:
+  printable ASCII, the backslash included, and each well-formed UTF-8 character at or above U+00A0
+  as they are, and every other byte as `\xHH`, in lower-case hexadecimal, one escape per byte. A
+  C1 control, such as U+0085, is two escapes, and a malformed or cut-short character is an escape
+  per byte. A refusal's excerpt stays as the input had it; only its diagnostic escapes it.
 - **exit status** (`ExitStatus`): how a run of the command ends: `0` (`ExitStatus::success`) for a
   conclusive run, or for the usage or the version text printed; `1` (`ExitStatus::inconclusive`) for
   an inconclusive run; `2` (`ExitStatus::usage_error`); `3` (`ExitStatus::refused`), which says

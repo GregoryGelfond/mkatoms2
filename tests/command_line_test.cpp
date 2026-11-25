@@ -130,6 +130,15 @@ TEST_CASE("a positional argument is a usage error") {
     CHECK(parsed({argument}) == misused("unexpected argument '" + std::string{argument} + "'"));
 }
 
+TEST_CASE("a usage error naming an argument with a control byte escapes it") {
+    const auto [argument, message] = GENERATE(table<std::string_view, std::string>({
+        {"-\x1b", R"(unknown option '-\x1b')"},
+        {"--solver=\x07", R"(unknown solver '\x07')"},
+        {"\x1b[2J", R"(unexpected argument '\x1b[2J')"},
+    }));
+    CHECK(parsed({argument}) == misused(message));
+}
+
 TEST_CASE("the argument -- ends the options") {
     CHECK(parsed({"--"}) == transcribing({}));
     CHECK(parsed({"--", "x"}) == misused("unexpected argument 'x'"));

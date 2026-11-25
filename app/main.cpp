@@ -1,4 +1,5 @@
 #include "command_line.hpp"
+#include "escaped.hpp"
 
 #include "mkatoms/assembler.hpp"
 #include "mkatoms/io.hpp"
@@ -76,11 +77,12 @@ std::optional<std::string_view> missing_from(const mkatoms::Report &report) noex
     std::unreachable();
 }
 
-// Returns a refusal's diagnostic: its line, the description of its kind, and its excerpt, if any.
+// Returns a refusal's diagnostic: its line, the description of its kind, and its excerpt, escaped,
+// if any.
 std::string refusal_message(const mkatoms::Refusal &refusal) {
     const std::string located = "line " + std::to_string(refusal.line) + ": " +
                                 std::string{mkatoms::describe(refusal.kind)};
-    return refusal.excerpt.empty() ? located : located + ": " + refusal.excerpt;
+    return refusal.excerpt.empty() ? located : located + ": " + escaped(refusal.excerpt);
 }
 
 // Diagnoses what a report lacks, if anything, and returns the status the run ends with.
