@@ -4,6 +4,7 @@
 #include "mkatoms/assignment.hpp"
 #include "mkatoms/cost.hpp"
 #include "mkatoms/entry.hpp"
+#include "mkatoms/lifetime.hpp"
 #include "mkatoms/refusal.hpp"
 
 #include <cstddef>
@@ -33,14 +34,14 @@ class AnswerSet {
     void assign_cost(Cost cost);
 
     // Returns the entries in the order reported, viewing this answer set's storage.
-    [[nodiscard]] auto entries() const {
+    [[nodiscard]] auto entries() const MKATOMS_LIFETIME_BOUND {
         return entry_spans_ | std::views::transform([this](const EntrySpan &span) {
                    return Entry{text_of(entry_line_, span.text), span.kind};
                });
     }
 
     // Returns the assignments in the order reported, viewing this answer set's storage.
-    [[nodiscard]] auto assignments() const {
+    [[nodiscard]] auto assignments() const MKATOMS_LIFETIME_BOUND {
         return assignment_spans_ | std::views::transform([this](const AssignmentSpan &span) {
                    return Assignment{text_of(assignment_line_, span.variable),
                                      text_of(assignment_line_, span.value)};
@@ -48,7 +49,7 @@ class AnswerSet {
     }
 
     // Returns the cost, if one was assigned.
-    [[nodiscard]] const std::optional<Cost> &cost() const noexcept;
+    [[nodiscard]] const std::optional<Cost> &cost() const noexcept MKATOMS_LIFETIME_BOUND;
 
   private:
     // Where a text lies in a line this answer set owns.

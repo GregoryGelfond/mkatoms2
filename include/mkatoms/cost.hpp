@@ -1,6 +1,7 @@
 #ifndef MKATOMS_COST_HPP
 #define MKATOMS_COST_HPP
 
+#include "mkatoms/lifetime.hpp"
 #include "mkatoms/refusal.hpp"
 
 #include <compare>
@@ -22,7 +23,7 @@ class Cost {
     [[nodiscard]] static std::expected<Cost, RefusalKind> levelled(std::string_view pairs);
 
     // Returns the weights, highest priority first.
-    [[nodiscard]] std::span<const std::int64_t> weights() const noexcept;
+    [[nodiscard]] std::span<const std::int64_t> weights() const noexcept MKATOMS_LIFETIME_BOUND;
 
     // Whether other has as many priorities as this cost.
     [[nodiscard]] bool same_shape(const Cost &other) const noexcept;

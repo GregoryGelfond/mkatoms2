@@ -12,3 +12,12 @@ add_executable(mkatoms_tests
 )
 target_link_libraries(mkatoms_tests PRIVATE mkatoms mkatoms_warnings Catch2::Catch2WithMain rapidcheck)
 catch_discover_tests(mkatoms_tests)
+
+# clang verifies that views outliving an answer set or a cost are diagnosed; g++ has no such check.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    add_library(lifetime_bound_check OBJECT EXCLUDE_FROM_ALL lifetime_bound_check.cpp)
+    target_link_libraries(lifetime_bound_check PRIVATE mkatoms)
+    target_compile_options(lifetime_bound_check PRIVATE -Xclang -verify)
+    add_test(NAME "a view outliving its answer set or cost is diagnosed"
+             COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}" --target lifetime_bound_check)
+endif()
