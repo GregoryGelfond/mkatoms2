@@ -23,7 +23,7 @@ class AnswerSet {
     // Removes every entry and assignment, and the cost.
     void clear() noexcept;
 
-    // Replaces the entries with those of an answer-set line; a refusal leaves none.
+    // Replaces the entries with those of an entry line; a refusal leaves none.
     [[nodiscard]] std::expected<void, RefusalKind> assign_entries(std::string_view line,
                                                                   Separator separator);
 

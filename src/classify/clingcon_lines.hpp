@@ -1,0 +1,51 @@
+#ifndef MKATOMS_CLINGCON_LINES_HPP
+#define MKATOMS_CLINGCON_LINES_HPP
+
+#include "clasp_lines.hpp"
+#include "mkatoms/event.hpp"
+#include "mkatoms/refusal.hpp"
+
+#include <cstdint>
+#include <expected>
+#include <optional>
+#include <string_view>
+
+namespace mkatoms {
+
+// Classifies clingcon's output lines: clasp's, with each answer set's assignments and cost.
+class ClingconLines {
+  public:
+    // Returns the event a line gives, or refuses a line clingcon does not print where it stands.
+    [[nodiscard]] std::expected<Event, RefusalKind> classify(std::string_view line);
+
+    // Returns the event the end of the transcript gives, which is none.
+    [[nodiscard]] std::optional<Event> finish() const noexcept;
+
+  private:
+    // Where the classifier stands in the lines clingcon prints after an answer set's entry line.
+    enum class Block : std::uint8_t {
+        outside,           // not after an answer set's entry line
+        after_entries,     // after an entry line, which Assignment: may follow
+        assignment_line,   // after Assignment:, whose assignment line comes next
+        after_assignments, // after an assignment line, which a cost line may follow
+    };
+
+    // Classifies a line as clasp does, noting where an answer set's entry line was read.
+    std::expected<Event, RefusalKind> clasp_line(std::string_view line);
+
+    // Classifies the line after an answer set's entry line.
+    std::expected<Event, RefusalKind> after_entries_line(std::string_view line);
+
+    // Classifies an answer set's assignment line.
+    Event assignment_line(std::string_view line) noexcept;
+
+    // Classifies the line after an answer set's assignment line.
+    std::expected<Event, RefusalKind> after_assignments_line(std::string_view line);
+
+    ClaspLines clasp_{"clingcon"};
+    Block block_ = Block::outside;
+};
+
+} // namespace mkatoms
+
+#endif // MKATOMS_CLINGCON_LINES_HPP

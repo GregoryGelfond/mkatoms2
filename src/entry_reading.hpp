@@ -22,7 +22,7 @@ namespace mkatoms {
 // Returns the length of the text an entry spans.
 [[nodiscard]] std::size_t extent(const Entry &entry) noexcept;
 
-// Reads the entries of an answer-set line in order, passing each to keep; refuses a malformed line.
+// Reads the entries of an entry line in order, passing each to keep; refuses a malformed line.
 template <ElementKeeper<Entry> Keep>
 [[nodiscard]] std::expected<void, RefusalKind> read_entries(std::string_view line,
                                                             Separator separator, Keep keep) {

@@ -1,0 +1,115 @@
+// clingcon's lines, as app/main.cc of potassco/clingcon v5.2.1 prints them over clasp's.
+#include "classify/clingcon_lines.hpp"
+
+#include "classify/clingo_lines.hpp"
+#include "classifying.hpp"
+#include "mkatoms/cost.hpp"
+#include "mkatoms/entry.hpp"
+#include "mkatoms/event.hpp"
+#include "mkatoms/refusal.hpp"
+#include "printing.hpp"
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+
+#include <algorithm>
+#include <expected>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace {
+
+namespace event = mkatoms::event;
+using mkatoms::ClingconLines;
+using mkatoms::ClingoLines;
+using mkatoms::Cost;
+using mkatoms::RefusalKind;
+using enum mkatoms::Separator;
+
+// Returns a clingcon classifier that has read clingcon's preamble.
+ClingconLines after_preamble() {
+    ClingconLines classifier;
+    REQUIRE(classify_lines(classifier,
+                           {"clingcon version 5.2.1", "Reading from program.lp", "Solving..."}) ==
+            std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Preamble{}});
+    return classifier;
+}
+
+} // namespace
+
+TEST_CASE("an assignment block follows the entry line") {
+    ClingconLines classifier = after_preamble();
+    CHECK(classify_lines(classifier,
+                         {"Answer: 1 (Time: 0.000s)", "", "Assignment:", "x=1 y=3", "Cost: 2"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"", space},
+                                  event::AssignmentsFollow{}, event::Assignments{"x=1 y=3"},
+                                  event::CostReported{Cost::positional("2").value()}});
+}
+
+TEST_CASE("the line after Assignment: is the assignment line even when empty") {
+    const std::string_view line = GENERATE("", "SATISFIABLE");
+    ClingconLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "a", "Assignment:", line}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
+                                  event::AssignmentsFollow{}, event::Assignments{line}});
+}
+
+TEST_CASE("clingo lines are classified as clingo classifies them") {
+    const std::vector<std::string> clingo_transcript = transcript_lines("clingo/enumeration");
+    REQUIRE_FALSE(clingo_transcript.empty());
+    std::vector<std::string> clingcon_transcript = clingo_transcript;
+    clingcon_transcript.front() = "clingcon version 5.2.1";
+    ClingoLines clingo;
+    const std::vector<Classified> by_clingo = classify_lines(clingo, clingo_transcript);
+    REQUIRE(std::ranges::all_of(by_clingo,
+                                [](const Classified &result) { return result.has_value(); }));
+    ClingconLines clingcon;
+    CHECK(classify_lines(clingcon, clingcon_transcript) == by_clingo);
+}
+
+TEST_CASE("an assignment header follows only an entry line") {
+    ClingconLines in_preamble;
+    CHECK(classify_lines(in_preamble, {"Assignment:"}) ==
+          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+    ClingconLines after_assignments = after_preamble();
+    CHECK(classify_lines(after_assignments,
+                         {"Answer: 1 (Time: 0.000s)", "a", "Assignment:", "x=1", "Assignment:"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
+                                  event::AssignmentsFollow{}, event::Assignments{"x=1"},
+                                  std::unexpected(RefusalKind::unrecognised_line)});
+}
+
+TEST_CASE("a cost line follows only an assignment line") {
+    ClingconLines after_entries = after_preamble();
+    CHECK(classify_lines(after_entries, {"Answer: 1 (Time: 0.000s)", "a", "Cost: 2"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
+                                  std::unexpected(RefusalKind::unrecognised_line)});
+    ClingconLines after_cost = after_preamble();
+    CHECK(classify_lines(after_cost, {"Answer: 1 (Time: 0.000s)", "a", "Assignment:", "x=1",
+                                      "Cost: 2", "Cost: 1"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
+                                  event::AssignmentsFollow{}, event::Assignments{"x=1"},
+                                  event::CostReported{Cost::positional("2").value()},
+                                  std::unexpected(RefusalKind::unrecognised_line)});
+}
+
+TEST_CASE("a malformed cost line is refused") {
+    ClingconLines classifier = after_preamble();
+    CHECK(classify_lines(classifier,
+                         {"Answer: 1 (Time: 0.000s)", "a", "Assignment:", "x=1", "Cost: two"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
+                                  event::AssignmentsFollow{}, event::Assignments{"x=1"},
+                                  std::unexpected(RefusalKind::malformed_cost)});
+}
+
+TEST_CASE("the next answer header follows an assignment block") {
+    ClingconLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "", "Assignment:", "x=1 y=3",
+                                      "Answer: 2 (Time: 0.000s)", "a", "Assignment:", "x=1 y=3",
+                                      "SATISFIABLE"}) ==
+          std::vector<Classified>{
+              event::AnswerBegins{}, event::Entries{"", space}, event::AssignmentsFollow{},
+              event::Assignments{"x=1 y=3"}, event::AnswerBegins{}, event::Entries{"a", space},
+              event::AssignmentsFollow{}, event::Assignments{"x=1 y=3"}, event::Satisfiable{}});
+}

@@ -26,9 +26,9 @@ The registry of the names mkatoms uses: one concept, one name.
   - `event::AnswerBegins`: the start of the next answer set the solver reports.
   - `event::SettledAnswersFollow`: the start of the first settled answer set; every answer set the
     solver reports after it is settled too.
-  - `event::Entries`: an answer set's line of entries, with the separator its solver uses.
-  - `event::AssignmentsFollow`: the header announcing that an assignments line comes next.
-  - `event::Assignments`: an answer set's line of assignments.
+  - `event::Entries`: an answer set's entry line, with the separator its solver uses.
+  - `event::AssignmentsFollow`: the header announcing that an assignment line comes next.
+  - `event::Assignments`: an answer set's assignment line.
   - `event::CostReported`: the cost of the answer set just reported.
   - `event::OptimumProven`: the solver's statement that it has proven the optimum, such as
     `OPTIMUM FOUND`.
@@ -45,7 +45,7 @@ The registry of the names mkatoms uses: one concept, one name.
 - **term**: a ground term as a solver prints it: a symbol, such as `a` or `_b'`, with optional
   arguments and an optional leading `-` of strong negation; an integer; a string; a tuple; `#inf`;
   or `#sup`.
-- **entry** (`Entry`): one element of an answer-set line, a term validated on input: an atom or a
+- **entry** (`Entry`): one element of an entry line, a term validated on input: an atom or a
   shown term.
   - **atom**: a symbolic constant or a function term, optionally strongly negated with a leading
     `-`. An atom is positive or negated.
@@ -56,12 +56,17 @@ The registry of the names mkatoms uses: one concept, one name.
       such as `-a` or `-p(1)`.
     - **shown term** (`EntryKind::shown_term`): any other term, such as an integer (`-3`
       included), a string, a tuple, `#inf` or `#sup`.
+- **entry line**: the line that lists an answer set's entries. In the clingo family it is the line
+  after the answer header, even when empty; the DLV family prints it between braces, as in
+  `{a, b}`.
+- **assignment line**: the line that lists an answer set's clingcon assignments, after the header
+  `Assignment:`, even when empty.
 - **element**: one of the entries or assignments that a line lists, joined by its separator.
-- **separator** (`Separator`): the text between the elements of a line. An answer-set line uses one
+- **separator** (`Separator`): the text between the elements of a line. An entry line uses one
   space in the clingo family (`Separator::space`) and `, ` in the DLV family
-  (`Separator::comma_space`); a line of assignments uses one space.
+  (`Separator::comma_space`); an assignment line uses one space.
 - **assignment** (`Assignment`): a clingcon variable, which is a term, and its integer value,
-  printed `x=1`. A line of assignments separates them with single spaces.
+  printed `x=1`. An assignment line separates them with single spaces.
 - **cost** (`Cost`): weights by priority, compared from the highest priority down, a lower cost
   being better. clingo's is positional, as in `Optimization: 1 0`, highest priority first; the
   DLV family's tags each weight with its level, as in `COST 1@2 0@1`, a higher level being a
@@ -84,9 +89,9 @@ The registry of the names mkatoms uses: one concept, one name.
   and excerpt. Its kinds (`RefusalKind`):
   - `unrecognised_input`: the transcript is not the output of a supported solver.
   - `unrecognised_line`: a line that the solver's protocol does not allow where it stands.
-  - `malformed_entry`: an answer-set line that is not well-formed terms joined by the solver's
+  - `malformed_entry`: an entry line that is not well-formed terms joined by the solver's
     separator.
-  - `malformed_assignment`: an assignments line that is not variables paired with integers.
+  - `malformed_assignment`: an assignment line that is not variables paired with integers.
   - `malformed_cost`: a cost whose weights or levels are not integers, or that repeats a level.
   - `cost_out_of_range`: a cost whose weight or level does not fit in 64 bits.
   - `cost_shape_changed`: a cost whose shape differs from that of the run's earlier costs.

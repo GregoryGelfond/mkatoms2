@@ -29,7 +29,7 @@ struct SettledAnswersFollow {
     friend bool operator==(const SettledAnswersFollow &, const SettledAnswersFollow &) = default;
 };
 
-// An answer set's line of entries, with the separator its solver uses.
+// An answer set's entry line, with the separator its solver uses.
 struct Entries {
     std::string_view line;
     Separator separator;
@@ -37,12 +37,12 @@ struct Entries {
     friend bool operator==(const Entries &, const Entries &) = default;
 };
 
-// The header announcing that an assignments line comes next.
+// The header announcing that an assignment line comes next.
 struct AssignmentsFollow {
     friend bool operator==(const AssignmentsFollow &, const AssignmentsFollow &) = default;
 };
 
-// An answer set's line of assignments.
+// An answer set's assignment line.
 struct Assignments {
     std::string_view line;
 
