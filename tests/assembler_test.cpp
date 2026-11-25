@@ -273,6 +273,14 @@ TEST_CASE("an optimisation statistic without any cost is refused as unsupported"
     CHECK(assembled.outcome == refused(RefusalKind::unsupported_mode));
 }
 
+TEST_CASE("a run that did not optimise its costs is refused as unsupported") {
+    const Assembled assembled =
+        run(Selection::optimal,
+            {answer("a", "5"), ev(event::OptimumProven{}), ev(event::CostsNotOptimised{})});
+    CHECK(assembled.texts == Texts{"a"});
+    CHECK(assembled.outcome == refused(RefusalKind::unsupported_mode));
+}
+
 TEST_CASE("a satisfiable conclusion with no answer set before it is refused") {
     const Selection selection = GENERATE(Selection::optimal, Selection::every_reported);
     CAPTURE(selection);
@@ -326,6 +334,8 @@ TEST_CASE("every-reported selection refuses no answer set by the selection rules
         {joined({answer("a"), ev(event::Satisfiable{}), ev(event::OptimisationReported{})}),
          Texts{"a"}},
         {joined({answer("a", "2"), cost("1"), ev(event::OptimumProven{})}), Texts{"a"}},
+        {joined({answer("a", "5"), ev(event::OptimumProven{}), ev(event::CostsNotOptimised{})}),
+         Texts{"a"}},
     }));
     CAPTURE(events);
     const Assembled assembled = run(Selection::every_reported, {events});

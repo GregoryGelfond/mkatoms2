@@ -96,6 +96,11 @@ struct OptimisationReported {
     friend bool operator==(const OptimisationReported &, const OptimisationReported &) = default;
 };
 
+// A statistic showing that the run did not optimise its costs.
+struct CostsNotOptimised {
+    friend bool operator==(const CostsNotOptimised &, const CostsNotOptimised &) = default;
+};
+
 // A line after the conclusion that does not change the run's meaning.
 struct Postamble {
     friend bool operator==(const Postamble &, const Postamble &) = default;
@@ -106,12 +111,13 @@ struct Postamble {
 namespace mkatoms {
 
 // A classified line.
-using Event = std::variant<event::Preamble, event::Ignorable, event::AnswerBegins,
-                           event::SettledAnswersFollow, event::Entries, event::AssignmentsFollow,
-                           event::Assignments, event::CostReported, event::OptimumProven,
-                           event::Satisfiable, event::Unsatisfiable, event::Unknown,
-                           event::SearchExhausted, event::SearchStoppedAtLimit,
-                           event::SearchCutShort, event::OptimisationReported, event::Postamble>;
+using Event =
+    std::variant<event::Preamble, event::Ignorable, event::AnswerBegins,
+                 event::SettledAnswersFollow, event::Entries, event::AssignmentsFollow,
+                 event::Assignments, event::CostReported, event::OptimumProven, event::Satisfiable,
+                 event::Unsatisfiable, event::Unknown, event::SearchExhausted,
+                 event::SearchStoppedAtLimit, event::SearchCutShort, event::OptimisationReported,
+                 event::CostsNotOptimised, event::Postamble>;
 
 } // namespace mkatoms
 

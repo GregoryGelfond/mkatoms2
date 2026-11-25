@@ -155,6 +155,9 @@ class Assembler {
     // Refuses, under the optimal selection, a statement of optimisation in a run without costs.
     [[nodiscard]] std::expected<void, AssemblyFailure> require_costs() const;
 
+    // Refuses, under the optimal selection, a run that did not optimise its costs.
+    [[nodiscard]] std::expected<void, AssemblyFailure> refuse_unoptimised_costs() const;
+
     // Completes the open answer set, if its entry line was read, and applies the selection to it.
     std::expected<void, AssemblyFailure> complete_open();
 

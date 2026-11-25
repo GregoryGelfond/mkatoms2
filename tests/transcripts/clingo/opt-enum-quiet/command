@@ -1,0 +1,1 @@
+clingo --opt-mode=enum -n 0 --quiet=1 program.lp

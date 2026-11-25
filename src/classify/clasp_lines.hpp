@@ -41,6 +41,9 @@ class ClaspLines {
     // Whether an answer set completed without a cost line, which an optimisation prints with each.
     enum class CostLines : std::uint8_t { none_missing, missing };
 
+    // Whether the summary's previous line was its Optimum statistic.
+    enum class PreviousLine : std::uint8_t { other, optimum };
+
     // Classifies a line of the preamble.
     std::expected<Event, RefusalKind> preamble_line(std::string_view line);
 
@@ -56,8 +59,11 @@ class ClaspLines {
     // Returns the event of a line the protocol lists, if it does, where no answer set is open.
     std::optional<std::expected<Event, RefusalKind>> listed_event(std::string_view line);
 
-    // Classifies a line of the summary.
+    // Classifies a line of the summary, which right after Optimum shows whether the run optimised.
     std::expected<Event, RefusalKind> summary_line(std::string_view line);
+
+    // Returns the event that a line of the summary gives by itself.
+    std::expected<Event, RefusalKind> summary_line_event(std::string_view line);
 
     // Returns the event a statistic of the summary gives, by its key and value.
     std::expected<Event, RefusalKind> summary_statistic(std::string_view key,
@@ -79,6 +85,7 @@ class ClaspLines {
     Stage stage_ = Stage::preamble;
     std::optional<std::uint64_t> last_answer_number_;
     CostLines cost_lines_ = CostLines::none_missing;
+    PreviousLine previous_line_ = PreviousLine::other;
 };
 
 } // namespace mkatoms

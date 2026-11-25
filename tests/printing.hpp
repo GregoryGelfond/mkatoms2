@@ -121,6 +121,9 @@ template <> struct StringMaker<mkatoms::Event> {
         std::string operator()(const mkatoms::event::OptimisationReported &) const {
             return "OptimisationReported";
         }
+        std::string operator()(const mkatoms::event::CostsNotOptimised &) const {
+            return "CostsNotOptimised";
+        }
         std::string operator()(const mkatoms::event::Postamble &) const { return "Postamble"; }
     };
 

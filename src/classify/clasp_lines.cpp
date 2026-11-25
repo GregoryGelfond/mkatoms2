@@ -56,7 +56,13 @@ struct Statistic {
 };
 
 // What a summary statistic means for the run.
-enum class Meaning : std::uint8_t { search_cut_short, model_count, optimisation, consequence_mode };
+enum class Meaning : std::uint8_t {
+    search_cut_short,
+    model_count,
+    optimum,
+    optimisation,
+    consequence_mode,
+};
 
 // A key of the summary and what its statistic means for the run.
 struct MeaningfulKey {
@@ -69,7 +75,7 @@ constexpr std::array meaningful_keys{
     MeaningfulKey{"INTERRUPTED", Meaning::search_cut_short},
     MeaningfulKey{"TIME LIMIT", Meaning::search_cut_short},
     MeaningfulKey{"Models", Meaning::model_count},
-    MeaningfulKey{"Optimum", Meaning::optimisation},
+    MeaningfulKey{"Optimum", Meaning::optimum},
     MeaningfulKey{"Optimal", Meaning::optimisation},
     MeaningfulKey{"Optimization", Meaning::optimisation},
     MeaningfulKey{"Brave", Meaning::consequence_mode},
@@ -242,6 +248,17 @@ std::optional<std::expected<Event, RefusalKind>> ClaspLines::listed_event(std::s
 }
 
 std::expected<Event, RefusalKind> ClaspLines::summary_line(std::string_view line) {
+    const PreviousLine previous = std::exchange(previous_line_, PreviousLine::other);
+    return summary_line_event(line).transform([previous](Event classified) -> Event {
+        if (previous == PreviousLine::optimum &&
+            !std::holds_alternative<event::OptimisationReported>(classified)) {
+            return event::CostsNotOptimised{};
+        }
+        return classified;
+    });
+}
+
+std::expected<Event, RefusalKind> ClaspLines::summary_line_event(std::string_view line) {
     if (line.empty()) {
         return event::Postamble{};
     }
@@ -267,6 +284,9 @@ std::expected<Event, RefusalKind> ClaspLines::summary_statistic(std::string_view
         return event::SearchCutShort{};
     case Meaning::model_count:
         return model_count(value);
+    case Meaning::optimum:
+        previous_line_ = PreviousLine::optimum;
+        return event::OptimisationReported{};
     case Meaning::optimisation:
         return event::OptimisationReported{};
     case Meaning::consequence_mode:

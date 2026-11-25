@@ -89,6 +89,9 @@ std::expected<void, AssemblyFailure> Assembler::consume(const Event &event) {
             [this](const event::OptimisationReported &) {
                 return complete_open().and_then([this] { return require_costs(); });
             },
+            [this](const event::CostsNotOptimised &) {
+                return complete_open().and_then([this] { return refuse_unoptimised_costs(); });
+            },
             [this](const event::Postamble &) { return complete_open(); },
         },
         event);
@@ -195,6 +198,13 @@ std::expected<void, AssemblyFailure> Assembler::exhaust_search() {
 
 std::expected<void, AssemblyFailure> Assembler::require_costs() const {
     if (selection_ == Selection::optimal && costs_ == Costs::unreported) {
+        return refused(RefusalKind::unsupported_mode);
+    }
+    return {};
+}
+
+std::expected<void, AssemblyFailure> Assembler::refuse_unoptimised_costs() const {
+    if (selection_ == Selection::optimal) {
         return refused(RefusalKind::unsupported_mode);
     }
     return {};

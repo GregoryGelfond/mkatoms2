@@ -128,6 +128,39 @@ TEST_CASE("optimum and optimization statistics report optimisation") {
                                   event::OptimisationReported{}});
 }
 
+// clasp_output.cpp prints Optimum for any run with costs, but Optimal and Optimization only if
+// run.optimize() (lines 818-823), which is false in enumerate mode (enumerator.h line 224).
+TEST_CASE("a summary line after Optimum that states no optimisation shows costs not optimised") {
+    ClingoLines classifier = after_preamble();
+    CHECK(classify_lines(classifier,
+                         {"Answer: 3 (Time: 0.000s)", "in(1)", "Optimization: 5", "OPTIMUM FOUND",
+                          "", "Models       : 3", "  Optimum    : yes", "Calls        : 1"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"in(1)", space},
+                                  event::CostReported{Cost::positional("5").value()},
+                                  event::OptimumProven{}, event::Postamble{},
+                                  event::SearchExhausted{}, event::OptimisationReported{},
+                                  event::CostsNotOptimised{}});
+}
+
+TEST_CASE("a summary line after Optimum that states optimisation shows costs optimised") {
+    ClingoLines opt = after_conclusion();
+    CHECK(classify_lines(opt, {"Models       : 2", "  Optimum    : yes", "Optimization : 1",
+                               "Calls        : 1"}) ==
+          std::vector<Classified>{event::SearchExhausted{}, event::OptimisationReported{},
+                                  event::OptimisationReported{}, event::Postamble{}});
+    ClingoLines optn = after_conclusion();
+    CHECK(classify_lines(optn, {"Models       : 4", "  Optimum    : yes", "  Optimal    : 2",
+                                "Optimization : 1 0", "Calls        : 1"}) ==
+          std::vector<Classified>{event::SearchExhausted{}, event::OptimisationReported{},
+                                  event::OptimisationReported{}, event::OptimisationReported{},
+                                  event::Postamble{}});
+    ClingoLines unproven = after_conclusion();
+    CHECK(classify_lines(unproven, {"Models       : 1+", "  Optimum    : unknown",
+                                    "Optimization : 2", "Calls        : 1"}) ==
+          std::vector<Classified>{event::SearchStoppedAtLimit{}, event::OptimisationReported{},
+                                  event::OptimisationReported{}, event::Postamble{}});
+}
+
 TEST_CASE("a second Solving... is refused as unsupported") {
     ClingoLines after_answer = after_preamble();
     CHECK(classify_lines(after_answer, {"Answer: 1 (Time: 0.021s)", "", "Solving..."}) ==

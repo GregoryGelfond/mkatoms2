@@ -74,6 +74,9 @@ The registry of the names mkatoms uses: one concept, one name.
   - `event::SearchCutShort`: a statistic showing that the search stopped before completing, short
     of any requested limit.
   - `event::OptimisationReported`: a cost statistic in the postamble.
+  - `event::CostsNotOptimised`: a statistic showing that the run did not optimise its costs, as
+    under `--opt-mode=enum`: clasp's summary line after `Optimum`, when it is neither `Optimal`
+    nor `Optimization`.
   - `event::Postamble`: a line after the conclusion that does not change the run's meaning.
 - **term**: a ground term as a solver prints it: a symbol, such as `a` or `_b'`, with optional
   arguments and an optional leading `-` of strong negation; an integer; a string; a tuple; `#inf`;
@@ -191,5 +194,6 @@ The registry of the names mkatoms uses: one concept, one name.
     solving, consequence enumeration, or a quiet level that withholds clasp's cost line or entry
     line from some answer sets. Under the optimal selection, it also refuses optimisation
     that cannot be ranked: an optimum proven as the conclusion, or an optimisation statistic, in a
-    run that reported no cost, and a second cost for one answer set.
+    run that reported no cost, a second cost for one answer set, and a run that did not optimise
+    its costs.
   - `shown_term_as_fact`: a shown term under the facts view, which cannot write it as a fact.
