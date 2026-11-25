@@ -24,7 +24,7 @@ constexpr std::string_view cost_prefix = "Cost: ";
 } // namespace
 
 bool ClingconLines::is_banner(std::string_view line) noexcept {
-    return is_clasp_banner(line, program);
+    return is_clasp_banner(line, banner_name);
 }
 
 std::expected<Event, RefusalKind> ClingconLines::classify(std::string_view line) {

@@ -111,8 +111,8 @@ std::expected<Event, RefusalKind> ZetesisLines::classify(std::string_view line) 
         return preamble_line(line);
     case Stage::entry_line:
         return entry_line(line);
-    case Stage::answer:
-        return answer_line(line);
+    case Stage::after_entries:
+        return after_entries_line(line);
     case Stage::protocol:
         return protocol_line(line);
     case Stage::postamble:
@@ -138,11 +138,11 @@ std::expected<Event, RefusalKind> ZetesisLines::protocol_line(std::string_view l
 }
 
 Event ZetesisLines::entry_line(std::string_view line) noexcept {
-    stage_ = Stage::answer;
+    stage_ = Stage::after_entries;
     return event::Entries{line, Separator::space};
 }
 
-std::expected<Event, RefusalKind> ZetesisLines::answer_line(std::string_view line) {
+std::expected<Event, RefusalKind> ZetesisLines::after_entries_line(std::string_view line) {
     stage_ = Stage::protocol;
     if (!line.starts_with(clingo_family::cost_prefix)) {
         return protocol_line(line);
@@ -150,10 +150,10 @@ std::expected<Event, RefusalKind> ZetesisLines::answer_line(std::string_view lin
     return clingo_family::reported_cost(line.substr(clingo_family::cost_prefix.size()));
 }
 
-std::optional<Event> ZetesisLines::opening_event(std::string_view line, Event header) {
+std::optional<Event> ZetesisLines::opening_event(std::string_view line, Event header_event) {
     if (is_answer_header(line)) {
         stage_ = Stage::entry_line;
-        return header;
+        return header_event;
     }
     std::optional<Event> conclusion = conclusion_of(line);
     if (!conclusion) {

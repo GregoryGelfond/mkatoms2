@@ -103,6 +103,22 @@ TEST_CASE("a malformed cost line is refused") {
                                   std::unexpected(RefusalKind::malformed_cost)});
 }
 
+TEST_CASE("clasp's optimization line is read after the assignment block") {
+    ClingconLines after_cost = after_preamble();
+    CHECK(classify_lines(after_cost, {"Answer: 1 (Time: 0.000s)", "a", "Assignment:", "x=1",
+                                      "Cost: 3", "Optimization: 2"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
+                                  event::AssignmentsFollow{}, event::Assignments{"x=1"},
+                                  event::CostReported{Cost::positional("3").value()},
+                                  event::CostReported{Cost::positional("2").value()}});
+    ClingconLines after_assignments = after_preamble();
+    CHECK(classify_lines(after_assignments, {"Answer: 1 (Time: 0.000s)", "a", "Assignment:", "x=1",
+                                             "Optimization: 2"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
+                                  event::AssignmentsFollow{}, event::Assignments{"x=1"},
+                                  event::CostReported{Cost::positional("2").value()}});
+}
+
 TEST_CASE("the next answer header follows an assignment block") {
     ClingconLines classifier = after_preamble();
     CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "", "Assignment:", "x=1 y=3",

@@ -24,8 +24,8 @@ class ClingoLines {
     [[nodiscard]] std::optional<Event> finish() const noexcept;
 
   private:
-    // The name that clingo's banner gives it.
-    static constexpr std::string_view program = "clingo";
+    // The name that begins clingo's banner.
+    static constexpr std::string_view banner_name = "clingo";
 
     ClaspLines clasp_;
 };

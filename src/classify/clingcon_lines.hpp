@@ -27,7 +27,7 @@ class ClingconLines {
   private:
     // Where the classifier stands in the lines clingcon prints after an answer set's entry line.
     enum class Block : std::uint8_t {
-        outside,           // not after an answer set's entry line
+        outside,           // where none of clingcon's own lines may follow
         after_entries,     // after an entry line, which Assignment: may follow
         assignment_line,   // after Assignment:, whose assignment line comes next
         after_assignments, // after an assignment line, which a cost line may follow
@@ -45,8 +45,8 @@ class ClingconLines {
     // Classifies the line after an answer set's assignment line.
     std::expected<Event, RefusalKind> after_assignments_line(std::string_view line);
 
-    // The name that clingcon's banner gives it.
-    static constexpr std::string_view program = "clingcon";
+    // The name that begins clingcon's banner.
+    static constexpr std::string_view banner_name = "clingcon";
 
     ClaspLines clasp_;
     Block block_ = Block::outside;

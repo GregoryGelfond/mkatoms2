@@ -14,7 +14,7 @@ namespace mkatoms {
 // Classifies zetesis's output lines.
 class ZetesisLines {
   public:
-    // Whether a line is zetesis's banner: zetesis, its version, then " | ".
+    // Whether a line is zetesis's banner: zetesis, its version, then " |".
     [[nodiscard]] static bool is_banner(std::string_view line) noexcept;
 
     // Returns a line's event or refuses a misplaced line; an Entries event views the line.
@@ -28,7 +28,7 @@ class ZetesisLines {
     enum class Stage : std::uint8_t {
         preamble,        // before the first answer set or the conclusion
         entry_line,      // after an answer header, whose entry line comes next
-        answer,          // after an answer set's entry line, which its cost may follow
+        after_entries,   // after an answer set's entry line, which its cost may follow
         protocol,        // after an answer set, before the next one or the conclusion
         postamble,       // after the conclusion
         coverage_stated, // the same, just after a line stating how far the search got
@@ -41,13 +41,13 @@ class ZetesisLines {
     Event entry_line(std::string_view line) noexcept;
 
     // Classifies the line after an answer set's entry line.
-    std::expected<Event, RefusalKind> answer_line(std::string_view line);
+    std::expected<Event, RefusalKind> after_entries_line(std::string_view line);
 
     // Classifies a protocol line between answer sets.
     std::expected<Event, RefusalKind> protocol_line(std::string_view line);
 
-    // Returns a line's event if it opens an answer set, as header, or states the conclusion.
-    std::optional<Event> opening_event(std::string_view line, Event header);
+    // Returns a line's event if it opens an answer set, as header_event, or states the conclusion.
+    std::optional<Event> opening_event(std::string_view line, Event header_event);
 
     // Classifies a line of the postamble.
     std::expected<Event, RefusalKind> postamble_line(std::string_view line);

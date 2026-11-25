@@ -11,7 +11,7 @@
 namespace mkatoms {
 
 bool ClingoLines::is_banner(std::string_view line) noexcept {
-    return is_clasp_banner(line, program);
+    return is_clasp_banner(line, banner_name);
 }
 
 std::expected<Event, RefusalKind> ClingoLines::classify(std::string_view line) {

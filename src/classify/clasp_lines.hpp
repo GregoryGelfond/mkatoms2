@@ -11,8 +11,8 @@
 
 namespace mkatoms {
 
-// Whether a line is the banner of the clasp-based solver named program, such as clingo.
-[[nodiscard]] bool is_clasp_banner(std::string_view line, std::string_view program) noexcept;
+// Whether a line is the banner of the clasp-based solver whose banner begins with banner_name.
+[[nodiscard]] bool is_clasp_banner(std::string_view line, std::string_view banner_name) noexcept;
 
 // Whether a line is an answer header that states the time its answer set was found.
 [[nodiscard]] bool is_timed_answer_header(std::string_view line) noexcept;
@@ -29,13 +29,13 @@ class ClaspLines {
   private:
     // Where the classifier stands in clasp's output.
     enum class Stage : std::uint8_t {
-        preamble,                 // before the solving starts
-        protocol,                 // solving, before the first answer set or between answer sets
-        entry_line,               // after an answer header, whose entry line comes next
-        answer,                   // after an answer set's entry line, which its cost may follow
-        postamble,                // after the conclusion, in the summary's statistics
-        incomplete_run_postamble, // the same, once the run is shown incomplete
-        detailed_statistics,      // after the summary, in the sections of detailed statistics
+        preamble,               // before the solving starts
+        protocol,               // solving, before the first answer set or between answer sets
+        entry_line,             // after an answer header, whose entry line comes next
+        after_entries,          // after an answer set's entry line, which its cost may follow
+        summary,                // after the conclusion, in the summary
+        incomplete_run_summary, // the same, once the run is shown incomplete
+        detailed_statistics,    // after the summary, in the sections of detailed statistics
     };
 
     // Classifies a line of the preamble.
@@ -48,13 +48,13 @@ class ClaspLines {
     Event entry_line(std::string_view line) noexcept;
 
     // Classifies the line after an answer set's entry line.
-    std::expected<Event, RefusalKind> answer_line(std::string_view line);
+    std::expected<Event, RefusalKind> after_entries_line(std::string_view line);
 
     // Returns the event of a line that begins an answer set or states the conclusion, if it is one.
     std::optional<std::expected<Event, RefusalKind>> opening_event(std::string_view line);
 
-    // Classifies a line of the summary's statistics.
-    std::expected<Event, RefusalKind> postamble_line(std::string_view line);
+    // Classifies a line of the summary.
+    std::expected<Event, RefusalKind> summary_line(std::string_view line);
 
     // Returns the event a statistic of the summary gives, by its key and value.
     std::expected<Event, RefusalKind> summary_statistic(std::string_view key,

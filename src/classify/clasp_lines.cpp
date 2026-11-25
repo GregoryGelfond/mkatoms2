@@ -116,8 +116,7 @@ std::optional<Event> conclusion_of(std::string_view line) {
     return clingo_family::shared_conclusion(line);
 }
 
-// An answer header: the number of its answer set, and the time it was found if the header states
-// it.
+// An answer header: its answer set's number, and the time it was found if the header states it.
 struct AnswerHeader {
     std::uint64_t number;
     std::optional<std::string_view> time;
@@ -145,8 +144,9 @@ std::optional<AnswerHeader> answer_header_of(std::string_view line) {
 
 } // namespace
 
-bool is_clasp_banner(std::string_view line, std::string_view program) noexcept {
-    return line.starts_with(program) && line.substr(program.size()).starts_with(version_mark);
+bool is_clasp_banner(std::string_view line, std::string_view banner_name) noexcept {
+    return line.starts_with(banner_name) &&
+           line.substr(banner_name.size()).starts_with(version_mark);
 }
 
 bool is_timed_answer_header(std::string_view line) noexcept {
@@ -162,11 +162,11 @@ std::expected<Event, RefusalKind> ClaspLines::classify(std::string_view line) {
         return protocol_line(line);
     case Stage::entry_line:
         return entry_line(line);
-    case Stage::answer:
-        return answer_line(line);
-    case Stage::postamble:
-    case Stage::incomplete_run_postamble:
-        return postamble_line(line);
+    case Stage::after_entries:
+        return after_entries_line(line);
+    case Stage::summary:
+    case Stage::incomplete_run_summary:
+        return summary_line(line);
     case Stage::detailed_statistics:
         return detailed_statistics_line(line);
     }
@@ -194,11 +194,11 @@ std::expected<Event, RefusalKind> ClaspLines::protocol_line(std::string_view lin
 }
 
 Event ClaspLines::entry_line(std::string_view line) noexcept {
-    stage_ = Stage::answer;
+    stage_ = Stage::after_entries;
     return event::Entries{line, Separator::space};
 }
 
-std::expected<Event, RefusalKind> ClaspLines::answer_line(std::string_view line) {
+std::expected<Event, RefusalKind> ClaspLines::after_entries_line(std::string_view line) {
     stage_ = Stage::protocol;
     if (!line.starts_with(clingo_family::cost_prefix)) {
         return protocol_line(line);
@@ -217,12 +217,12 @@ std::optional<std::expected<Event, RefusalKind>> ClaspLines::opening_event(std::
     if (!conclusion) {
         return std::nullopt;
     }
-    stage_ = std::holds_alternative<event::Unknown>(*conclusion) ? Stage::incomplete_run_postamble
-                                                                 : Stage::postamble;
+    stage_ = std::holds_alternative<event::Unknown>(*conclusion) ? Stage::incomplete_run_summary
+                                                                 : Stage::summary;
     return *std::move(conclusion);
 }
 
-std::expected<Event, RefusalKind> ClaspLines::postamble_line(std::string_view line) {
+std::expected<Event, RefusalKind> ClaspLines::summary_line(std::string_view line) {
     if (line.empty()) {
         return event::Postamble{};
     }
@@ -244,7 +244,7 @@ std::expected<Event, RefusalKind> ClaspLines::summary_statistic(std::string_view
     }
     switch (*meaning) {
     case Meaning::search_cut_short:
-        stage_ = Stage::incomplete_run_postamble;
+        stage_ = Stage::incomplete_run_summary;
         return event::SearchCutShort{};
     case Meaning::model_count:
         return model_count(value);
@@ -264,7 +264,7 @@ std::expected<Event, RefusalKind> ClaspLines::model_count(std::string_view count
         !clingo_family::decimal(count.substr(0, count.size() - more_models_mark.size()))) {
         return std::unexpected(RefusalKind::unrecognised_line);
     }
-    if (stage_ == Stage::incomplete_run_postamble) {
+    if (stage_ == Stage::incomplete_run_summary) {
         return event::Postamble{};
     }
     return event::SearchStoppedAtLimit{};

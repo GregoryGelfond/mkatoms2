@@ -24,13 +24,17 @@ The registry of the names mkatoms uses: one concept, one name.
   family's `OPTIMUM` and `INCOHERENT`.
 - **bound line**: a line that reports a bound of the optimum, such as WASP's `COST LB: 1` under
   `--printbounds`.
-- **postamble**: the lines after the conclusion, such as the statistics.
+- **postamble**: the lines after the conclusion, such as the statistics. clasp's has two parts: its
+  summary, then its detailed statistics.
+- **summary**: the first part of clasp's postamble: a blank line and the statistics that clasp
+  prints after its status word, such as `Models       : 2`, up to its detailed statistics. Only
+  the statistics that change the run's meaning are read.
 - **statistic**: a line of the postamble that names a key and its value, such as clasp's
   `Models       : 2`, whose key is padded with spaces, or zetesis's `Models: 2`.
-- **detailed statistics**: the lines of clasp's postamble from the first that is neither blank nor
-  a statistic, such as clingcon's `Clingcon` or `============ Thread Stats ============`, to the
-  end. They are skipped, except a line that starts a run, a solve call or an answer set, or states
-  a conclusion, which is refused.
+- **detailed statistics**: the second part of clasp's postamble, from the first line after the
+  summary that is neither blank nor a statistic, such as clingcon's `Clingcon` or
+  `============ Thread Stats ============`, to the end. They are skipped, except a line that starts
+  a run, a solve call or an answer set, or states a conclusion, which is refused.
 - **solver** (`Solver`): one of the solvers whose output mkatoms reads: clingo, clingcon, zetesis,
   DLV 2 and WASP. Its **solver name** names it on the command line: `clingo`, `clingcon`,
   `zetesis`, `dlv` or `wasp`.
