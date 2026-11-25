@@ -28,6 +28,10 @@ std::expected<std::size_t, mkatoms::IoFailure> ChunkedSource::read(std::span<cha
 
 std::size_t ChunkedSource::reads_served() const noexcept { return reads_served_; }
 
+std::expected<void, mkatoms::IoFailure> DiscardingSink::write(std::string_view /*bytes*/) {
+    return {};
+}
+
 FailingSource::FailingSource(std::string text, mkatoms::IoFailure failure)
     : text_{std::move(text), mkatoms::io_chunk_bytes}, failure_{std::move(failure)} {}
 

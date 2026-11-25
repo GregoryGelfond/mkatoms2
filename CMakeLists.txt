@@ -50,3 +50,7 @@ target_link_libraries(mkatoms_command PRIVATE mkatoms_cli mkatoms_warnings)
 
 enable_testing()
 add_subdirectory(tests)
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    add_subdirectory(fuzz)
+endif()

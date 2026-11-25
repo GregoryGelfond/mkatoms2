@@ -3,6 +3,11 @@ include(Catch)
 
 add_subdirectory(oracle)
 
+# The byte sources and sinks that stand in for streams.
+add_library(streaming STATIC streaming.cpp)
+target_include_directories(streaming PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(streaming PUBLIC mkatoms PRIVATE mkatoms_warnings)
+
 add_executable(mkatoms_tests
     answer_set_test.cpp
     assembler_property_test.cpp
@@ -25,7 +30,6 @@ add_executable(mkatoms_tests
     running.cpp
     separated_test.cpp
     solver_test.cpp
-    streaming.cpp
     transcribe_test.cpp
     transcribing.cpp
     transcripts_test.cpp
@@ -40,7 +44,7 @@ target_compile_definitions(mkatoms_tests PRIVATE
     MKATOMS220_BINARY="$<TARGET_FILE:mkatoms220>")
 add_dependencies(mkatoms_tests mkatoms_command mkatoms220)
 target_link_libraries(mkatoms_tests PRIVATE
-    mkatoms mkatoms_cli mkatoms_warnings Catch2::Catch2WithMain rapidcheck)
+    mkatoms mkatoms_cli streaming mkatoms_warnings Catch2::Catch2WithMain rapidcheck)
 # A test that runs for a minute fails, rather than stalling the suite.
 catch_discover_tests(mkatoms_tests PROPERTIES TIMEOUT 60)
 

@@ -11,22 +11,60 @@
             }
         },
         {
-            "name": "clang-libcxx-debug",
+            "name": "clang-libcxx",
+            "hidden": true,
             "inherits": "common",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_C_COMPILER": "$env{CONDA_PREFIX}/bin/clang",
                 "CMAKE_CXX_COMPILER": "$env{CONDA_PREFIX}/bin/clang++",
                 "CMAKE_CXX_FLAGS": "-stdlib=libc++"
             }
         },
         {
-            "name": "gcc-libstdcxx-debug",
+            "name": "gcc-libstdcxx",
+            "hidden": true,
             "inherits": "common",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_C_COMPILER": "$env{MKATOMS_GCC}",
                 "CMAKE_CXX_COMPILER": "$env{MKATOMS_GXX}"
+            }
+        },
+        {
+            "name": "clang-libcxx-debug",
+            "inherits": "clang-libcxx",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug"
+            }
+        },
+        {
+            "name": "clang-libcxx-asan",
+            "inherits": "clang-libcxx",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_CXX_FLAGS": "-stdlib=libc++ -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
+            }
+        },
+        {
+            "name": "clang-libcxx-fuzz",
+            "inherits": "clang-libcxx",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+                "CMAKE_CXX_FLAGS": "-stdlib=libc++ -fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
+            }
+        },
+        {
+            "name": "gcc-libstdcxx-debug",
+            "inherits": "gcc-libstdcxx",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug"
+            }
+        },
+        {
+            "name": "gcc-libstdcxx-asan",
+            "inherits": "gcc-libstdcxx",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
             }
         }
     ],
@@ -36,8 +74,23 @@
             "configurePreset": "clang-libcxx-debug"
         },
         {
+            "name": "clang-libcxx-asan",
+            "configurePreset": "clang-libcxx-asan"
+        },
+        {
+            "name": "clang-libcxx-fuzz",
+            "configurePreset": "clang-libcxx-fuzz",
+            "targets": [
+                "transcribe_fuzz"
+            ]
+        },
+        {
             "name": "gcc-libstdcxx-debug",
             "configurePreset": "gcc-libstdcxx-debug"
+        },
+        {
+            "name": "gcc-libstdcxx-asan",
+            "configurePreset": "gcc-libstdcxx-asan"
         }
     ],
     "testPresets": [
@@ -57,9 +110,22 @@
             "configurePreset": "clang-libcxx-debug"
         },
         {
+            "name": "clang-libcxx-asan",
+            "inherits": "common",
+            "configurePreset": "clang-libcxx-asan",
+            "environment": {
+                "ASAN_OPTIONS": "detect_leaks=1"
+            }
+        },
+        {
             "name": "gcc-libstdcxx-debug",
             "inherits": "common",
             "configurePreset": "gcc-libstdcxx-debug"
+        },
+        {
+            "name": "gcc-libstdcxx-asan",
+            "inherits": "common",
+            "configurePreset": "gcc-libstdcxx-asan"
         }
     ]
 }

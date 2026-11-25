@@ -33,6 +33,13 @@ class ChunkedSource final : public mkatoms::ByteSource {
     std::size_t reads_served_ = 0; // how many reads have been served
 };
 
+// Takes every write and keeps none of it.
+class DiscardingSink final : public mkatoms::ByteSink {
+  public:
+    // Takes bytes and drops them.
+    [[nodiscard]] std::expected<void, mkatoms::IoFailure> write(std::string_view bytes) override;
+};
+
 // Serves a text, then fails to read where its end would be.
 class FailingSource final : public mkatoms::ByteSource {
   public:
