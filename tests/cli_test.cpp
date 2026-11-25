@@ -125,6 +125,18 @@ TEST_CASE("an excerpt holding ESC prints it as an escape") {
                              "\n");
 }
 
+TEST_CASE("an excerpt holding a right-to-left override prints it as escapes") {
+    const TemporaryDirectory directory;
+    const std::filesystem::path transcript = directory.file("transcript");
+    write_file(transcript, "a\xE2\x80\xAE"
+                           "b\n");
+    const Run run = run_mkatoms("", transcript);
+    CHECK(run.exit_status == 3);
+    CHECK(run.diagnostics ==
+          R"(mkatoms: line 1: not the output of a supported solver: a\xe2\x80\xaeb)"
+          "\n");
+}
+
 TEST_CASE("a usage error exits 2") {
     const Run run = run_on_recorded("clingo/enumeration", "-q");
     CHECK(run.exit_status == 2);

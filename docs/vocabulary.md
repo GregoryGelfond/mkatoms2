@@ -299,11 +299,14 @@ The registry of the names mkatoms uses: one concept, one name.
   its kind and, unless it is empty, `: ` and its excerpt, escaped; a usage error, quoting each
   argument it names escaped; an I/O failure, as it states what failed; or exhausted memory, as
   `out of memory`.
-- **escaped** (`escaped`): text as a diagnostic quotes it, so that input cannot drive the terminal:
-  printable ASCII, the backslash included, and each well-formed UTF-8 character at or above U+00A0
-  as they are, and every other byte as `\xHH`, in lower-case hexadecimal, one escape per byte. A
-  C1 control, such as U+0085, is two escapes, and a malformed or cut-short character is an escape
-  per byte. A refusal's excerpt stays as the input had it; only its diagnostic escapes it.
+- **escaped** (`escaped`): text as a diagnostic quotes it, so that input can neither drive the
+  terminal nor reorder how the text displays: printable ASCII, the backslash included, and each
+  well-formed UTF-8 character at or above U+00A0 but a bidirectional formatting character as they
+  are, and every other byte as `\xHH`, in lower-case hexadecimal, one escape per byte. A C1
+  control, such as U+0085, is two escapes; a **bidirectional formatting character** (U+061C,
+  U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069), which reorders how the text around it
+  displays, is an escape per byte; and so is a malformed or cut-short character. A refusal's
+  excerpt stays as the input had it; only its diagnostic escapes it.
 - **exit status** (`ExitStatus`): how the command ends: `0` (`ExitStatus::success`) for a
   conclusive run, or for the usage or the version text printed; `1` (`ExitStatus::inconclusive`)
   for an inconclusive run; `2` (`ExitStatus::usage_error`); `3` (`ExitStatus::refused`), which

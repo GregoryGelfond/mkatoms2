@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <format>
 #include <iterator>
+#include <limits>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -50,6 +51,36 @@ constexpr std::array shapes{
     Shape{.lead = {0xF4, 0xF4}, .length = 4, .second = {0x80, 0x8F}}, // U+100000 to U+10FFFF
 };
 
+// The code points from first to last.
+struct CodePointRange {
+    char32_t first;
+    char32_t last;
+
+    // Whether the range holds a code point.
+    [[nodiscard]] constexpr bool holds(char32_t code_point) const noexcept {
+        return first <= code_point && code_point <= last;
+    }
+};
+
+// The bidirectional formatting characters, which reorder how the text around them displays.
+constexpr std::array bidirectional_formatting{
+    CodePointRange{.first = U'\u061C', .last = U'\u061C'},
+    CodePointRange{.first = U'\u200E', .last = U'\u200F'},
+    CodePointRange{.first = U'\u202A', .last = U'\u202E'},
+    CodePointRange{.first = U'\u2066', .last = U'\u2069'},
+};
+
+// How many top bits of a continuation byte mark it as one: 10.
+constexpr std::size_t continuation_marker_bits = 2;
+
+// How many bits of a code point each continuation byte holds: those below its marker.
+constexpr std::size_t continuation_payload_bits =
+    std::size_t{std::numeric_limits<unsigned char>::digits} - continuation_marker_bits;
+
+// Returns how many top bits of the lead byte of a character of a length mark it: as many ones as
+// the length, then a zero.
+constexpr std::size_t lead_marker_bits(std::size_t length) noexcept { return length + 1; }
+
 // Returns a byte of a text.
 unsigned char byte_at(std::string_view text, std::size_t position) noexcept {
     return static_cast<unsigned char>(text[position]);
@@ -60,13 +91,10 @@ bool continues_character(char byte) noexcept {
     return continuation.holds(static_cast<unsigned char>(byte));
 }
 
-// Returns the length of the character at the front of text that a diagnostic writes as it is, if
-// one is there.
-std::optional<std::size_t> passing_length(std::string_view text) noexcept {
+// Returns the length of the well-formed UTF-8 character of more than one byte, at or above U+00A0,
+// at the front of text, if one is there.
+std::optional<std::size_t> character_length(std::string_view text) noexcept {
     const unsigned char lead = byte_at(text, 0);
-    if (printable_ascii.holds(lead)) {
-        return 1;
-    }
     const auto shape =
         std::ranges::find_if(shapes, [lead](const Shape &each) { return each.lead.holds(lead); });
     if (shape == shapes.end() || text.size() < shape->length ||
@@ -75,6 +103,46 @@ std::optional<std::size_t> passing_length(std::string_view text) noexcept {
         return std::nullopt;
     }
     return shape->length;
+}
+
+// Returns the bits of a byte below its marker, which is as many of its top bits as marker_bits.
+char32_t bits_below_marker(char byte, std::size_t marker_bits) noexcept {
+    return static_cast<unsigned char>(byte) &
+           (char32_t{std::numeric_limits<unsigned char>::max()} >> marker_bits);
+}
+
+// Returns the code point of a well-formed UTF-8 character of more than one byte.
+char32_t code_point_of(std::string_view character) noexcept {
+    return std::ranges::fold_left(
+        character.substr(1),
+        bits_below_marker(character.front(), lead_marker_bits(character.size())),
+        [](char32_t code_point, char byte) {
+            return (code_point << continuation_payload_bits) |
+                   bits_below_marker(byte, continuation_marker_bits);
+        });
+}
+
+// Whether a character is a bidirectional formatting character.
+bool formats_direction(std::string_view character) noexcept {
+    const char32_t code_point = code_point_of(character);
+    return std::ranges::any_of(bidirectional_formatting, [code_point](const CodePointRange &range) {
+        return range.holds(code_point);
+    });
+}
+
+// Returns the length of the character at the front of text that a diagnostic writes as it is, if
+// one is there.
+std::optional<std::size_t> passing_length(std::string_view text) noexcept {
+    if (printable_ascii.holds(byte_at(text, 0))) {
+        return 1;
+    }
+    return character_length(text).and_then(
+        [text](std::size_t length) -> std::optional<std::size_t> {
+            if (formats_direction(text.substr(0, length))) {
+                return std::nullopt;
+            }
+            return length;
+        });
 }
 
 // Appends a byte written as a backslash, an x and two lower-case hexadecimal digits.

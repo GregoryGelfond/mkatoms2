@@ -53,6 +53,37 @@ TEST_CASE("a well-formed character at or above U+00A0 passes unchanged") {
     CHECK(escaped(character) == character);
 }
 
+TEST_CASE("a bidirectional formatting character is written as an escape per byte") {
+    const auto [character, escapes] = GENERATE(table<std::string_view, std::string_view>({
+        {"\xD8\x9C", R"(\xd8\x9c)"},         // U+061C
+        {"\xE2\x80\x8E", R"(\xe2\x80\x8e)"}, // U+200E
+        {"\xE2\x80\x8F", R"(\xe2\x80\x8f)"}, // U+200F
+        {"\xE2\x80\xAA", R"(\xe2\x80\xaa)"}, // U+202A
+        {"\xE2\x80\xAB", R"(\xe2\x80\xab)"}, // U+202B
+        {"\xE2\x80\xAC", R"(\xe2\x80\xac)"}, // U+202C
+        {"\xE2\x80\xAD", R"(\xe2\x80\xad)"}, // U+202D
+        {"\xE2\x80\xAE", R"(\xe2\x80\xae)"}, // U+202E
+        {"\xE2\x81\xA6", R"(\xe2\x81\xa6)"}, // U+2066
+        {"\xE2\x81\xA7", R"(\xe2\x81\xa7)"}, // U+2067
+        {"\xE2\x81\xA8", R"(\xe2\x81\xa8)"}, // U+2068
+        {"\xE2\x81\xA9", R"(\xe2\x81\xa9)"}, // U+2069
+    }));
+    CHECK(escaped(character) == escapes);
+}
+
+TEST_CASE("a character beside the bidirectional formatting characters passes unchanged") {
+    const std::string_view character = GENERATE("\xD8\x9B",     // U+061B
+                                                "\xD8\x9D",     // U+061D
+                                                "\xE2\x80\x8D", // U+200D
+                                                "\xE2\x80\x90", // U+2010
+                                                "\xE2\x80\xA9", // U+2029
+                                                "\xE2\x80\xAF", // U+202F
+                                                "\xE2\x81\xA5", // U+2065
+                                                "\xE2\x81\xAA"  // U+206A
+    );
+    CHECK(escaped(character) == character);
+}
+
 TEST_CASE("a C1 control is written as two escapes") {
     const auto [control, escapes] = GENERATE(table<std::string_view, std::string_view>({
         {"\xC2\x80", R"(\xc2\x80)"}, // U+0080
