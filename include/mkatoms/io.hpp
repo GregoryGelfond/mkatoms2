@@ -30,8 +30,7 @@ class ByteSource {
   public:
     virtual ~ByteSource();
 
-    // Reads bytes into the front of buffer, which is not empty, and returns how many it read; it
-    // reads none only at the end of the input.
+    // Reads into the front of buffer, which is not empty, returning how many; none means the end.
     [[nodiscard]] virtual std::expected<std::size_t, IoFailure> read(std::span<char> buffer) = 0;
 };
 
@@ -76,8 +75,7 @@ class LineReader {
     // Reads the lines of the bytes that source gives.
     explicit LineReader(ByteSource &source MKATOMS_LIFETIME_BOUND);
 
-    // Returns the next line without its terminator, viewing this reader until the next call, or
-    // none at the end of the input.
+    // Returns the next line without its terminator, valid until the next call; none at the end.
     [[nodiscard]] std::expected<std::optional<std::string_view>, IoFailure> next();
 
     // Returns how many lines have been returned, which numbers the last of them from 1.
@@ -87,20 +85,16 @@ class LineReader {
     // Whether the source may give more bytes.
     enum class Input : std::uint8_t { open, ended };
 
-    // Returns where the next newline in the unread bytes lies, if they hold one, searching only
-    // the bytes not searched before.
+    // Returns where the next newline in the unread bytes lies, if they hold one.
     std::optional<std::size_t> next_newline() noexcept;
 
-    // Returns the unread bytes up to a newline that lies at newline, without their terminator,
-    // and reads past it.
+    // Returns the line that the newline at newline ends, without its terminator, and reads past.
     std::string_view take_terminated_line(std::size_t newline) noexcept;
 
-    // Returns the unread bytes, which no newline ends, as the last line, and reads past them;
-    // none if there are none.
+    // Returns the unread bytes as the last line, which no newline ends; none if there are none.
     std::optional<std::string_view> take_last_line() noexcept;
 
-    // Returns the unread bytes up to end as the next line, numbering it, and resumes reading at
-    // resume.
+    // Returns the unread bytes up to end as the next line, and resumes reading at resume.
     std::string_view take_line(std::size_t end, std::size_t resume) noexcept;
 
     // Reads more of the input after the unread bytes, noting its end.

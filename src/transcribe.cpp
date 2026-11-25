@@ -23,9 +23,7 @@ namespace mkatoms {
 
 namespace {
 
-// Returns the solver whose classifier reads a transcript that a first non-blank line begins: the
-// named solver, or else the solver recognised; refuses a line that no solver is recognised from,
-// and a banner of another solver than the one named.
+// Returns the solver that the named solver or a transcript's first line gives, or refuses the line.
 std::expected<Solver, RefusalKind> solver_for(std::string_view first_line,
                                               std::optional<Solver> named) {
     if (!named) {
@@ -47,8 +45,7 @@ bool calls_for_no_models(const Outcome &outcome) noexcept {
     return outcome.status == Status::conclusive && outcome.emitted == 0;
 }
 
-// Renders each answer set an assembler emits, numbering them from 1, and writes the rendered
-// bytes once a chunk of them has gathered.
+// Renders the answer sets an assembler emits, numbered from 1, and writes them a chunk at a time.
 class RenderingSink final : public AnswerSink {
   public:
     // Renders answer sets as a view writes them, for output.
@@ -68,8 +65,7 @@ class RenderingSink final : public AnswerSink {
     // Renders the line that states that the run has no answer sets.
     void render_no_models() { mkatoms::render_no_models(view_, gathered_); }
 
-    // Writes the gathered bytes, if there are any, and drops them whether or not the write
-    // succeeds.
+    // Writes the gathered bytes, if any, dropping them whether or not the write succeeds.
     [[nodiscard]] std::expected<void, IoFailure> flush() {
         if (gathered_.empty()) {
             return {};
@@ -113,12 +109,10 @@ class FlushingSource final : public ByteSource {
     RenderingSink *sink_; // never null
 };
 
-// Reads a transcript's lines, classifies each with the classifier its first non-blank line picks,
-// and has an assembler consume each event.
+// Transcribes a transcript's lines into an assembler, with the classifier its first line picks.
 class Transcription {
   public:
-    // Reads the transcript that input gives into assembler, with the classifier of the named
-    // solver, if there is one.
+    // Transcribes the transcript that input gives into assembler, as the named solver's if any.
     Transcription(ByteSource &input MKATOMS_LIFETIME_BOUND,
                   Assembler &assembler MKATOMS_LIFETIME_BOUND, std::optional<Solver> named)
         : reader_{input}, assembler_{&assembler}, named_{named} {
@@ -127,44 +121,62 @@ class Transcription {
 
     // Reads the transcript to its end, returning the run's report or the failure that stopped it.
     std::expected<Report, Failure> run() {
+        return first_line().and_then([this](std::optional<std::string_view> line) {
+            return line ? begin_transcript(*line).and_then([this] { return transcribe_rest(); })
+                        : end();
+        });
+    }
+
+  private:
+    // Returns the next line, keeping its excerpt, or none at the end of the input.
+    std::expected<std::optional<std::string_view>, Failure> next_line() {
+        return reader_.next()
+            .transform([this](std::optional<std::string_view> line) {
+                if (line) {
+                    excerpt_.assign(excerpt_of(*line));
+                }
+                return line;
+            })
+            .transform_error([](const IoFailure &failure) { return Failure{failure}; });
+    }
+
+    // Returns the transcript's first line, past the blank lines before it, or none if it has none.
+    std::expected<std::optional<std::string_view>, Failure> first_line() {
         for (;;) {
-            const std::expected<std::optional<std::string_view>, IoFailure> line = reader_.next();
+            std::expected<std::optional<std::string_view>, Failure> line = next_line();
+            if (!line || !*line || !(*line)->empty()) {
+                return line;
+            }
+        }
+    }
+
+    // Begins the transcript at its first line: picks the classifier it names, then transcribes it.
+    std::expected<void, Failure> begin_transcript(std::string_view line) {
+        return solver_for(line, named_)
+            .transform([this](Solver solver) { classifier_.emplace(solver); })
+            .transform_error([this](RefusalKind kind) { return refusal(kind, excerpt_); })
+            .and_then([this, line] { return transcribe_line(line); });
+    }
+
+    // Transcribes every line after the first, then ends the transcript.
+    std::expected<Report, Failure> transcribe_rest() {
+        for (;;) {
+            const std::expected<std::optional<std::string_view>, Failure> line = next_line();
             if (!line) {
-                return std::unexpected(Failure{line.error()});
+                return std::unexpected(line.error());
             }
             if (!line->has_value()) {
                 return end();
             }
-            if (const std::expected<void, Failure> taken = take(**line); !taken) {
-                return std::unexpected(taken.error());
+            if (const std::expected<void, Failure> transcribed = transcribe_line(**line);
+                !transcribed) {
+                return std::unexpected(transcribed.error());
             }
         }
     }
 
-  private:
-    // Takes in a line: before the first non-blank line, a blank one is skipped; the first picks
-    // the classifier; each from it on is classified and consumed.
-    std::expected<void, Failure> take(std::string_view line) {
-        excerpt_.assign(excerpt_of(line));
-        if (classifier_) {
-            return classify(line);
-        }
-        if (line.empty()) {
-            return {};
-        }
-        return pick_classifier(line).and_then([this, line] { return classify(line); });
-    }
-
-    // Picks the classifier that the first non-blank line and the named solver give, or refuses
-    // the line.
-    std::expected<void, Failure> pick_classifier(std::string_view first_line) {
-        return solver_for(first_line, named_)
-            .transform([this](Solver solver) { classifier_.emplace(solver); })
-            .transform_error([this](RefusalKind kind) { return refusal(kind, excerpt_); });
-    }
-
     // Classifies a line and has the assembler consume its event.
-    std::expected<void, Failure> classify(std::string_view line) {
+    std::expected<void, Failure> transcribe_line(std::string_view line) {
         return classifier_->classify(line)
             .transform_error([](RefusalKind kind) { return AssemblyFailure{kind}; })
             .and_then([this](const Event &event) { return assembler_->consume(event); })
@@ -190,8 +202,7 @@ class Transcription {
             [](const Classifier &classifier) { return classifier.solver(); });
     }
 
-    // Returns a failure of assembly as a failure of transcription: a refusal at the last line
-    // read, quoting that line or the term refused, or the I/O failure.
+    // Returns a failure of assembly as one of transcription, refusing at the last line read.
     [[nodiscard]] Failure at_last_line(const AssemblyFailure &failure) const {
         if (const auto *kind = std::get_if<RefusalKind>(&failure)) {
             return refusal(*kind, excerpt_);
@@ -210,7 +221,7 @@ class Transcription {
     LineReader reader_;
     Assembler *assembler_; // never null
     std::optional<Solver> named_;
-    std::optional<Classifier> classifier_; // picked at the first non-blank line
+    std::optional<Classifier> classifier_; // picked at the transcript's first line
     std::string excerpt_;                  // of the last line read
 };
 

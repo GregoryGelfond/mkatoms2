@@ -5,6 +5,8 @@ The registry of the names mkatoms uses: one concept, one name.
 - **transcript**: the solver output read on standard input.
 - **line**: one line of the transcript, with its terminator (`\n` or `\r\n`) removed. A carriage
   return that no newline follows is part of its line.
+- **blank line**: an empty line. The first line of a transcript that is not blank picks its
+  classifier.
 - **line number**: a line's position in the transcript, counting from 1.
 - **line reader** (`LineReader`): reads a transcript's lines from a byte source, whatever their
   length. A line it returns views the reader until the next call, and its line number is how many
