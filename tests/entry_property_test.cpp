@@ -18,15 +18,15 @@ using mkatoms::Entry;
 using mkatoms::Separator;
 using enum mkatoms::EntryKind;
 
-// A generated entry: its text and the kind it is to be read as.
-struct GeneratedEntry {
+// A generated term: its text and the kind of entry it is to be read as.
+struct GeneratedTerm {
     std::string text;
     mkatoms::EntryKind kind;
 };
 
-// Shows a generated entry in a counterexample.
-void showValue(const GeneratedEntry &entry, std::ostream &out) {
-    out << entry.text << " as " << Catch::Detail::stringify(entry.kind);
+// Shows a generated term in a counterexample.
+void showValue(const GeneratedTerm &term, std::ostream &out) {
+    out << term.text << " as " << Catch::Detail::stringify(term.kind);
 }
 
 // The deepest nesting of generated terms.
@@ -76,63 +76,62 @@ rc::Gen<std::string> quoted() {
 }
 
 // Generates positive atoms that are symbolic constants.
-rc::Gen<GeneratedEntry> constant() {
+rc::Gen<GeneratedTerm> constant() {
     return rc::gen::map(
-        symbol(), [](std::string text) { return GeneratedEntry{std::move(text), positive_atom}; });
+        symbol(), [](std::string text) { return GeneratedTerm{std::move(text), positive_atom}; });
 }
 
 // Generates strongly negated symbolic constants.
-rc::Gen<GeneratedEntry> negated_constant() {
+rc::Gen<GeneratedTerm> negated_constant() {
     return rc::gen::map(
-        symbol(), [](const std::string &text) { return GeneratedEntry{"-" + text, negated_atom}; });
+        symbol(), [](const std::string &text) { return GeneratedTerm{"-" + text, negated_atom}; });
 }
 
 // Generates terms without parentheses.
-rc::Gen<GeneratedEntry> leaf() {
+rc::Gen<GeneratedTerm> leaf() {
     return rc::gen::oneOf(
         constant(), negated_constant(),
         rc::gen::map(integer(),
-                     [](std::string text) { return GeneratedEntry{std::move(text), shown_term}; }),
+                     [](std::string text) { return GeneratedTerm{std::move(text), shown_term}; }),
         rc::gen::map(quoted(),
-                     [](std::string text) { return GeneratedEntry{std::move(text), shown_term}; }),
-        rc::gen::element(GeneratedEntry{"#inf", shown_term}, GeneratedEntry{"#sup", shown_term}));
+                     [](std::string text) { return GeneratedTerm{std::move(text), shown_term}; }),
+        rc::gen::element(GeneratedTerm{"#inf", shown_term}, GeneratedTerm{"#sup", shown_term}));
 }
 
 // Generates the terms of a group, at most max_group_size of them.
-rc::Gen<std::vector<GeneratedEntry>> group(const rc::Gen<GeneratedEntry> &term) {
+rc::Gen<std::vector<GeneratedTerm>> group(const rc::Gen<GeneratedTerm> &term) {
     return rc::gen::mapcat(rc::gen::inRange(0, max_group_size + 1), [term](int size) {
-        return rc::gen::container<std::vector<GeneratedEntry>>(static_cast<std::size_t>(size),
-                                                               term);
+        return rc::gen::container<std::vector<GeneratedTerm>>(static_cast<std::size_t>(size), term);
     });
 }
 
 // Returns the texts of terms joined by commas.
-std::string comma_joined(const std::vector<GeneratedEntry> &terms) {
-    return terms | std::views::transform(&GeneratedEntry::text) | std::views::join_with(',') |
+std::string comma_joined(const std::vector<GeneratedTerm> &terms) {
+    return terms | std::views::transform(&GeneratedTerm::text) | std::views::join_with(',') |
            std::ranges::to<std::string>();
 }
 
 // Generates function terms, strongly negated or not, over arguments from term.
-rc::Gen<GeneratedEntry> function(const rc::Gen<GeneratedEntry> &term) {
+rc::Gen<GeneratedTerm> function(const rc::Gen<GeneratedTerm> &term) {
     return rc::gen::apply(
-        [](const GeneratedEntry &name, const std::vector<GeneratedEntry> &arguments) {
-            return GeneratedEntry{name.text + "(" + comma_joined(arguments) + ")", name.kind};
+        [](const GeneratedTerm &name, const std::vector<GeneratedTerm> &arguments) {
+            return GeneratedTerm{name.text + "(" + comma_joined(arguments) + ")", name.kind};
         },
         rc::gen::oneOf(constant(), negated_constant()), group(term));
 }
 
 // Generates tuples of terms from term, a non-empty one perhaps with a trailing comma.
-rc::Gen<GeneratedEntry> tuple(const rc::Gen<GeneratedEntry> &term) {
+rc::Gen<GeneratedTerm> tuple(const rc::Gen<GeneratedTerm> &term) {
     return rc::gen::apply(
-        [](const std::vector<GeneratedEntry> &terms, const std::string &ending) {
+        [](const std::vector<GeneratedTerm> &terms, const std::string &ending) {
             const std::string close = terms.empty() ? ")" : ending;
-            return GeneratedEntry{"(" + comma_joined(terms) + close, shown_term};
+            return GeneratedTerm{"(" + comma_joined(terms) + close, shown_term};
         },
         group(term), rc::gen::element(std::string{")"}, std::string{",)"}));
 }
 
 // Generates terms nested at most depth deep.
-rc::Gen<GeneratedEntry> term(int depth) {
+rc::Gen<GeneratedTerm> term(int depth) {
     if (depth == 0) {
         return leaf();
     }
@@ -140,17 +139,17 @@ rc::Gen<GeneratedEntry> term(int depth) {
     return rc::gen::oneOf(leaf(), function(inner), tuple(inner));
 }
 
-// Returns the texts of generated entries joined by a separator.
-std::string joined(const std::vector<GeneratedEntry> &generated, Separator separator) {
+// Returns the texts of generated terms joined by a separator.
+std::string joined(const std::vector<GeneratedTerm> &generated, Separator separator) {
     const std::string between = separator == Separator::space ? " " : ", ";
-    return generated | std::views::transform(&GeneratedEntry::text) |
+    return generated | std::views::transform(&GeneratedTerm::text) |
            std::views::join_with(between) | std::ranges::to<std::string>();
 }
 
-// Returns generated entries as the entries splitting is to give.
-std::vector<Entry> as_entries(const std::vector<GeneratedEntry> &generated) {
-    return generated | std::views::transform([](const GeneratedEntry &entry) {
-               return Entry{entry.text, entry.kind};
+// Returns generated terms as the entries splitting is to give.
+std::vector<Entry> as_entries(const std::vector<GeneratedTerm> &generated) {
+    return generated | std::views::transform([](const GeneratedTerm &term) {
+               return Entry{term.text, term.kind};
            }) |
            std::ranges::to<std::vector>();
 }
@@ -159,7 +158,7 @@ std::vector<Entry> as_entries(const std::vector<GeneratedEntry> &generated) {
 
 TEST_CASE("splitting entries joined by a separator gives them back") {
     REQUIRE(rc::check("splitting entries joined by a separator gives them back", [] {
-        const auto generated = *rc::gen::container<std::vector<GeneratedEntry>>(term(max_depth));
+        const auto generated = *rc::gen::container<std::vector<GeneratedTerm>>(term(max_depth));
         for (const Separator separator : {Separator::space, Separator::comma_space}) {
             const std::string line = joined(generated, separator);
             std::vector<Entry> entries;

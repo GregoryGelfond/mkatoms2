@@ -6,7 +6,6 @@
 #include "separated.hpp"
 #include "term_scanner.hpp"
 
-#include <concepts>
 #include <cstddef>
 #include <expected>
 #include <optional>
@@ -24,7 +23,7 @@ namespace mkatoms {
 [[nodiscard]] std::size_t extent(const Entry &entry) noexcept;
 
 // Reads the entries of an answer-set line in order, passing each to keep; refuses a malformed line.
-template <std::invocable<const Entry &> Keep>
+template <ElementKeeper<Entry> Keep>
 [[nodiscard]] std::expected<void, RefusalKind> read_entries(std::string_view line,
                                                             Separator separator, Keep keep) {
     TermScanner scanner;

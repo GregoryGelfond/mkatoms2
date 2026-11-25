@@ -20,13 +20,16 @@ concept SeparatedElement = requires(const Element &element) {
 
 // Reads an element from the front of a text, giving nothing if no element begins there.
 template <typename ReadElement, typename Element>
-concept ElementReader =
-    std::invocable<ReadElement &, std::string_view> &&
-    std::same_as<std::invoke_result_t<ReadElement &, std::string_view>, std::optional<Element>>;
+concept ElementReader = std::invocable<ReadElement &, const std::string_view &> &&
+                        std::same_as<std::invoke_result_t<ReadElement &, const std::string_view &>,
+                                     std::optional<Element>>;
+
+// Keeps an element that its line confirms.
+template <typename Keep, typename Element>
+concept ElementKeeper = std::invocable<Keep &, const Element &>;
 
 // Keeps each element that a separator or the line's end follows; callers discard a refused line's.
-template <SeparatedElement Element, ElementReader<Element> ReadElement,
-          std::invocable<const Element &> Keep>
+template <SeparatedElement Element, ElementReader<Element> ReadElement, ElementKeeper<Element> Keep>
 [[nodiscard]] std::expected<void, RefusalKind>
 read_separated(std::string_view line, std::string_view separator, RefusalKind malformed,
                ReadElement read_element, Keep keep) {

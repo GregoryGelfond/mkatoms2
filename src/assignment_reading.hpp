@@ -6,7 +6,6 @@
 #include "separated.hpp"
 #include "term_scanner.hpp"
 
-#include <concepts>
 #include <cstddef>
 #include <expected>
 #include <optional>
@@ -22,10 +21,10 @@ inline constexpr std::string_view assignment_separator = " ";
                                                            std::string_view text);
 
 // Returns the length of the text an assignment spans.
-[[nodiscard]] std::size_t extent(const Assignment &assignment);
+[[nodiscard]] std::size_t extent(const Assignment &assignment) noexcept;
 
 // Reads the assignments of a line in order, passing each to keep; refuses a malformed line.
-template <std::invocable<const Assignment &> Keep>
+template <ElementKeeper<Assignment> Keep>
 [[nodiscard]] std::expected<void, RefusalKind> read_assignments(std::string_view line, Keep keep) {
     TermScanner scanner;
     const auto read_assignment = [&scanner](std::string_view rest) {

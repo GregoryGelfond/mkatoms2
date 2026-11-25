@@ -34,7 +34,7 @@ std::optional<Assignment> leading_assignment(TermScanner &scanner, std::string_v
     });
 }
 
-std::size_t extent(const Assignment &assignment) {
+std::size_t extent(const Assignment &assignment) noexcept {
     return assignment.variable.size() + equals_sign.size() + assignment.value.size();
 }
 
