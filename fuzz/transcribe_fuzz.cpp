@@ -36,12 +36,12 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size) {
     const std::span<const std::uint8_t> input = input_of(data, size);
-    if (input.size() < header_bytes) {
+    if (input.size() < input_header_bytes) {
         return 0;
     }
     const std::uint8_t options_byte = input[0];
     const std::uint8_t read_size_byte = input[1];
-    ChunkedSource transcript{transcript_of(input.subspan(header_bytes)),
+    ChunkedSource transcript{transcript_of(input.subspan(input_header_bytes)),
                              read_size_selected_by(read_size_byte)};
     DiscardingSink output;
     static_cast<void>(mkatoms::transcribe(transcript, output, options_selected_by(options_byte)));

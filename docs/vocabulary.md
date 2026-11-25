@@ -309,3 +309,10 @@ The registry of the names mkatoms uses: one concept, one name.
   generate to measure mkatoms: many answer sets of five atoms (`many-small`), one answer set of many
   atoms (`one-huge`), answer sets of long, escape-heavy strings (`strings`), or the improving answer
   sets of an optimisation (`optimisation`).
+- **input header** (`input_header`): the bytes that begin each input of the fuzz target,
+  `input_header_bytes` of them, before its transcript: the options byte, then the read-size byte.
+- **options byte** (`options_selected_by`): the input header's first byte. Its four low bits select
+  the selection, the form, the wrapping and the marker; its four high bits name clingo, clingcon,
+  zetesis, dlv and wasp in turn, and any higher number selects recognition.
+- **read-size byte** (`read_size_selected_by`): the input header's second byte: the size of each
+  read of the transcript, from 1 to 255 bytes, or an I/O chunk for 0.

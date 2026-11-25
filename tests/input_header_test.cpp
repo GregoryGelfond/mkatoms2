@@ -5,10 +5,11 @@
 #include "mkatoms/solver.hpp"
 #include "mkatoms/transcribe.hpp"
 #include "mkatoms/view.hpp"
-#include "printing.hpp"
+#include "printing.hpp" // IWYU pragma: keep
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <catch2/generators/catch_generators_range.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -39,20 +40,22 @@ TEST_CASE("an options byte's four low bits select the selection, the form, the w
     CHECK(options_selected_by(byte) == options);
 }
 
-TEST_CASE("an options byte's four high bits name clingo, clingcon, zetesis, dlv and wasp in turn, "
-          "and recognition after them") {
-    const auto [byte, solver] = GENERATE(table<std::uint8_t, std::optional<Solver>>({
+TEST_CASE("an options byte's four high bits name clingo, clingcon, zetesis, dlv and wasp in turn") {
+    const auto [byte, solver] = GENERATE(table<std::uint8_t, Solver>({
         {0x00, Solver::clingo},
         {0x10, Solver::clingcon},
         {0x20, Solver::zetesis},
         {0x30, Solver::dlv},
         {0x40, Solver::wasp},
-        {0x50, std::nullopt},
-        {0x60, std::nullopt},
-        {0xF0, std::nullopt},
     }));
     CAPTURE(byte);
     CHECK(options_selected_by(byte) == Options{.solver = solver});
+}
+
+TEST_CASE("an options byte's four high bits select recognition for every number above wasp's") {
+    const auto byte = static_cast<std::uint8_t>(GENERATE(range(0x50, 0x100, 0x10)));
+    CAPTURE(byte);
+    CHECK(options_selected_by(byte) == Options{.solver = std::nullopt});
 }
 
 TEST_CASE("a read-size byte selects reads of that many bytes, or of a whole chunk for 0") {

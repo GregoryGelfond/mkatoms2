@@ -6,8 +6,8 @@
 #include <cstddef>
 #include <cstdint>
 
-// The bytes before the transcript in a fuzzer's input: the options byte, then the read-size byte.
-inline constexpr std::size_t header_bytes = 2;
+// The number of bytes in the input header: the options byte, then the read-size byte.
+inline constexpr std::size_t input_header_bytes = 2;
 
 // Returns the options that a byte selects: by its four low bits, the selection, the form, the
 // wrapping and the marker; by its four high bits, the solver.
