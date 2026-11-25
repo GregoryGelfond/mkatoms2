@@ -23,8 +23,8 @@ std::string_view describe(RefusalKind kind) noexcept {
         return "cost with different priorities from earlier costs";
     case RefusalKind::cost_worsened:
         return "cost worse than the best so far";
-    case RefusalKind::better_after_tie:
-        return "better cost after tied optima were written";
+    case RefusalKind::better_after_settled:
+        return "better cost after settled answer sets were written";
     case RefusalKind::unsupported_mode:
         return "unsupported solver mode";
     case RefusalKind::shown_term_as_fact:

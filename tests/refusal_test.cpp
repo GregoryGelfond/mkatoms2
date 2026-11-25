@@ -17,7 +17,7 @@ TEST_CASE("each refusal kind is described by its own phrase") {
         {RefusalKind::cost_out_of_range, "cost out of range"},
         {RefusalKind::cost_shape_changed, "cost with different priorities from earlier costs"},
         {RefusalKind::cost_worsened, "cost worse than the best so far"},
-        {RefusalKind::better_after_tie, "better cost after tied optima were written"},
+        {RefusalKind::better_after_settled, "better cost after settled answer sets were written"},
         {RefusalKind::unsupported_mode, "unsupported solver mode"},
         {RefusalKind::shown_term_as_fact, "shown term cannot be written as a fact"},
     }));

@@ -17,7 +17,7 @@ enum class RefusalKind : std::uint8_t {
     cost_out_of_range,
     cost_shape_changed,
     cost_worsened,
-    better_after_tie,
+    better_after_settled,
     unsupported_mode,
     shown_term_as_fact,
 };

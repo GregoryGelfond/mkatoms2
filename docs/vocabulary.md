@@ -11,8 +11,8 @@ The registry of the names mkatoms uses: one concept, one name.
   - `event::Ignorable`: an informational protocol line, such as clasp's `Progression` or WASP's
     bound lines.
   - `event::AnswerBegins`: the start of the next answer set the solver reports.
-  - `event::ReenumerationBegins`: the start of a re-enumeration, in which the solver reports its
-    optima again after proving the optimum.
+  - `event::SettledAnswersFollow`: the start of the first settled answer set; every answer set the
+    solver reports after it is settled too.
   - `event::Entries`: an answer set's line of entries, with the separator its solver uses.
   - `event::AssignmentsFollow`: the header announcing that an assignments line comes next.
   - `event::Assignments`: an answer set's line of assignments.
@@ -59,6 +59,11 @@ The registry of the names mkatoms uses: one concept, one name.
   where reported. It owns the text its entries and assignments view, so it can be copied, moved
   and reused.
 - **candidate**: the costed answer set with the best cost so far, not yet emitted.
+- **settled answer set**: a reported answer set that the solver will neither supersede nor restate,
+  so it is emitted as reported. Settled answer sets begin where clingo restarts its answer numbering
+  to list every optimum, where an answer set of the DLV family completes without a cost after costs
+  were reported, and at zetesis's first answer set, since zetesis reports no answer set that it
+  later supersedes.
 - **selection**: which answer sets are emitted: *optimal* (the default) or *every reported* (`-x`).
 - **conclusion**: what the solver concluded.
 - **view**: a function from an emitted answer set to bytes: *plain*, *facts* or *meta-model*.
@@ -73,7 +78,7 @@ The registry of the names mkatoms uses: one concept, one name.
   - `cost_out_of_range`: a cost whose weight or level does not fit in 64 bits.
   - `cost_shape_changed`: a cost whose shape differs from that of the run's earlier costs.
   - `cost_worsened`: a cost worse than the candidate's.
-  - `better_after_tie`: a cost better than that of tied optima already emitted.
+  - `better_after_settled`: a cost better than that of settled answer sets already emitted.
   - `unsupported_mode`: output of a solver mode that mkatoms does not read, such as multi-shot
     solving or consequence enumeration.
   - `shown_term_as_fact`: a shown term under the facts view, which cannot write it as a fact.
