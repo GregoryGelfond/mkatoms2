@@ -190,7 +190,23 @@ The registry of the names mkatoms uses: one concept, one name.
 - **I/O failure** (`IoFailure`): a failure to read or write a stream, stating what failed.
 - **assembly failure** (`AssemblyFailure`): why assembly stopped: a refusal kind, or an I/O failure
   of the answer sink.
-- **view**: a function from an emitted answer set to bytes: *plain*, *facts* or *meta-model*.
+- **view**: a function from an emitted answer set to bytes: *plain*, *facts* or *meta-model*. It
+  writes each entry on its own line, in the order reported, then each assignment as the atom
+  `clingcon_assignment(V,N)`, then the marker. Its **view options** (`ViewOptions`) are:
+  - its **form** (`Form`): *plain* (`Form::plain`), each entry as the solver printed it, or *facts*
+    (`Form::facts`, `-a`), each followed by `.`. A shown term cannot be written as a fact.
+  - its **wrapping** (`Wrapping`): *none* (`Wrapping::none`), or the **meta-model**
+    (`Wrapping::meta_model`, `-m`), which writes each entry E of the K-th answer set as
+    `holds_in(E,K)`. In the meta-model of facts, a negated atom `-p` is written `neg(p)`, and a
+    negative integer never is.
+  - its **marker** (`Marker`): the line that ends each answer set, `::endmodel`, or `%%endmodel`
+    for facts, *written* (`Marker::written`) or *omitted* (`Marker::omitted`, `-n`). The
+    meta-model without facts writes none.
+- **K**: the number of an emitted answer set, counting from 1.
+- **render** (`render`): to append an emitted answer set's lines as a view writes them. An answer
+  set that its view refuses appends nothing.
+- **no-models line**: `*** no models found.`, or `%*** no models found.` for facts, which
+  `render_no_models` appends for a conclusive run that emitted no answer set.
 - **refusal** (`Refusal`): a typed statement that the input cannot be read, with line number, kind
   and excerpt. Its kinds (`RefusalKind`):
   - `unrecognised_input`: the transcript is not the output of a supported solver.

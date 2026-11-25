@@ -19,6 +19,7 @@ add_executable(mkatoms_tests
     solver_test.cpp
     streaming.cpp
     version_test.cpp
+    view_test.cpp
     zetesis_lines_test.cpp
 )
 target_include_directories(mkatoms_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")

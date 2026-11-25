@@ -32,6 +32,7 @@ add_library(mkatoms STATIC
     src/solver.cpp
     src/term_scanner.cpp
     src/version.cpp
+    src/view.cpp
 )
 target_include_directories(mkatoms PUBLIC include)
 target_compile_definitions(mkatoms PRIVATE MKATOMS_VERSION="${PROJECT_VERSION}")
