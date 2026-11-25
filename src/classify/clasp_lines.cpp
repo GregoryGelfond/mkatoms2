@@ -34,7 +34,7 @@ constexpr std::string_view update_prefix = "Update: ";
 constexpr std::string_view time_prefix = " (Time: ";
 
 // The end of the time that may end an answer header.
-constexpr char time_suffix = ')';
+constexpr std::string_view time_suffix = ")";
 
 // The start of a line reporting the bounds of core-guided optimisation.
 constexpr std::string_view progression_prefix = "Progression : ";
@@ -146,25 +146,42 @@ std::optional<Event> conclusion_of(std::string_view line) {
     return clingo_family::shared_conclusion(line);
 }
 
-// Returns the number of an answer header, Answer: N or Answer: N (Time: …), if the line is one.
-std::optional<std::uint64_t> answer_number(std::string_view line) {
+// An answer header: the number of its answer set, and the time it was found if the header states
+// it.
+struct AnswerHeader {
+    std::uint64_t number;
+    std::optional<std::string_view> time;
+};
+
+// Returns the answer header a line is, Answer: N or Answer: N (Time: …), if it is one.
+std::optional<AnswerHeader> answer_header_of(std::string_view line) {
     if (!line.starts_with(clingo_family::answer_prefix)) {
         return std::nullopt;
     }
-    std::string_view number = line.substr(clingo_family::answer_prefix.size());
-    if (const std::size_t time = number.find(time_prefix); time != std::string_view::npos) {
-        if (!number.ends_with(time_suffix)) {
-            return std::nullopt;
-        }
-        number = number.substr(0, time);
+    const std::string_view rest = line.substr(clingo_family::answer_prefix.size());
+    const std::size_t time_start = rest.find(time_prefix);
+    if (time_start == std::string_view::npos) {
+        return clingo_family::decimal(rest).transform(
+            [](std::uint64_t number) { return AnswerHeader{number, std::nullopt}; });
     }
-    return clingo_family::decimal(number);
+    if (!rest.ends_with(time_suffix)) {
+        return std::nullopt;
+    }
+    std::string_view time = rest.substr(time_start + time_prefix.size());
+    time.remove_suffix(time_suffix.size());
+    return clingo_family::decimal(rest.substr(0, time_start))
+        .transform([time](std::uint64_t number) { return AnswerHeader{number, time}; });
 }
 
 } // namespace
 
 bool is_clasp_banner(std::string_view line, std::string_view program) noexcept {
     return line.starts_with(program) && line.substr(program.size()).starts_with(version_mark);
+}
+
+bool is_timed_answer_header(std::string_view line) noexcept {
+    const std::optional<AnswerHeader> header = answer_header_of(line);
+    return header.has_value() && header->time.has_value();
 }
 
 ClaspLines::ClaspLines(std::string_view program) noexcept : program_{program} {}
@@ -224,8 +241,8 @@ std::expected<Event, RefusalKind> ClaspLines::answer_line(std::string_view line)
 }
 
 std::expected<Event, RefusalKind> ClaspLines::opening_line(std::string_view line) {
-    if (const std::optional<std::uint64_t> number = answer_number(line)) {
-        return begin_answer(*number);
+    if (const std::optional<AnswerHeader> header = answer_header_of(line)) {
+        return begin_answer(header->number);
     }
     if (line.starts_with(update_prefix)) {
         return std::unexpected(RefusalKind::unsupported_mode);

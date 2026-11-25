@@ -1,8 +1,8 @@
 #include "mkatoms/solver.hpp"
 
 #include "classify/brace_lines.hpp"
+#include "classify/clasp_lines.hpp"
 #include "classify/clingcon_lines.hpp"
-#include "classify/clingo_family.hpp"
 #include "classify/clingo_lines.hpp"
 #include "classify/dlv_lines.hpp"
 #include "classify/wasp_lines.hpp"
@@ -28,11 +28,6 @@ struct Opening {
     Solver solver;
 };
 
-// Whether a line begins as an answer header does.
-bool begins_answer_header(std::string_view line) noexcept {
-    return line.starts_with(clingo_family::answer_prefix);
-}
-
 // The first lines that recognise a solver: its banner, or else its family's first protocol line.
 constexpr std::array openings{
     Opening{ClingoLines::is_banner, Solver::clingo},
@@ -40,7 +35,7 @@ constexpr std::array openings{
     Opening{ZetesisLines::is_banner, Solver::zetesis},
     Opening{DlvLines::is_banner, Solver::dlv},
     Opening{WaspLines::is_banner, Solver::wasp},
-    Opening{begins_answer_header, Solver::clingcon},
+    Opening{is_timed_answer_header, Solver::clingcon},
     Opening{is_brace_line, Solver::dlv},
 };
 

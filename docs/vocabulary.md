@@ -33,8 +33,10 @@ The registry of the names mkatoms uses: one concept, one name.
   DLV 2 and WASP. Its **solver name** names it on the command line: `clingo`, `clingcon`,
   `zetesis`, `dlv` or `wasp`.
 - **recognition**: naming the solver from a transcript's first line: by its banner, or, without
-  a preamble, by its family's first protocol line. An answer header is read as clingcon, whose
-  lines include all of clingo's, and a brace line as DLV 2.
+  a preamble, by its family's first protocol line. An answer header that states its time, as
+  clasp prints it, is read as clingcon, whose lines include all of clingo's. One without a time,
+  as zetesis prints it, is not recognised, since clasp and zetesis settle answer sets differently.
+  A brace line is read as DLV 2.
 - **classifier**: a solver's map from lines to events. A `Classifier` holds the classifier of the
   solver it was made for.
 - **event**: a classified line, one of:

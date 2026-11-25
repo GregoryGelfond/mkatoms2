@@ -39,8 +39,13 @@ TEST_CASE("each banner recognises its solver") {
 }
 
 TEST_CASE("a clasp answer header without a preamble is read as clingcon") {
-    const std::string_view header = GENERATE("Answer: 1 (Time: 0.000s)", "Answer: 1");
-    CHECK(mkatoms::recognise(header) == Solver::clingcon);
+    CHECK(mkatoms::recognise("Answer: 1 (Time: 0.000s)") == Solver::clingcon);
+}
+
+TEST_CASE("an answer header without a time is not recognised") {
+    const std::string_view header = GENERATE("Answer: 1", "Answer: 12", "Answer: 1 (Time: 0.000s");
+    CAPTURE(header);
+    CHECK_FALSE(mkatoms::recognise(header).has_value());
 }
 
 TEST_CASE("a brace line without a preamble is read as dlv") {

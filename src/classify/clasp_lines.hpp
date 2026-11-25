@@ -15,6 +15,9 @@ namespace mkatoms {
 // Whether a line is the banner of the clasp-based solver named program, such as clingo.
 [[nodiscard]] bool is_clasp_banner(std::string_view line, std::string_view program) noexcept;
 
+// Whether a line is an answer header that states the time its answer set was found.
+[[nodiscard]] bool is_timed_answer_header(std::string_view line) noexcept;
+
 // Classifies the lines that clasp's text output prints for a clasp-based solver.
 class ClaspLines {
   public:
