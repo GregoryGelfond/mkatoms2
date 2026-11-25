@@ -29,7 +29,8 @@ target_include_directories(mkatoms_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(mkatoms_tests PRIVATE
     MKATOMS_TRANSCRIPTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/transcripts")
 target_link_libraries(mkatoms_tests PRIVATE mkatoms mkatoms_warnings Catch2::Catch2WithMain rapidcheck)
-catch_discover_tests(mkatoms_tests)
+# A test that runs for a minute fails, rather than stalling the suite.
+catch_discover_tests(mkatoms_tests PROPERTIES TIMEOUT 60)
 
 # clang verifies that views outliving an answer set or a cost are diagnosed; g++ has no such check.
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
