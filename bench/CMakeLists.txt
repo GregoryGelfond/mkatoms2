@@ -15,3 +15,12 @@ target_link_libraries(stages_bench PRIVATE
 add_test(NAME "each stage benchmark runs once" COMMAND stages_bench --benchmark_min_time=1x)
 set_tests_properties("each stage benchmark runs once" PROPERTIES
     FAIL_REGULAR_EXPRESSION "ERROR OCCURRED" TIMEOUT 60 LABELS bench)
+
+# Runs the stage benchmarks with a misspelled flag; the run must fail and name the flag.
+add_test(NAME "the stage benchmarks refuse a misspelled flag" COMMAND sh -c [[
+refusal=$("$0" --benchmark-format=json 2>&1 > /dev/null) && echo "the run succeeded" && exit 1
+case $refusal in *"unrecognized command-line flag: --benchmark-format=json"*) exit 0 ;; esac
+echo "$refusal"
+exit 1]] $<TARGET_FILE:stages_bench>)
+set_tests_properties("the stage benchmarks refuse a misspelled flag" PROPERTIES
+    TIMEOUT 60 LABELS bench)

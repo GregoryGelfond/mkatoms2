@@ -13,6 +13,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <memory>
 #include <ostream>
 #include <ranges>
@@ -120,9 +121,11 @@ void transcribe_stage(benchmark::State &state, TranscriptShape shape, std::size_
     state.SetBytesProcessed(state.iterations() * counted_bytes(transcript.size()));
 }
 
-// The heading of the CPU caches in Google Benchmark's console context; the lines after it that
-// begin with two spaces list the caches.
+// The heading of the CPU caches in Google Benchmark's console context.
 constexpr std::string_view caches_heading = "CPU Caches:";
+
+// The indent of each line that lists a cache under the heading.
+constexpr std::string_view cache_line_indent = "  ";
 
 // Returns a line of Google Benchmark's console context without the CPU frequency figure that
 // follows the number of CPUs, as in "Run on (14 X 24 MHz CPU s)".
@@ -132,22 +135,22 @@ std::string without_frequency(std::string_view line) {
 }
 
 // Returns Google Benchmark's console context without its CPU frequency figure and its CPU caches.
-std::string true_context(std::string_view context) {
+std::string corrected_console_context(std::string_view context) {
     return context | std::views::split('\n') |
            std::views::transform([](const auto &line) { return std::string_view{line}; }) |
            std::views::chunk_by([](std::string_view /*line*/, std::string_view next) {
-               return next.starts_with("  ");
+               return next.starts_with(cache_line_indent);
            }) |
            std::views::filter([](const auto &lines) { return lines.front() != caches_heading; }) |
            std::views::join | std::views::transform(without_frequency) |
            std::views::join_with('\n') | std::ranges::to<std::string>();
 }
 
-// Reports as Google Benchmark's default display reporter does, without the CPU frequency figure and
-// the CPU caches of its console context.
-class TrueContextReporter final : public benchmark::BenchmarkReporter {
+// Reports as Google Benchmark's default display reporter does, but writes the context of its
+// console format without the CPU frequency figure and the CPU caches; other formats pass unchanged.
+class ConsoleContextCorrectingReporter final : public benchmark::BenchmarkReporter {
   public:
-    TrueContextReporter() : reporter_{benchmark::CreateDefaultDisplayReporter()} {}
+    ConsoleContextCorrectingReporter() : reporter_{benchmark::CreateDefaultDisplayReporter()} {}
 
     bool ReportContext(const Context &context) override {
         if (dynamic_cast<benchmark::ConsoleReporter *>(reporter_.get()) == nullptr) {
@@ -158,7 +161,7 @@ class TrueContextReporter final : public benchmark::BenchmarkReporter {
         reporter_->SetErrorStream(&written);
         const bool reported = reporter_->ReportContext(context);
         reporter_->SetErrorStream(&errors);
-        errors << true_context(written.str());
+        errors << corrected_console_context(written.str());
         return reported;
     }
 
@@ -184,6 +187,9 @@ class TrueContextReporter final : public benchmark::BenchmarkReporter {
 // Measures each stage of transcription, and transcription itself on each transcript shape.
 int main(int argc, char **argv) {
     benchmark::Initialize(&argc, argv);
+    if (benchmark::ReportUnrecognizedArguments(argc, argv)) {
+        return EXIT_FAILURE;
+    }
     benchmark::RegisterBenchmark("split_entries/space", split_entries_stage, Separator::space);
     benchmark::RegisterBenchmark("split_entries/comma_space", split_entries_stage,
                                  Separator::comma_space);
@@ -194,7 +200,7 @@ int main(int argc, char **argv) {
         benchmark::RegisterBenchmark(std::string{measured.name}, transcribe_stage, measured.shape,
                                      measured.count);
     });
-    TrueContextReporter reporter;
+    ConsoleContextCorrectingReporter reporter;
     benchmark::RunSpecifiedBenchmarks(&reporter);
     benchmark::Shutdown();
 }
