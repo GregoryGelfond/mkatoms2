@@ -20,7 +20,7 @@ namespace mkatoms {
 // An answer set: its entries, the assignments its solver printed, and its cost where reported.
 class AnswerSet {
   public:
-    // Removes the entries, assignments and cost, keeping the storage for reuse.
+    // Removes every entry and assignment, and the cost.
     void clear() noexcept;
 
     // Replaces the entries with those of an answer-set line; a refusal leaves none.

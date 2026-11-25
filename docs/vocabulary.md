@@ -43,8 +43,10 @@ The registry of the names mkatoms uses: one concept, one name.
       such as `-a` or `-p(1)`.
     - **shown term** (`EntryKind::shown_term`): any other term, such as an integer (`-3`
       included), a string, a tuple, `#inf` or `#sup`.
-- **separator** (`Separator`): the text between the entries of an answer-set line: one space in
-  the clingo family (`Separator::space`), and `, ` in the DLV family (`Separator::comma_space`).
+- **element**: one of the entries or assignments that a line lists, joined by its separator.
+- **separator** (`Separator`): the text between the elements of a line. An answer-set line uses one
+  space in the clingo family (`Separator::space`) and `, ` in the DLV family
+  (`Separator::comma_space`); a line of assignments uses one space.
 - **assignment** (`Assignment`): a clingcon variable, which is a term, and its integer value,
   printed `x=1`. A line of assignments separates them with single spaces.
 - **cost** (`Cost`): weights by priority, compared from the highest priority down, a lower cost

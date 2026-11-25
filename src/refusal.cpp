@@ -18,7 +18,7 @@ std::string_view describe(RefusalKind kind) noexcept {
     case RefusalKind::malformed_cost:
         return "malformed cost";
     case RefusalKind::cost_out_of_range:
-        return "cost weight out of range";
+        return "cost out of range";
     case RefusalKind::cost_shape_changed:
         return "cost with different priorities from earlier costs";
     case RefusalKind::cost_worsened:

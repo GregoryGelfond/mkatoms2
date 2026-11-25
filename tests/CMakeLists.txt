@@ -8,8 +8,10 @@ add_executable(mkatoms_tests
     entry_property_test.cpp
     entry_test.cpp
     refusal_test.cpp
+    separated_test.cpp
     version_test.cpp
 )
+target_include_directories(mkatoms_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(mkatoms_tests PRIVATE mkatoms mkatoms_warnings Catch2::Catch2WithMain rapidcheck)
 catch_discover_tests(mkatoms_tests)
 

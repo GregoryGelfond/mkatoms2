@@ -9,11 +9,11 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
         -Wno-c++98-compat-pedantic # likewise, for the pedantic C++98 checks
         -Wno-padded                # reports the padding alignment requires, which is no defect
         -Wno-switch-default        # asks for a default even when every enumerator has a case,
-                                   # which -Wcovered-switch-default forbids; -Wswitch-enum checks
-                                   # those switches for completeness
-        -Wno-lifetime-safety-invalidation # takes a reference to a container as invalidated when
-                                   # the container changes, which invalidates only references to
-                                   # its elements, so it refuses every fill of a caller's vector
+                                   # which -Wcovered-switch-default forbids; -Wswitch checks those
+                                   # switches for completeness
+        -Wno-lifetime-safety-invalidation # treats a caller's container as invalid once it has
+                                   # changed, so it refuses an output vector cleared and then
+                                   # filled, as split_entries's is
         -Wno-lifetime-safety-lifetimebound-violation # cannot follow the object through
                                    # std::views::transform, so it rejects the mark on the answer
                                    # set's entries() and assignments(), whose misuse it diagnoses

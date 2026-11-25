@@ -28,15 +28,11 @@ inline constexpr std::string_view assignment_separator = " ";
 template <std::invocable<const Assignment &> Keep>
 [[nodiscard]] std::expected<void, RefusalKind> read_assignments(std::string_view line, Keep keep) {
     TermScanner scanner;
-    const auto read_assignment = [&scanner, &keep](std::string_view rest) {
-        const std::optional<Assignment> assignment = leading_assignment(scanner, rest);
-        if (assignment) {
-            keep(*assignment);
-        }
-        return assignment.transform(extent);
+    const auto read_assignment = [&scanner](std::string_view rest) {
+        return leading_assignment(scanner, rest);
     };
     return read_separated(line, assignment_separator, RefusalKind::malformed_assignment,
-                          read_assignment);
+                          read_assignment, keep);
 }
 
 } // namespace mkatoms

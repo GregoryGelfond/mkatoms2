@@ -103,6 +103,13 @@ TEST_CASE("assigning entries replaces those held before") {
     CHECK(entries_of(answer_set) == std::vector<Entry>{{"c", positive_atom}});
 }
 
+TEST_CASE("assigning assignments replaces those held before") {
+    AnswerSet answer_set;
+    REQUIRE(answer_set.assign_assignments("x=1 y=2").has_value());
+    REQUIRE(answer_set.assign_assignments("z=3").has_value());
+    CHECK(assignments_of(answer_set) == std::vector<Assignment>{{"z", "3"}});
+}
+
 TEST_CASE("clearing removes entries, assignments and cost") {
     AnswerSet answer_set = with_entries("a");
     REQUIRE(answer_set.assign_assignments("x=1").has_value());

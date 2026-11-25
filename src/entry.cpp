@@ -45,6 +45,8 @@ std::optional<Entry> leading_entry(TermScanner &scanner, std::string_view text) 
     });
 }
 
+std::size_t extent(const Entry &entry) noexcept { return entry.text.size(); }
+
 std::expected<void, RefusalKind> split_entries(std::string_view line, Separator separator,
                                                std::vector<Entry> &entries) {
     entries.clear();
