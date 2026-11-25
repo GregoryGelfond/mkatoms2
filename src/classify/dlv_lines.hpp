@@ -14,6 +14,9 @@ namespace mkatoms {
 // Classifies DLV 2's output lines.
 class DlvLines {
   public:
+    // Whether a line is DLV 2's banner.
+    [[nodiscard]] static bool is_banner(std::string_view line) noexcept;
+
     // Returns the event a line gives, or refuses a line DLV 2 does not print where it stands.
     [[nodiscard]] std::expected<Event, RefusalKind> classify(std::string_view line);
 

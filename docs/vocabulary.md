@@ -29,7 +29,14 @@ The registry of the names mkatoms uses: one concept, one name.
   a statistic, such as clingcon's `Clingcon` or `============ Thread Stats ============`, to the
   end. They are skipped, except a line that starts a run, a solve call or an answer set, or states
   a conclusion, which is refused.
-- **classifier**: a solver's map from lines to events.
+- **solver** (`Solver`): one of the solvers whose output mkatoms reads: clingo, clingcon, zetesis,
+  DLV 2 and WASP. Its **solver name** names it on the command line: `clingo`, `clingcon`,
+  `zetesis`, `dlv` or `wasp`.
+- **recognition**: naming the solver from a transcript's first line: by its banner, or, without
+  a preamble, by its family's first protocol line. An answer header is read as clingcon, whose
+  lines include all of clingo's, and a brace line as DLV 2.
+- **classifier**: a solver's map from lines to events. A `Classifier` holds the classifier of the
+  solver it was made for.
 - **event**: a classified line, one of:
   - `event::Preamble`: a line of the preamble, such as the solver's banner.
   - `event::Ignorable`: an informational protocol line, such as clasp's `Progression` or WASP's

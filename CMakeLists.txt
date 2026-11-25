@@ -17,6 +17,7 @@ add_library(mkatoms STATIC
     src/assignment.cpp
     src/classify/brace_lines.cpp
     src/classify/clasp_lines.cpp
+    src/classify/classifier.cpp
     src/classify/clingcon_lines.cpp
     src/classify/clingo_family.cpp
     src/classify/clingo_lines.cpp
@@ -26,10 +27,11 @@ add_library(mkatoms STATIC
     src/cost.cpp
     src/entry.cpp
     src/refusal.cpp
+    src/solver.cpp
     src/term_scanner.cpp
     src/version.cpp
 )
-target_include_directories(mkatoms PUBLIC include)
+target_include_directories(mkatoms PUBLIC include PRIVATE src)
 target_compile_definitions(mkatoms PRIVATE MKATOMS_VERSION="${PROJECT_VERSION}")
 target_link_libraries(mkatoms PRIVATE mkatoms_warnings)
 

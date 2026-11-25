@@ -6,6 +6,7 @@
 #include "mkatoms/entry.hpp"
 #include "mkatoms/event.hpp"
 #include "mkatoms/refusal.hpp"
+#include "mkatoms/solver.hpp"
 
 #include <catch2/catch_tostring.hpp>
 
@@ -17,6 +18,8 @@
 CATCH_REGISTER_ENUM(mkatoms::EntryKind, mkatoms::EntryKind::positive_atom,
                     mkatoms::EntryKind::negated_atom, mkatoms::EntryKind::shown_term)
 CATCH_REGISTER_ENUM(mkatoms::Separator, mkatoms::Separator::space, mkatoms::Separator::comma_space)
+CATCH_REGISTER_ENUM(mkatoms::Solver, mkatoms::Solver::clingo, mkatoms::Solver::clingcon,
+                    mkatoms::Solver::zetesis, mkatoms::Solver::dlv, mkatoms::Solver::wasp)
 
 namespace Catch {
 

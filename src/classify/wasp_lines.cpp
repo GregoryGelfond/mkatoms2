@@ -1,5 +1,6 @@
 #include "wasp_lines.hpp"
 
+#include "brace_lines.hpp"
 #include "mkatoms/event.hpp"
 #include "mkatoms/refusal.hpp"
 
@@ -8,6 +9,10 @@
 #include <string_view>
 
 namespace mkatoms {
+
+bool WaspLines::is_banner(std::string_view line) noexcept {
+    return is_brace_banner(line, banner_prefix);
+}
 
 std::expected<Event, RefusalKind> WaspLines::classify(std::string_view line) {
     return brace_.classify(line);

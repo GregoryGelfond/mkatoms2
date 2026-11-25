@@ -15,6 +15,9 @@ namespace mkatoms {
 // Classifies clingcon's output lines: clasp's, with each answer set's assignments and cost.
 class ClingconLines {
   public:
+    // Whether a line is clingcon's banner.
+    [[nodiscard]] static bool is_banner(std::string_view line) noexcept;
+
     // Returns the event a line gives, or refuses a line clingcon does not print where it stands.
     [[nodiscard]] std::expected<Event, RefusalKind> classify(std::string_view line);
 
@@ -42,7 +45,10 @@ class ClingconLines {
     // Classifies the line after an answer set's assignment line.
     std::expected<Event, RefusalKind> after_assignments_line(std::string_view line);
 
-    ClaspLines clasp_{"clingcon"};
+    // The name that clingcon's banner gives it.
+    static constexpr std::string_view program = "clingcon";
+
+    ClaspLines clasp_{program};
     Block block_ = Block::outside;
 };
 

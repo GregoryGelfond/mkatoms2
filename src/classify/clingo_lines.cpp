@@ -1,5 +1,6 @@
 #include "clingo_lines.hpp"
 
+#include "clasp_lines.hpp"
 #include "mkatoms/event.hpp"
 #include "mkatoms/refusal.hpp"
 
@@ -8,6 +9,10 @@
 #include <string_view>
 
 namespace mkatoms {
+
+bool ClingoLines::is_banner(std::string_view line) noexcept {
+    return is_clasp_banner(line, program);
+}
 
 std::expected<Event, RefusalKind> ClingoLines::classify(std::string_view line) {
     return clasp_.classify(line);

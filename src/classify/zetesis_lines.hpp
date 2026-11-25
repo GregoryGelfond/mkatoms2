@@ -11,12 +11,12 @@
 
 namespace mkatoms {
 
-// Whether a line is zetesis's banner: zetesis, its version, then " | ".
-[[nodiscard]] bool is_zetesis_banner(std::string_view line) noexcept;
-
 // Classifies zetesis's output lines.
 class ZetesisLines {
   public:
+    // Whether a line is zetesis's banner: zetesis, its version, then " | ".
+    [[nodiscard]] static bool is_banner(std::string_view line) noexcept;
+
     // Returns the event a line gives, or refuses a line zetesis does not print where it stands.
     [[nodiscard]] std::expected<Event, RefusalKind> classify(std::string_view line);
 

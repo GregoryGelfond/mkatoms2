@@ -31,7 +31,7 @@ constexpr std::string_view incoherent_word = "INCOHERENT";
 
 // Returns the entry line that a brace line holds between its braces, if the line is one.
 std::optional<event::Entries> entries_of(std::string_view line) {
-    if (line.size() < 2 || !line.starts_with(opening_brace) || !line.ends_with(closing_brace)) {
+    if (!is_brace_line(line)) {
         return std::nullopt;
     }
     return event::Entries{line.substr(1, line.size() - 2), Separator::comma_space};
@@ -49,6 +49,14 @@ std::expected<Event, RefusalKind> reported_cost(std::string_view pairs) {
 }
 
 } // namespace
+
+bool is_brace_banner(std::string_view line, std::string_view banner_prefix) noexcept {
+    return line.starts_with(banner_prefix);
+}
+
+bool is_brace_line(std::string_view line) noexcept {
+    return line.starts_with(opening_brace) && line.ends_with(closing_brace);
+}
 
 BraceLines::BraceLines(std::string_view banner_prefix) noexcept : banner_prefix_{banner_prefix} {}
 
@@ -74,7 +82,7 @@ std::optional<Event> BraceLines::finish() const noexcept {
 }
 
 std::expected<Event, RefusalKind> BraceLines::preamble_line(std::string_view line) {
-    if (line.empty() || line.starts_with(banner_prefix_)) {
+    if (line.empty() || is_brace_banner(line, banner_prefix_)) {
         return event::Preamble{};
     }
     return searching_line(line);
@@ -114,8 +122,8 @@ std::expected<Event, RefusalKind> BraceLines::listing_line(std::string_view line
 }
 
 std::expected<Event, RefusalKind> BraceLines::concluded_line(std::string_view line) const {
-    const bool continues_output = line.starts_with(banner_prefix_) ||
-                                  line.starts_with(cost_prefix) || entries_of(line).has_value() ||
+    const bool continues_output = is_brace_banner(line, banner_prefix_) ||
+                                  line.starts_with(cost_prefix) || is_brace_line(line) ||
                                   line == optimum_word || line == incoherent_word;
     if (continues_output) {
         return std::unexpected(RefusalKind::unsupported_mode);

@@ -1,5 +1,6 @@
 #include "clingcon_lines.hpp"
 
+#include "clasp_lines.hpp"
 #include "clingo_family.hpp"
 #include "mkatoms/event.hpp"
 #include "mkatoms/refusal.hpp"
@@ -21,6 +22,10 @@ constexpr std::string_view assignment_header = "Assignment:";
 constexpr std::string_view cost_prefix = "Cost: ";
 
 } // namespace
+
+bool ClingconLines::is_banner(std::string_view line) noexcept {
+    return is_clasp_banner(line, program);
+}
 
 std::expected<Event, RefusalKind> ClingconLines::classify(std::string_view line) {
     switch (block_) {

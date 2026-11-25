@@ -14,6 +14,9 @@ namespace mkatoms {
 // Classifies WASP's output lines.
 class WaspLines {
   public:
+    // Whether a line is WASP's banner.
+    [[nodiscard]] static bool is_banner(std::string_view line) noexcept;
+
     // Returns the event a line gives, or refuses a line WASP does not print where it stands.
     [[nodiscard]] std::expected<Event, RefusalKind> classify(std::string_view line);
 

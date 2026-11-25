@@ -12,6 +12,7 @@ add_executable(mkatoms_tests
     entry_test.cpp
     refusal_test.cpp
     separated_test.cpp
+    solver_test.cpp
     version_test.cpp
     zetesis_lines_test.cpp
 )

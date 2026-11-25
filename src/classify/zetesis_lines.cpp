@@ -86,13 +86,13 @@ bool is_skipped_statistic(std::string_view line) {
 
 // Whether a line starts a run or an answer set, or states a conclusion.
 bool starts_or_concludes(std::string_view line) {
-    return is_zetesis_banner(line) || line.starts_with(backend_prefix) || is_answer_header(line) ||
-           conclusion_of(line).has_value();
+    return ZetesisLines::is_banner(line) || line.starts_with(backend_prefix) ||
+           is_answer_header(line) || conclusion_of(line).has_value();
 }
 
 } // namespace
 
-bool is_zetesis_banner(std::string_view line) noexcept {
+bool ZetesisLines::is_banner(std::string_view line) noexcept {
     if (!line.starts_with(banner_prefix)) {
         return false;
     }
@@ -121,7 +121,7 @@ std::expected<Event, RefusalKind> ZetesisLines::classify(std::string_view line) 
 std::optional<Event> ZetesisLines::finish() const noexcept { return std::nullopt; }
 
 std::expected<Event, RefusalKind> ZetesisLines::preamble_line(std::string_view line) {
-    if (line.empty() || line.starts_with(backend_prefix) || is_zetesis_banner(line)) {
+    if (line.empty() || line.starts_with(backend_prefix) || is_banner(line)) {
         return event::Preamble{};
     }
     return opening_line(line, event::SettledAnswersFollow{});
