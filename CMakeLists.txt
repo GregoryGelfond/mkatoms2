@@ -37,9 +37,6 @@ add_library(mkatoms STATIC
     src/classify/classifier.cpp
     src/classify/clingcon_lines.cpp
     src/classify/clingo_family.cpp
-    src/classify/clingo_lines.cpp
-    src/classify/dlv_lines.cpp
-    src/classify/wasp_lines.cpp
     src/classify/zetesis_lines.cpp
     src/cost.cpp
     src/entry.cpp

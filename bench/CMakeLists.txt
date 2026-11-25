@@ -4,6 +4,7 @@ target_include_directories(transcript_shapes PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}
 target_link_libraries(transcript_shapes PRIVATE mkatoms_warnings)
 
 add_executable(generate_transcript generate_transcript.cpp)
+target_include_directories(generate_transcript PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(generate_transcript PRIVATE transcript_shapes mkatoms mkatoms_warnings)
 
 add_executable(stages_bench stages_bench.cpp)

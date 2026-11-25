@@ -1,11 +1,10 @@
 #ifndef MKATOMS_CLASP_LINES_HPP
 #define MKATOMS_CLASP_LINES_HPP
 
+#include "classification.hpp"
 #include "mkatoms/event.hpp"
-#include "mkatoms/refusal.hpp"
 
 #include <cstdint>
-#include <expected>
 #include <optional>
 #include <string_view>
 
@@ -21,10 +20,7 @@ namespace mkatoms {
 class ClaspLines {
   public:
     // Returns a line's event or refuses a misplaced line; an Entries event views the line.
-    [[nodiscard]] std::expected<Event, LineRefusalKind> classify(std::string_view line);
-
-    // Returns the event the end of the transcript gives, which is none.
-    [[nodiscard]] static std::optional<Event> finish() noexcept;
+    [[nodiscard]] Classification classify(std::string_view line);
 
   private:
     // Where the classifier stands in clasp's output.
@@ -45,45 +41,42 @@ class ClaspLines {
     enum class PreviousLine : std::uint8_t { other, optimum };
 
     // Classifies a line of the preamble.
-    std::expected<Event, LineRefusalKind> preamble_line(std::string_view line);
+    Classification preamble_line(std::string_view line);
 
     // Classifies a protocol line between answer sets.
-    std::expected<Event, LineRefusalKind> protocol_line(std::string_view line);
+    Classification protocol_line(std::string_view line);
 
     // Classifies an answer set's entry line, refusing a cost line in its place.
-    std::expected<Event, LineRefusalKind> entry_line(std::string_view line);
+    Classification entry_line(std::string_view line);
 
     // Classifies the line after an answer set's entry line.
-    std::expected<Event, LineRefusalKind> after_entries_line(std::string_view line);
+    Classification after_entries_line(std::string_view line);
 
     // Returns the event of a line the protocol lists, if it does, where no answer set is open.
-    std::optional<std::expected<Event, LineRefusalKind>> listed_event(std::string_view line);
+    std::optional<Classification> listed_event(std::string_view line);
 
     // Refuses a cost line, or a line that begins like an answer header but is none, where no answer
     // set is open, if the line is one.
-    [[nodiscard]] std::optional<std::expected<Event, LineRefusalKind>>
-    answer_line_refusal(std::string_view line) const;
+    [[nodiscard]] std::optional<Classification> answer_line_refusal(std::string_view line) const;
 
     // Returns the event of the conclusion that a line states, if it states one, and begins the
     // summary.
-    std::optional<std::expected<Event, LineRefusalKind>> conclusion_event(std::string_view line);
+    std::optional<Classification> conclusion_event(std::string_view line);
 
     // Classifies a line of the summary, which right after Optimum shows whether the run optimised.
-    std::expected<Event, LineRefusalKind> summary_line(std::string_view line);
+    Classification summary_line(std::string_view line);
 
     // Returns the event that a line of the summary gives by itself.
-    std::expected<Event, LineRefusalKind> summary_line_event(std::string_view line);
+    Classification summary_line_event(std::string_view line);
 
     // Returns the event a statistic of the summary gives, by its key and value.
-    std::expected<Event, LineRefusalKind> summary_statistic(std::string_view key,
-                                                            std::string_view value);
+    Classification summary_statistic(std::string_view key, std::string_view value);
 
     // Returns a model count's event: N exhausted, N+ stopped at a limit, or nothing if incomplete.
-    [[nodiscard]] std::expected<Event, LineRefusalKind> model_count(std::string_view count) const;
+    [[nodiscard]] Classification model_count(std::string_view count) const;
 
     // Classifies a line of the detailed statistics.
-    [[nodiscard]] static std::expected<Event, LineRefusalKind>
-    detailed_statistics_line(std::string_view line);
+    [[nodiscard]] static Classification detailed_statistics_line(std::string_view line);
 
     // Begins the answer set whose header is numbered number.
     Event begin_answer(std::uint64_t number) noexcept;

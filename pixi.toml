@@ -58,5 +58,7 @@ lint-py = "ruff check --cache-dir build/ruff-cache tools && ruff format --check 
 type-py = "mypy --strict --cache-dir build/mypy-cache tools"
 # Runs the suite under coverage, then fails unless line and branch coverage reach their floors.
 coverage = { cmd = "sh tools/coverage.sh && python tools/coverage_floor.py --coverage build/clang-libcxx-coverage/coverage.json --lines 98 --branches 97", depends-on = ["test-py"] }
+# Fails on any block of 40 tokens or more, about five lines of this code, that occurs twice.
+dup = "pmd cpd --language cpp --minimum-tokens 40 --dir src --dir include --dir app --dir bench --dir fuzz"
 # Fails if a function outside the tests has a CRAP score of 10 or more.
 crap = { cmd = "lizard -m -l cpp --csv src include app bench fuzz > build/clang-libcxx-coverage/lizard.csv && python tools/crap.py --lizard build/clang-libcxx-coverage/lizard.csv --coverage build/clang-libcxx-coverage/coverage.json --threshold 10", depends-on = ["coverage"] }

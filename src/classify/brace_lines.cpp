@@ -1,5 +1,6 @@
 #include "brace_lines.hpp"
 
+#include "classification.hpp"
 #include "digits.hpp"
 #include "mkatoms/cost.hpp"
 #include "mkatoms/entry.hpp"
@@ -47,7 +48,7 @@ bool is_bound(std::string_view line) {
 }
 
 // Returns the event that a cost's levelled weights give, or refuses malformed weights.
-std::expected<Event, LineRefusalKind> reported_cost(std::string_view pairs) {
+Classification reported_cost(std::string_view pairs) {
     return Cost::levelled(pairs).transform(
         [](Cost cost) -> Event { return event::CostReported{std::move(cost)}; });
 }
@@ -67,7 +68,7 @@ bool is_brace_line(std::string_view line) noexcept {
     return line.starts_with(opening_brace) && line.ends_with(closing_brace);
 }
 
-std::expected<Event, LineRefusalKind> BraceLines::classify(std::string_view line) {
+Classification BraceLines::classify(std::string_view line) {
     switch (stage_) {
     case Stage::preamble:
         return preamble_line(line);
@@ -88,16 +89,15 @@ std::optional<Event> BraceLines::finish() const noexcept {
     return event::Satisfiable{};
 }
 
-std::expected<Event, LineRefusalKind> BraceLines::preamble_line(std::string_view line) {
+Classification BraceLines::preamble_line(std::string_view line) {
     return listed_event(line).value_or(event::Preamble{});
 }
 
-std::expected<Event, LineRefusalKind> BraceLines::searching_line(std::string_view line) {
+Classification BraceLines::searching_line(std::string_view line) {
     return listed_event(line).value_or(std::unexpected(LineRefusalKind::unrecognised_line));
 }
 
-std::optional<std::expected<Event, LineRefusalKind>>
-BraceLines::listed_event(std::string_view line) {
+std::optional<Classification> BraceLines::listed_event(std::string_view line) {
     if (const std::optional<event::Entries> entries = entries_of(line)) {
         stage_ = Stage::listing;
         return *entries;
@@ -120,7 +120,7 @@ BraceLines::listed_event(std::string_view line) {
     return std::nullopt;
 }
 
-std::expected<Event, LineRefusalKind> BraceLines::listing_line(std::string_view line) {
+Classification BraceLines::listing_line(std::string_view line) {
     if (const std::optional<event::Entries> entries = entries_of(line)) {
         return *entries;
     }
@@ -137,7 +137,7 @@ std::expected<Event, LineRefusalKind> BraceLines::listing_line(std::string_view 
     return std::unexpected(LineRefusalKind::unrecognised_line);
 }
 
-std::expected<Event, LineRefusalKind> BraceLines::concluded_line(std::string_view line) {
+Classification BraceLines::concluded_line(std::string_view line) {
     const bool continues_output = line.starts_with(cost_prefix) || is_brace_line(line) ||
                                   line == optimum_word || line == incoherent_word;
     if (continues_output) {

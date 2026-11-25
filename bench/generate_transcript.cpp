@@ -1,11 +1,11 @@
+#include "classify/digits.hpp"
 #include "mkatoms/io.hpp"
 #include "transcript_shapes.hpp"
 
-#include <charconv>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
-#include <memory>
+#include <expected>
 #include <optional>
 #include <ranges>
 #include <string_view>
@@ -21,13 +21,12 @@ constexpr std::string_view usage =
 // Returns the count that a text spells in decimal digits, if it spells one from 1 to the largest
 // std::size_t.
 std::optional<std::size_t> count_spelled_by(std::string_view text) {
-    std::size_t count{};
-    const auto [end, error] =
-        std::from_chars(std::to_address(text.begin()), std::to_address(text.end()), count);
-    if (error != std::errc{} || end != std::to_address(text.end()) || count == 0) {
+    const std::expected<std::size_t, std::errc> count =
+        mkatoms::integer_spelled_by<std::size_t>(text);
+    if (!count || *count == 0) {
         return std::nullopt;
     }
-    return count;
+    return *count;
 }
 
 // A transcript to generate: its shape and its count.

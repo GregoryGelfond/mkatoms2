@@ -1,5 +1,6 @@
 #include "clasp_lines.hpp"
 
+#include "classification.hpp"
 #include "clingo_family.hpp"
 #include "mkatoms/entry.hpp"
 #include "mkatoms/event.hpp"
@@ -170,7 +171,7 @@ bool is_timed_answer_header(std::string_view line) noexcept {
     return header.has_value() && header->time.has_value();
 }
 
-std::expected<Event, LineRefusalKind> ClaspLines::classify(std::string_view line) {
+Classification ClaspLines::classify(std::string_view line) {
     switch (stage_) {
     case Stage::preamble:
         return preamble_line(line);
@@ -189,9 +190,7 @@ std::expected<Event, LineRefusalKind> ClaspLines::classify(std::string_view line
     std::unreachable();
 }
 
-std::optional<Event> ClaspLines::finish() noexcept { return std::nullopt; }
-
-std::expected<Event, LineRefusalKind> ClaspLines::preamble_line(std::string_view line) {
+Classification ClaspLines::preamble_line(std::string_view line) {
     if (line == solving_line) {
         stage_ = Stage::protocol;
         return event::Preamble{};
@@ -199,14 +198,14 @@ std::expected<Event, LineRefusalKind> ClaspLines::preamble_line(std::string_view
     return listed_event(line).value_or(event::Preamble{});
 }
 
-std::expected<Event, LineRefusalKind> ClaspLines::protocol_line(std::string_view line) {
+Classification ClaspLines::protocol_line(std::string_view line) {
     if (line == solving_line) {
         return std::unexpected(LineRefusalKind::unsupported_mode);
     }
     return listed_event(line).value_or(std::unexpected(LineRefusalKind::unrecognised_line));
 }
 
-std::expected<Event, LineRefusalKind> ClaspLines::entry_line(std::string_view line) {
+Classification ClaspLines::entry_line(std::string_view line) {
     if (line.starts_with(clingo_family::cost_prefix)) {
         return std::unexpected(LineRefusalKind::unsupported_mode);
     }
@@ -214,7 +213,7 @@ std::expected<Event, LineRefusalKind> ClaspLines::entry_line(std::string_view li
     return event::Entries{.line = line, .separator = Separator::space};
 }
 
-std::expected<Event, LineRefusalKind> ClaspLines::after_entries_line(std::string_view line) {
+Classification ClaspLines::after_entries_line(std::string_view line) {
     stage_ = Stage::protocol;
     if (!line.starts_with(clingo_family::cost_prefix)) {
         answer_without_cost_line_ = AnswerWithoutCostLine::completed;
@@ -226,8 +225,7 @@ std::expected<Event, LineRefusalKind> ClaspLines::after_entries_line(std::string
     return clingo_family::reported_cost(line | std::views::drop(clingo_family::cost_prefix.size()));
 }
 
-std::optional<std::expected<Event, LineRefusalKind>>
-ClaspLines::listed_event(std::string_view line) {
+std::optional<Classification> ClaspLines::listed_event(std::string_view line) {
     if (line.starts_with(progression_prefix)) {
         stage_ = Stage::protocol;
         return event::Ignorable{};
@@ -241,8 +239,7 @@ ClaspLines::listed_event(std::string_view line) {
     return answer_line_refusal(line).or_else([this, line] { return conclusion_event(line); });
 }
 
-std::optional<std::expected<Event, LineRefusalKind>>
-ClaspLines::answer_line_refusal(std::string_view line) const {
+std::optional<Classification> ClaspLines::answer_line_refusal(std::string_view line) const {
     if (line.starts_with(clingo_family::cost_prefix)) {
         return std::unexpected(answer_without_cost_line_ == AnswerWithoutCostLine::completed
                                    ? LineRefusalKind::unsupported_mode
@@ -254,18 +251,12 @@ ClaspLines::answer_line_refusal(std::string_view line) const {
     return std::nullopt;
 }
 
-std::optional<std::expected<Event, LineRefusalKind>>
-ClaspLines::conclusion_event(std::string_view line) {
-    std::optional<Event> conclusion = conclusion_of(line);
-    if (!conclusion) {
-        return std::nullopt;
-    }
-    stage_ = std::holds_alternative<event::Unknown>(*conclusion) ? Stage::incomplete_run_summary
-                                                                 : Stage::summary;
-    return *std::move(conclusion);
+std::optional<Classification> ClaspLines::conclusion_event(std::string_view line) {
+    return clingo_family::enter_postamble(conclusion_of(line), stage_,
+                                          Stage::incomplete_run_summary, Stage::summary);
 }
 
-std::expected<Event, LineRefusalKind> ClaspLines::summary_line(std::string_view line) {
+Classification ClaspLines::summary_line(std::string_view line) {
     const PreviousLine previous = std::exchange(previous_line_, PreviousLine::other);
     return summary_line_event(line).transform([previous](Event classified) -> Event {
         if (previous == PreviousLine::optimum &&
@@ -276,7 +267,7 @@ std::expected<Event, LineRefusalKind> ClaspLines::summary_line(std::string_view 
     });
 }
 
-std::expected<Event, LineRefusalKind> ClaspLines::summary_line_event(std::string_view line) {
+Classification ClaspLines::summary_line_event(std::string_view line) {
     if (line.empty()) {
         return event::Postamble{};
     }
@@ -290,8 +281,7 @@ std::expected<Event, LineRefusalKind> ClaspLines::summary_line_event(std::string
     return event::Postamble{};
 }
 
-std::expected<Event, LineRefusalKind> ClaspLines::summary_statistic(std::string_view key,
-                                                                    std::string_view value) {
+Classification ClaspLines::summary_statistic(std::string_view key, std::string_view value) {
     const std::optional<Meaning> meaning = meaning_of(key);
     if (!meaning) {
         return event::Postamble{};
@@ -313,7 +303,7 @@ std::expected<Event, LineRefusalKind> ClaspLines::summary_statistic(std::string_
     std::unreachable();
 }
 
-std::expected<Event, LineRefusalKind> ClaspLines::model_count(std::string_view count) const {
+Classification ClaspLines::model_count(std::string_view count) const {
     if (clingo_family::decimal(count)) {
         return event::SearchExhausted{};
     }
@@ -327,7 +317,7 @@ std::expected<Event, LineRefusalKind> ClaspLines::model_count(std::string_view c
     return event::SearchStoppedAtLimit{};
 }
 
-std::expected<Event, LineRefusalKind> ClaspLines::detailed_statistics_line(std::string_view line) {
+Classification ClaspLines::detailed_statistics_line(std::string_view line) {
     if (starts_or_concludes(line)) {
         return std::unexpected(LineRefusalKind::unsupported_mode);
     }

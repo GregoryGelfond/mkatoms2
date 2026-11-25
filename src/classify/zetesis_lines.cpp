@@ -1,5 +1,6 @@
 #include "zetesis_lines.hpp"
 
+#include "classification.hpp"
 #include "clingo_family.hpp"
 #include "mkatoms/entry.hpp"
 #include "mkatoms/event.hpp"
@@ -13,7 +14,6 @@
 #include <ranges>
 #include <string_view>
 #include <utility>
-#include <variant>
 
 namespace mkatoms {
 
@@ -65,7 +65,7 @@ std::optional<Event> conclusion_of(std::string_view line) {
 }
 
 // Returns the event a model count gives: N, N (answer limit reached) or N (search incomplete).
-std::expected<Event, LineRefusalKind> model_count(std::string_view count) {
+Classification model_count(std::string_view count) {
     const std::size_t space = count.find(' ');
     if (!clingo_family::decimal(std::string_view{count.begin(), std::ranges::find(count, ' ')})) {
         return std::unexpected(LineRefusalKind::unrecognised_line);
@@ -97,7 +97,7 @@ bool starts_or_concludes(std::string_view line) {
 
 } // namespace
 
-bool ZetesisLines::is_banner(std::string_view line) noexcept {
+bool is_zetesis_banner(std::string_view line) noexcept {
     if (!line.starts_with(banner_prefix)) {
         return false;
     }
@@ -107,7 +107,7 @@ bool ZetesisLines::is_banner(std::string_view line) noexcept {
            (rest | std::views::drop(version_length)).starts_with(version_end);
 }
 
-std::expected<Event, LineRefusalKind> ZetesisLines::classify(std::string_view line) {
+Classification ZetesisLines::classify(std::string_view line) {
     switch (stage_) {
     case Stage::preamble:
         return preamble_line(line);
@@ -125,13 +125,11 @@ std::expected<Event, LineRefusalKind> ZetesisLines::classify(std::string_view li
     std::unreachable();
 }
 
-std::optional<Event> ZetesisLines::finish() noexcept { return std::nullopt; }
-
-std::expected<Event, LineRefusalKind> ZetesisLines::preamble_line(std::string_view line) {
+Classification ZetesisLines::preamble_line(std::string_view line) {
     return listed_event(line, event::SettledAnswersFollow{}).value_or(event::Preamble{});
 }
 
-std::expected<Event, LineRefusalKind> ZetesisLines::protocol_line(std::string_view line) {
+Classification ZetesisLines::protocol_line(std::string_view line) {
     return listed_event(line, event::AnswerBegins{})
         .value_or(std::unexpected(LineRefusalKind::unrecognised_line));
 }
@@ -141,7 +139,7 @@ Event ZetesisLines::entry_line(std::string_view line) noexcept {
     return event::Entries{.line = line, .separator = Separator::space};
 }
 
-std::expected<Event, LineRefusalKind> ZetesisLines::after_entries_line(std::string_view line) {
+Classification ZetesisLines::after_entries_line(std::string_view line) {
     stage_ = Stage::protocol;
     if (!line.starts_with(clingo_family::cost_prefix)) {
         return protocol_line(line);
@@ -149,8 +147,8 @@ std::expected<Event, LineRefusalKind> ZetesisLines::after_entries_line(std::stri
     return clingo_family::reported_cost(line | std::views::drop(clingo_family::cost_prefix.size()));
 }
 
-std::optional<std::expected<Event, LineRefusalKind>>
-ZetesisLines::listed_event(std::string_view line, Event header_event) {
+std::optional<Classification> ZetesisLines::listed_event(std::string_view line,
+                                                         Event header_event) {
     if (is_answer_header(line)) {
         stage_ = Stage::entry_line;
         return header_event;
@@ -159,16 +157,11 @@ ZetesisLines::listed_event(std::string_view line, Event header_event) {
         line.starts_with(clingo_family::cost_prefix)) {
         return std::unexpected(LineRefusalKind::unrecognised_line);
     }
-    std::optional<Event> conclusion = conclusion_of(line);
-    if (!conclusion) {
-        return std::nullopt;
-    }
-    stage_ = std::holds_alternative<event::Unknown>(*conclusion) ? Stage::coverage_stated
-                                                                 : Stage::postamble;
-    return *std::move(conclusion);
+    return clingo_family::enter_postamble(conclusion_of(line), stage_, Stage::coverage_stated,
+                                          Stage::postamble);
 }
 
-std::expected<Event, LineRefusalKind> ZetesisLines::postamble_line(std::string_view line) {
+Classification ZetesisLines::postamble_line(std::string_view line) {
     if (line.starts_with(coverage_prefix)) {
         stage_ = Stage::coverage_stated;
         return event::Postamble{};
@@ -185,7 +178,7 @@ std::expected<Event, LineRefusalKind> ZetesisLines::postamble_line(std::string_v
     return std::unexpected(LineRefusalKind::unrecognised_line);
 }
 
-std::expected<Event, LineRefusalKind> ZetesisLines::coverage_stated_line(std::string_view line) {
+Classification ZetesisLines::coverage_stated_line(std::string_view line) {
     stage_ = Stage::postamble;
     if (line.starts_with(optimum_proved_prefix)) {
         return event::OptimumProven{};

@@ -64,8 +64,11 @@ The registry of the names mkatoms uses: one concept, one name.
   differently. A brace line is read as DLV 2. When the options name a solver, its classifier reads
   the transcript instead, unless the first non-blank line is another solver's banner, which is
   refused as `contradicting_banner`.
-- **classifier**: a solver's map from lines to events. A `Classifier` holds the classifier of the
-  solver it was made for.
+- **classifier**: a map from the lines of a protocol to events: clasp's (`ClaspLines`), which
+  clingo prints, clingcon's (`ClingconLines`), zetesis's (`ZetesisLines`), or the brace lines
+  (`BraceLines`) that DLV 2 and WASP print. A `Classifier` holds the solver it was made for and the
+  classifier of the protocol that solver prints. A line's **classification** (`Classification`)
+  is its event, or the kind of its refusal.
 - **event**: a classified line, one of:
   - `event::Preamble`: a line of the preamble, such as the solver's banner.
   - `event::Ignorable`: an informational protocol line, such as clasp's `Progression` or WASP's
@@ -337,6 +340,9 @@ The registry of the names mkatoms uses: one concept, one name.
 - **CRAP score** (`tools/crap.py`, `pixi run crap`): a function's complexity squared, times the cube
   of the fraction of its lines that did not run, plus its complexity, where its complexity is
   lizard's modified cyclomatic complexity. Every function outside the tests scores below 10.
+- **duplication check** (`pixi run dup`): PMD's copy-paste detector over `src`, `include`, `app`,
+  `bench` and `fuzz`. It fails on any block of 40 tokens or more, about five lines of this code,
+  that occurs twice.
 - **development build** (`MKATOMS_DEVELOPMENT`): a build with the development option, which
   every preset switches on: every warning fatal, the g++ 16.2 check, and the tests, the
   benchmarks, the fuzz target and mkatoms 2.20, with their downloads. Configuring the clang debug

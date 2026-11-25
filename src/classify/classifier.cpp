@@ -1,12 +1,12 @@
 #include "classifier.hpp"
 
+#include "brace_lines.hpp"
+#include "clasp_lines.hpp"
+#include "classification.hpp"
 #include "clingcon_lines.hpp"
-#include "clingo_lines.hpp"
-#include "dlv_lines.hpp"
 #include "mkatoms/event.hpp"
 #include "mkatoms/refusal.hpp"
 #include "mkatoms/solver.hpp"
-#include "wasp_lines.hpp"
 #include "zetesis_lines.hpp"
 
 #include <algorithm>
@@ -21,34 +21,28 @@ namespace mkatoms {
 
 namespace {
 
-// Returns the solver whose lines clingo's classifier reads.
-constexpr Solver solver_of(const ClingoLines & /*lines*/) noexcept { return Solver::clingo; }
-
-// Returns the solver whose lines clingcon's classifier reads.
-constexpr Solver solver_of(const ClingconLines & /*lines*/) noexcept { return Solver::clingcon; }
-
-// Returns the solver whose lines zetesis's classifier reads.
-constexpr Solver solver_of(const ZetesisLines & /*lines*/) noexcept { return Solver::zetesis; }
-
-// Returns the solver whose lines DLV 2's classifier reads.
-constexpr Solver solver_of(const DlvLines & /*lines*/) noexcept { return Solver::dlv; }
-
-// Returns the solver whose lines WASP's classifier reads.
-constexpr Solver solver_of(const WaspLines & /*lines*/) noexcept { return Solver::wasp; }
-
 // A solver and the test of whether a line is its banner.
 struct Banner {
     bool (*is_banner)(std::string_view line) noexcept;
     Solver solver;
 };
 
-// Each solver's banner, as its classifier spells it.
+// Each solver's banner: clasp's with clingo's or clingcon's name, zetesis's, or the DLV family's
+// with DLV 2's or WASP's prefix.
 constexpr std::array banners{
-    Banner{.is_banner = ClingoLines::is_banner, .solver = Solver::clingo},
-    Banner{.is_banner = ClingconLines::is_banner, .solver = Solver::clingcon},
-    Banner{.is_banner = ZetesisLines::is_banner, .solver = Solver::zetesis},
-    Banner{.is_banner = DlvLines::is_banner, .solver = Solver::dlv},
-    Banner{.is_banner = WaspLines::is_banner, .solver = Solver::wasp},
+    Banner{
+        .is_banner = [](std::string_view line) noexcept { return is_clasp_banner(line, "clingo"); },
+        .solver = Solver::clingo},
+    Banner{.is_banner =
+               [](std::string_view line) noexcept { return is_clasp_banner(line, "clingcon"); },
+           .solver = Solver::clingcon},
+    Banner{.is_banner = is_zetesis_banner, .solver = Solver::zetesis},
+    Banner{
+        .is_banner = [](std::string_view line) noexcept { return is_brace_banner(line, "DLV "); },
+        .solver = Solver::dlv},
+    Banner{
+        .is_banner = [](std::string_view line) noexcept { return is_brace_banner(line, "WASP "); },
+        .solver = Solver::wasp},
 };
 
 } // namespace
@@ -62,14 +56,11 @@ std::optional<Solver> solver_of_banner(std::string_view line) noexcept {
     return found->solver;
 }
 
-Classifier::Classifier(Solver solver) : lines_{lines_of(solver)} {}
+Classifier::Classifier(Solver solver) : solver_{solver}, lines_{lines_of(solver)} {}
 
-// NOLINTNEXTLINE(bugprone-exception-escape): lines_ is never valueless, so std::visit cannot throw
-Solver Classifier::solver() const noexcept {
-    return std::visit([](const auto &lines) { return solver_of(lines); }, lines_);
-}
+Solver Classifier::solver() const noexcept { return solver_; }
 
-std::expected<Event, LineRefusalKind> Classifier::classify(std::string_view line) {
+Classification Classifier::classify(std::string_view line) {
     if (first_non_blank_line_ == FirstNonBlankLine::read && solver_of_banner(line)) {
         return std::unexpected(LineRefusalKind::unsupported_mode);
     }
@@ -79,23 +70,24 @@ std::expected<Event, LineRefusalKind> Classifier::classify(std::string_view line
     return std::visit([line](auto &lines) { return lines.classify(line); }, lines_);
 }
 
-// NOLINTNEXTLINE(bugprone-exception-escape): lines_ is never valueless, so std::visit cannot throw
 std::optional<Event> Classifier::finish() const noexcept {
-    return std::visit([](const auto &lines) { return lines.finish(); }, lines_);
+    if (const auto *const brace = std::get_if<BraceLines>(&lines_)) {
+        return brace->finish();
+    }
+    return std::nullopt;
 }
 
 Classifier::Lines Classifier::lines_of(Solver solver) noexcept {
     switch (solver) {
     case Solver::clingo:
-        return ClingoLines{};
+        return ClaspLines{};
     case Solver::clingcon:
         return ClingconLines{};
     case Solver::zetesis:
         return ZetesisLines{};
     case Solver::dlv:
-        return DlvLines{};
     case Solver::wasp:
-        return WaspLines{};
+        return BraceLines{};
     }
     std::unreachable();
 }

@@ -1,15 +1,13 @@
 #include "clingo_family.hpp"
 
+#include "classification.hpp"
 #include "digits.hpp"
 #include "mkatoms/cost.hpp"
 #include "mkatoms/event.hpp"
-#include "mkatoms/refusal.hpp"
 
-#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <memory>
 #include <optional>
 #include <ranges>
 #include <string_view>
@@ -31,19 +29,17 @@ std::optional<Event> shared_conclusion(std::string_view line) {
     return std::nullopt;
 }
 
-std::expected<Event, LineRefusalKind> reported_cost(std::string_view weights) {
+Classification reported_cost(std::string_view weights) {
     return Cost::positional(weights).transform(
         [](Cost cost) -> Event { return event::CostReported{std::move(cost)}; });
 }
 
 std::optional<std::uint64_t> decimal(std::string_view text) {
-    std::uint64_t value{};
-    const auto [end, error] =
-        std::from_chars(std::to_address(text.begin()), std::to_address(text.end()), value);
-    if (error != std::errc{} || end != std::to_address(text.end())) {
+    const std::expected<std::uint64_t, std::errc> number = integer_spelled_by<std::uint64_t>(text);
+    if (!number) {
         return std::nullopt;
     }
-    return value;
+    return *number;
 }
 
 bool begins_with_version(std::string_view text) noexcept {

@@ -1,11 +1,10 @@
 #ifndef MKATOMS_BRACE_LINES_HPP
 #define MKATOMS_BRACE_LINES_HPP
 
+#include "classification.hpp"
 #include "mkatoms/event.hpp"
-#include "mkatoms/refusal.hpp"
 
 #include <cstdint>
-#include <expected>
 #include <optional>
 #include <string_view>
 
@@ -21,7 +20,7 @@ namespace mkatoms {
 class BraceLines {
   public:
     // Returns a line's event or refuses a misplaced line; an Entries event views the line.
-    [[nodiscard]] std::expected<Event, LineRefusalKind> classify(std::string_view line);
+    [[nodiscard]] Classification classify(std::string_view line);
 
     // Returns satisfiable if answer sets were listed without a conclusion, and otherwise none.
     [[nodiscard]] std::optional<Event> finish() const noexcept;
@@ -36,20 +35,19 @@ class BraceLines {
     };
 
     // Classifies a line of the preamble.
-    std::expected<Event, LineRefusalKind> preamble_line(std::string_view line);
+    Classification preamble_line(std::string_view line);
 
     // Classifies a line before the first answer set.
-    std::expected<Event, LineRefusalKind> searching_line(std::string_view line);
+    Classification searching_line(std::string_view line);
 
     // Returns the event of a line the protocol lists, if it does, before any answer set.
-    std::optional<std::expected<Event, LineRefusalKind>> listed_event(std::string_view line);
+    std::optional<Classification> listed_event(std::string_view line);
 
     // Classifies a line after an answer set.
-    std::expected<Event, LineRefusalKind> listing_line(std::string_view line);
+    Classification listing_line(std::string_view line);
 
     // Classifies a line after the conclusion.
-    [[nodiscard]] static std::expected<Event, LineRefusalKind>
-    concluded_line(std::string_view line);
+    [[nodiscard]] static Classification concluded_line(std::string_view line);
 
     Stage stage_ = Stage::preamble;
 };

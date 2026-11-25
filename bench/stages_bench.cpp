@@ -1,4 +1,4 @@
-#include "classify/clingo_lines.hpp"
+#include "classify/clasp_lines.hpp"
 #include "mkatoms/answer_set.hpp"
 #include "mkatoms/entry.hpp"
 #include "mkatoms/io.hpp"
@@ -82,13 +82,13 @@ void split_entries_stage(benchmark::State &state, Separator separator) {
     state.SetBytesProcessed(state.iterations() * counted_bytes(line.size()));
 }
 
-// Measures ClingoLines::classify on the lines of a transcript of many small answer sets.
+// Measures ClaspLines::classify on the lines of a transcript of many small answer sets.
 void classify_stage(benchmark::State &state) {
     const std::string transcript =
         generated_transcript(TranscriptShape::many_small, classified_answer_sets);
     const std::vector<std::string_view> lines = lines_of(transcript);
     for ([[maybe_unused]] const auto iteration : state) {
-        mkatoms::ClingoLines classifier;
+        mkatoms::ClaspLines classifier;
         std::ranges::for_each(lines, [&classifier](std::string_view line) {
             benchmark::DoNotOptimize(classifier.classify(line));
         });
@@ -140,8 +140,7 @@ std::string without_frequency(std::string_view line) {
 
 // Returns Google Benchmark's console context without its CPU frequency figure and its CPU caches.
 std::string corrected_console_context(std::string_view context) {
-    return context | std::views::split('\n') |
-           std::views::transform([](const auto &line) { return std::string_view{line}; }) |
+    return lines_of(context) |
            std::views::chunk_by([](std::string_view /*line*/, std::string_view next) {
                return next.starts_with(cache_line_indent);
            }) |
@@ -198,7 +197,7 @@ int main(int argc, char **argv) {
     benchmark::RegisterBenchmark("split_entries/space", split_entries_stage, Separator::space);
     benchmark::RegisterBenchmark("split_entries/comma_space", split_entries_stage,
                                  Separator::comma_space);
-    benchmark::RegisterBenchmark("ClingoLines::classify", classify_stage);
+    benchmark::RegisterBenchmark("ClaspLines::classify", classify_stage);
     benchmark::RegisterBenchmark("render/plain", render_stage, Form::plain);
     benchmark::RegisterBenchmark("render/facts", render_stage, Form::facts);
     std::ranges::for_each(transcribe_benchmarks, [](const TranscribeBenchmark &measured) {

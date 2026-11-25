@@ -1,14 +1,13 @@
 #include "mkatoms/cost.hpp"
 
+#include "classify/digits.hpp"
 #include "mkatoms/refusal.hpp"
 
 #include <algorithm>
-#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <functional>
-#include <memory>
 #include <ranges>
 #include <span>
 #include <string_view>
@@ -34,16 +33,10 @@ struct LevelledWeight {
 
 // Returns the 64-bit integer that text spells.
 std::expected<std::int64_t, LineRefusalKind> integer(std::string_view text) {
-    std::int64_t value{};
-    const auto [end, error] =
-        std::from_chars(std::to_address(text.begin()), std::to_address(text.end()), value);
-    if (error == std::errc::invalid_argument || end != std::to_address(text.end())) {
-        return std::unexpected(LineRefusalKind::malformed_cost);
-    }
-    if (error == std::errc::result_out_of_range) {
-        return std::unexpected(LineRefusalKind::cost_out_of_range);
-    }
-    return value;
+    return integer_spelled_by<std::int64_t>(text).transform_error([](std::errc error) {
+        return error == std::errc::result_out_of_range ? LineRefusalKind::cost_out_of_range
+                                                       : LineRefusalKind::malformed_cost;
+    });
 }
 
 // Returns the weight and level that text spells as the weight, an at sign and the level.
