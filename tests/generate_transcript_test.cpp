@@ -11,7 +11,7 @@
 
 namespace {
 
-// The line that the transcript generator writes for the command lines it refuses.
+// The usage that the transcript generator writes for a command line it cannot read.
 constexpr std::string_view usage =
     "usage: generate_transcript many-small|one-huge|strings|optimisation COUNT\n";
 
@@ -37,7 +37,7 @@ TEST_CASE("the transcript generator writes a transcript of the shape and count i
     CHECK(run.diagnostics.empty());
 }
 
-TEST_CASE("the transcript generator refuses a count that is not a positive decimal number") {
+TEST_CASE("the transcript generator fails on a count that is not a positive decimal number") {
     const std::string_view count = GENERATE(as<std::string_view>{}, "0", "-1", "+1", "1x", "x",
                                             "''", "' 1'", "18446744073709551616");
     CAPTURE(count);
@@ -47,14 +47,14 @@ TEST_CASE("the transcript generator refuses a count that is not a positive decim
     CHECK(run.diagnostics == usage);
 }
 
-TEST_CASE("the transcript generator refuses a shape it does not name") {
+TEST_CASE("the transcript generator fails on a shape it does not name") {
     const Run run = run_generator("huge 1");
     CHECK(run.exit_status == EXIT_FAILURE);
     CHECK(run.output.empty());
     CHECK(run.diagnostics == usage);
 }
 
-TEST_CASE("the transcript generator refuses anything but a shape and a count") {
+TEST_CASE("the transcript generator fails on anything but a shape and a count") {
     const std::string_view arguments =
         GENERATE(as<std::string_view>{}, "", "many-small", "many-small 1 1");
     CAPTURE(arguments);
