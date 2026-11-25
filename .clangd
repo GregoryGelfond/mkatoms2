@@ -1,0 +1,12 @@
+# clangd builds the headers without their function bodies, so it never sees RapidCheck call the
+# showValue of a property test.
+If:
+  PathMatch: tests/(assembler|entry)_property_test\.cpp
+Diagnostics:
+  Suppress: unused-function
+---
+# The lifetime check's warnings are the diagnostics it verifies.
+If:
+  PathMatch: tests/lifetime_bound_check\.cpp
+Diagnostics:
+  Suppress: dangling

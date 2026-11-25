@@ -46,7 +46,7 @@ std::expected<std::int64_t, LineRefusalKind> integer(std::string_view text) {
     return value;
 }
 
-// Returns the weight and level that text spells as weight@level.
+// Returns the weight and level that text spells as the weight, an at sign and the level.
 std::expected<LevelledWeight, LineRefusalKind> levelled_weight(std::string_view text) {
     const std::size_t mark = text.find(level_mark);
     if (mark == std::string_view::npos) {
