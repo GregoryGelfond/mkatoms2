@@ -34,6 +34,9 @@ constexpr unsigned marker_bit = 3;
 // The lowest bit of the number of the solver that an options byte names.
 constexpr unsigned solver_shift = 4;
 
+// The bytes before the transcript: the options byte, then the read-size byte.
+constexpr std::size_t header_bytes = 2;
+
 // Whether a bit of a byte is set.
 bool is_set(std::uint8_t byte, unsigned bit) noexcept {
     return ((static_cast<unsigned>(byte) >> bit) & 1U) != 0U;
@@ -60,6 +63,11 @@ mkatoms::Options options_selected_by(std::uint8_t byte) {
     };
 }
 
+// Returns the size of the reads that a byte selects: that many bytes, or a whole chunk for 0.
+std::size_t read_size_selected_by(std::uint8_t byte) noexcept {
+    return byte == 0 ? mkatoms::io_chunk_bytes : byte;
+}
+
 #pragma clang diagnostic push
 // libFuzzer passes its input as a pointer and a size.
 #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-container"
@@ -80,16 +88,20 @@ std::string transcript_of(std::span<const std::uint8_t> input) {
 
 } // namespace
 
-// Transcribes the bytes after the first with the options that the first byte selects.
+// Transcribes the bytes after the first two with the options that the first selects, reading them
+// in reads of the size that the second selects.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size);
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size) {
     const std::span<const std::uint8_t> input = input_of(data, size);
-    if (input.empty()) {
+    if (input.size() < header_bytes) {
         return 0;
     }
-    ChunkedSource transcript{transcript_of(input.subspan(1)), mkatoms::io_chunk_bytes};
+    const std::uint8_t options_byte = input[0];
+    const std::uint8_t read_size_byte = input[1];
+    ChunkedSource transcript{transcript_of(input.subspan(header_bytes)),
+                             read_size_selected_by(read_size_byte)};
     DiscardingSink output;
-    static_cast<void>(mkatoms::transcribe(transcript, output, options_selected_by(input.front())));
+    static_cast<void>(mkatoms::transcribe(transcript, output, options_selected_by(options_byte)));
     return 0;
 }
