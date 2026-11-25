@@ -5,6 +5,7 @@
 #include "mkatoms/lifetime.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <expected>
 #include <optional>
 #include <span>
@@ -22,10 +23,14 @@ class ChunkedSource final : public mkatoms::ByteSource {
     [[nodiscard]] std::expected<std::size_t, mkatoms::IoFailure>
     read(std::span<char> buffer) override;
 
+    // Returns how many reads it has served.
+    [[nodiscard]] std::size_t reads() const noexcept;
+
   private:
     std::string text_;
     std::size_t chunk_bytes_;
     std::size_t served_ = 0; // how many bytes of the text have been served
+    std::size_t reads_ = 0;
 };
 
 // Serves a text, then fails to read where its end would be.
@@ -85,17 +90,21 @@ class WatchingSource final : public mkatoms::ByteSource {
     std::vector<Read> reads_;
 };
 
-// Fails every write, as a full disk does.
+// Fails its first write, and takes every later one.
 class FailingSink final : public mkatoms::ByteSink {
   public:
-    // Fails every write with failure.
+    // Fails the first write with failure.
     explicit FailingSink(mkatoms::IoFailure failure);
 
-    // Fails to write bytes.
+    // Fails to write bytes if no write has failed yet, and otherwise takes them.
     [[nodiscard]] std::expected<void, mkatoms::IoFailure> write(std::string_view bytes) override;
 
   private:
+    // Whether the first write has failed.
+    enum class Failed : std::uint8_t { not_yet, already };
+
     mkatoms::IoFailure failure_;
+    Failed failed_ = Failed::not_yet;
 };
 
 #endif // MKATOMS_TESTS_STREAMING_HPP

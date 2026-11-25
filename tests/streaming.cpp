@@ -21,8 +21,11 @@ std::expected<std::size_t, mkatoms::IoFailure> ChunkedSource::read(std::span<cha
         std::string_view{text_}.substr(served_, std::min(chunk_bytes_, buffer.size()));
     std::ranges::copy(chunk, buffer.begin());
     served_ += chunk.size();
+    ++reads_;
     return chunk.size();
 }
+
+std::size_t ChunkedSource::reads() const noexcept { return reads_; }
 
 FailingSource::FailingSource(std::string text, mkatoms::IoFailure failure)
     : text_{std::move(text), mkatoms::io_chunk_bytes}, failure_{std::move(failure)} {}
@@ -73,5 +76,9 @@ std::optional<std::string> WatchingSource::output_before(std::string_view line) 
 FailingSink::FailingSink(mkatoms::IoFailure failure) : failure_{std::move(failure)} {}
 
 std::expected<void, mkatoms::IoFailure> FailingSink::write(std::string_view /*bytes*/) {
+    if (failed_ == Failed::already) {
+        return {};
+    }
+    failed_ = Failed::already;
     return std::unexpected(failure_);
 }

@@ -79,6 +79,29 @@ std::string with_crlf(std::string_view text) {
            std::ranges::to<std::string>();
 }
 
+// The preamble of a DLV 2 transcript.
+constexpr std::string_view dlv_preamble = "DLV 2.1.2\n\n";
+
+// A DLV 2 answer set of the atom a, which the plain view writes in more bytes than it reads.
+constexpr std::string_view brace_answer_set = "{a}\n";
+
+// Returns a DLV 2 transcript of as many answer sets of the atom a as one read holds.
+std::string one_read_of_brace_answer_sets() {
+    const std::size_t count = (io_chunk_bytes - dlv_preamble.size()) / brace_answer_set.size();
+    return std::string{dlv_preamble} + (std::views::repeat(brace_answer_set, count) |
+                                        std::views::join | std::ranges::to<std::string>());
+}
+
+// Returns a DLV 2 transcript of one answer set of more atoms a than a chunk of output holds.
+std::string one_answer_set_beyond_a_chunk() {
+    constexpr std::string_view atom_line = "a\n";
+    const std::size_t atoms = io_chunk_bytes / atom_line.size() + 1;
+    return std::string{dlv_preamble} + "{" +
+           (std::views::repeat(std::string_view{"a"}, atoms) |
+            std::views::join_with(std::string_view{", "}) | std::ranges::to<std::string>()) +
+           "}\n";
+}
+
 // Returns a clingo transcript of answer sets of the atom a, enough for the plain view to write more
 // than a number of chunks.
 std::string answer_sets_filling(std::size_t chunks) {
@@ -222,15 +245,22 @@ TEST_CASE("the no-models line is written in the form of the view") {
 }
 
 TEST_CASE("output gathers to at most a chunk before it is written") {
-    constexpr std::size_t chunks = 3;
-    ChunkedSource input{answer_sets_filling(chunks), io_chunk_bytes};
+    ChunkedSource input{one_read_of_brace_answer_sets(), io_chunk_bytes};
     CollectingSink output;
     REQUIRE(mkatoms::transcribe(input, output, {}).has_value());
     const std::vector<std::string> &writes = output.writes();
-    REQUIRE(writes.size() >= chunks);
+    REQUIRE(std::ranges::any_of(
+        writes, [](const std::string &write) { return write.size() >= io_chunk_bytes; }));
     CHECK(std::ranges::all_of(writes, [](const std::string &write) {
         return write.size() < io_chunk_bytes + rendered_answer_set.size();
     }));
+}
+
+TEST_CASE("output that gathers slower than its input is written at most once a read") {
+    ChunkedSource input{answer_sets_filling(3), io_chunk_bytes};
+    CollectingSink output;
+    REQUIRE(mkatoms::transcribe(input, output, {}).has_value());
+    CHECK(output.writes().size() <= input.reads());
 }
 
 TEST_CASE("an emitted answer set is written before the next read") {
@@ -243,8 +273,19 @@ TEST_CASE("an emitted answer set is written before the next read") {
 }
 
 TEST_CASE("a failure to write the output is an I/O failure") {
-    const std::string transcript = GENERATE(std::string{two_answer_sets}, answer_sets_filling(1));
-    ChunkedSource input{transcript, io_chunk_bytes};
+    ChunkedSource input{std::string{two_answer_sets}, io_chunk_bytes};
+    FailingSink output{IoFailure{"the disk is full"}};
+    CHECK(mkatoms::transcribe(input, output, {}) == failed("the disk is full"));
+}
+
+TEST_CASE("a failure to write a full chunk is an I/O failure") {
+    ChunkedSource input{one_read_of_brace_answer_sets(), io_chunk_bytes};
+    FailingSink output{IoFailure{"the disk is full"}};
+    CHECK(mkatoms::transcribe(input, output, {}) == failed("the disk is full"));
+}
+
+TEST_CASE("a failure to write an answer set emitted at the end is an I/O failure") {
+    ChunkedSource input{one_answer_set_beyond_a_chunk(), io_chunk_bytes};
     FailingSink output{IoFailure{"the disk is full"}};
     CHECK(mkatoms::transcribe(input, output, {}) == failed("the disk is full"));
 }
