@@ -82,13 +82,18 @@ std::optional<Event> BraceLines::finish() const noexcept {
 }
 
 std::expected<Event, RefusalKind> BraceLines::preamble_line(std::string_view line) {
-    if (line.empty() || is_brace_banner(line, banner_prefix_)) {
-        return event::Preamble{};
-    }
-    return searching_line(line);
+    return opening_event(line).value_or(event::Preamble{});
 }
 
 std::expected<Event, RefusalKind> BraceLines::searching_line(std::string_view line) {
+    std::optional<Event> opened = opening_event(line);
+    if (!opened) {
+        return std::unexpected(RefusalKind::unrecognised_line);
+    }
+    return *std::move(opened);
+}
+
+std::optional<Event> BraceLines::opening_event(std::string_view line) {
     if (const std::optional<event::Entries> entries = entries_of(line)) {
         stage_ = Stage::listing;
         return *entries;
@@ -101,7 +106,7 @@ std::expected<Event, RefusalKind> BraceLines::searching_line(std::string_view li
         stage_ = Stage::concluded;
         return event::Unsatisfiable{};
     }
-    return std::unexpected(RefusalKind::unrecognised_line);
+    return std::nullopt;
 }
 
 std::expected<Event, RefusalKind> BraceLines::listing_line(std::string_view line) {

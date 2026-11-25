@@ -96,10 +96,9 @@ TEST_CASE("a classifier reads the lines of the solver it was made for") {
     CHECK(classify_lines(classifier, {banner}) == std::vector<Classified>{event::Preamble{}});
 }
 
-TEST_CASE("a classifier refuses another solver's banner") {
+TEST_CASE("a classifier skips another solver's banner as the first line") {
     Classifier classifier{Solver::dlv};
-    CHECK(classify_lines(classifier, {"WASP 2.0"}) ==
-          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+    CHECK(classify_lines(classifier, {"WASP 2.0"}) == std::vector<Classified>{event::Preamble{}});
 }
 
 TEST_CASE("a classifier's end is its solver's") {

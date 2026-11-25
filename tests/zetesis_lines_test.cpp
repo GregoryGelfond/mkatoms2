@@ -115,10 +115,14 @@ TEST_CASE("the line after a zetesis answer header is its entry line even when em
           std::vector<Classified>{event::SettledAnswersFollow{}, event::Entries{line, space}});
 }
 
+TEST_CASE("an unlisted zetesis preamble line is skipped") {
+    const std::string_view line = GENERATE("Solving...", "Optimization: 1", "Models: 1");
+    ZetesisLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {line, "Answer: 1"}) ==
+          std::vector<Classified>{event::Preamble{}, event::SettledAnswersFollow{}});
+}
+
 TEST_CASE("a zetesis optimization line follows only an entry line") {
-    ZetesisLines before_answers = after_preamble();
-    CHECK(classify_lines(before_answers, {"Optimization: 1"}) ==
-          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
     ZetesisLines after_cost = after_preamble();
     CHECK(
         classify_lines(after_cost, {"Answer: 1", "in(1)", "Optimization: 1", "Optimization: 1"}) ==

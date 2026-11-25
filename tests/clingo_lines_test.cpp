@@ -262,6 +262,15 @@ TEST_CASE("an optimization line follows only an entry line") {
                                   std::unexpected(RefusalKind::unrecognised_line)});
 }
 
+TEST_CASE("an unlisted preamble line is skipped") {
+    ClingoLines classifier;
+    CHECK(classify_lines(classifier, {"clingo version 5.8.2", "Reading from program.lp",
+                                      "Reading      : 0.000s", "Preprocessing: 0.000s",
+                                      "Solving...", "Answer: 1 (Time: 0.000s)"}) ==
+          std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Preamble{},
+                                  event::Preamble{}, event::Preamble{}, event::AnswerBegins{}});
+}
+
 TEST_CASE("a transcript without a preamble may begin with an answer header") {
     ClingoLines classifier;
     CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "a", "SATISFIABLE"}) ==

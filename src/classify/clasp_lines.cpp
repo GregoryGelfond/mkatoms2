@@ -182,10 +182,7 @@ std::expected<Event, RefusalKind> ClaspLines::preamble_line(std::string_view lin
         stage_ = Stage::protocol;
         return event::Preamble{};
     }
-    if (line.empty() || line.starts_with(reading_prefix) || is_clasp_banner(line, program_)) {
-        return event::Preamble{};
-    }
-    return opening_line(line);
+    return opening_event(line).value_or(event::Preamble{});
 }
 
 std::expected<Event, RefusalKind> ClaspLines::protocol_line(std::string_view line) {
@@ -195,7 +192,7 @@ std::expected<Event, RefusalKind> ClaspLines::protocol_line(std::string_view lin
     if (line == solving_line || line.starts_with(consequences_prefix)) {
         return std::unexpected(RefusalKind::unsupported_mode);
     }
-    return opening_line(line);
+    return opening_event(line).value_or(std::unexpected(RefusalKind::unrecognised_line));
 }
 
 Event ClaspLines::entry_line(std::string_view line) noexcept {
@@ -211,7 +208,7 @@ std::expected<Event, RefusalKind> ClaspLines::answer_line(std::string_view line)
     return clingo_family::reported_cost(line.substr(clingo_family::cost_prefix.size()));
 }
 
-std::expected<Event, RefusalKind> ClaspLines::opening_line(std::string_view line) {
+std::optional<std::expected<Event, RefusalKind>> ClaspLines::opening_event(std::string_view line) {
     if (const std::optional<AnswerHeader> header = answer_header_of(line)) {
         return begin_answer(header->number);
     }
@@ -220,7 +217,7 @@ std::expected<Event, RefusalKind> ClaspLines::opening_line(std::string_view line
     }
     std::optional<Event> conclusion = conclusion_of(line);
     if (!conclusion) {
-        return std::unexpected(RefusalKind::unrecognised_line);
+        return std::nullopt;
     }
     stage_ = std::holds_alternative<event::Unknown>(*conclusion) ? Stage::incomplete_run_postamble
                                                                  : Stage::postamble;

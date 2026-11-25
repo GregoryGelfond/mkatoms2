@@ -69,8 +69,8 @@ TEST_CASE("clingo lines are classified as clingo classifies them") {
 }
 
 TEST_CASE("an assignment header follows only an entry line") {
-    ClingconLines in_preamble;
-    CHECK(classify_lines(in_preamble, {"Assignment:"}) ==
+    ClingconLines before_answers = after_preamble();
+    CHECK(classify_lines(before_answers, {"Assignment:"}) ==
           std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
     ClingconLines after_assignments = after_preamble();
     CHECK(classify_lines(after_assignments,

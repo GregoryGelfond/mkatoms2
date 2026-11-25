@@ -134,11 +134,19 @@ TEST_CASE("a bound line may come before any answer set") {
                                   event::Entries{"in(1)", comma_space}});
 }
 
+TEST_CASE("an unlisted preamble line of the DLV family is skipped") {
+    const std::string_view line = GENERATE("COST 1@1", "OPTIMUM", "Answer: 1 (Time: 0.000s)");
+    DlvLines classifier = after_banner();
+    CHECK(classify_lines(classifier, {line, "{a}"}) ==
+          std::vector<Classified>{event::Preamble{}, event::Entries{"a", comma_space}});
+}
+
 TEST_CASE("a cost or an optimum before any answer set is refused") {
     const std::string_view line = GENERATE("COST 1@1", "OPTIMUM");
-    DlvLines classifier = after_banner();
-    CHECK(classify_lines(classifier, {line}) ==
-          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+    WaspLines classifier;
+    CHECK(classify_lines(classifier, {"WASP 2.0", "", "COST LB: 1", line}) ==
+          std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Ignorable{},
+                                  std::unexpected(RefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("a malformed COST line is refused") {
@@ -171,14 +179,11 @@ TEST_CASE("an unrecognised line of the DLV family is refused") {
                                   std::unexpected(RefusalKind::unrecognised_line)});
 }
 
-TEST_CASE("each classifier of the DLV family takes only its own banner") {
-    DlvLines dlv;
-    CHECK(classify_lines(dlv, {"WASP 2.0"}) ==
-          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
-    WaspLines wasp;
-    CHECK(classify_lines(wasp, {"WASP 2.0 [script: PYTHON]", "DLV 2.1.2"}) ==
-          std::vector<Classified>{event::Preamble{},
-                                  std::unexpected(RefusalKind::unrecognised_line)});
+TEST_CASE("another solver's banner as the first line is skipped") {
+    DlvLines classifier;
+    CHECK(classify_lines(classifier, {"WASP 2.0 [script: PYTHON]", "", "{a}"}) ==
+          std::vector<Classified>{event::Preamble{}, event::Preamble{},
+                                  event::Entries{"a", comma_space}});
 }
 
 TEST_CASE("a concluded transcript implies nothing more at its end") {

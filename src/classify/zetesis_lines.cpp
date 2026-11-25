@@ -111,7 +111,7 @@ std::expected<Event, RefusalKind> ZetesisLines::classify(std::string_view line) 
     case Stage::answer:
         return answer_line(line);
     case Stage::protocol:
-        return opening_line(line, event::AnswerBegins{});
+        return protocol_line(line);
     case Stage::postamble:
         return postamble_line(line);
     }
@@ -121,10 +121,15 @@ std::expected<Event, RefusalKind> ZetesisLines::classify(std::string_view line) 
 std::optional<Event> ZetesisLines::finish() const noexcept { return std::nullopt; }
 
 std::expected<Event, RefusalKind> ZetesisLines::preamble_line(std::string_view line) {
-    if (line.empty() || line.starts_with(backend_prefix) || is_banner(line)) {
-        return event::Preamble{};
+    return opening_event(line, event::SettledAnswersFollow{}).value_or(event::Preamble{});
+}
+
+std::expected<Event, RefusalKind> ZetesisLines::protocol_line(std::string_view line) {
+    std::optional<Event> opened = opening_event(line, event::AnswerBegins{});
+    if (!opened) {
+        return std::unexpected(RefusalKind::unrecognised_line);
     }
-    return opening_line(line, event::SettledAnswersFollow{});
+    return *std::move(opened);
 }
 
 Event ZetesisLines::entry_line(std::string_view line) noexcept {
@@ -135,19 +140,19 @@ Event ZetesisLines::entry_line(std::string_view line) noexcept {
 std::expected<Event, RefusalKind> ZetesisLines::answer_line(std::string_view line) {
     stage_ = Stage::protocol;
     if (!line.starts_with(clingo_family::cost_prefix)) {
-        return opening_line(line, event::AnswerBegins{});
+        return protocol_line(line);
     }
     return clingo_family::reported_cost(line.substr(clingo_family::cost_prefix.size()));
 }
 
-std::expected<Event, RefusalKind> ZetesisLines::opening_line(std::string_view line, Event header) {
+std::optional<Event> ZetesisLines::opening_event(std::string_view line, Event header) {
     if (is_answer_header(line)) {
         stage_ = Stage::entry_line;
         return header;
     }
     std::optional<Event> conclusion = conclusion_of(line);
     if (!conclusion) {
-        return std::unexpected(RefusalKind::unrecognised_line);
+        return std::nullopt;
     }
     stage_ = Stage::postamble;
     return *std::move(conclusion);

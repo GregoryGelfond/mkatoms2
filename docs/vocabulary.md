@@ -11,7 +11,8 @@ The registry of the names mkatoms uses: one concept, one name.
 - **banner**: the line that opens a solver's preamble and names the solver and its version, such
   as `clingo version 5.8.2` or `DLV 2.1.2`.
 - **preamble**: the lines before the protocol region: the banner and the lines that follow it,
-  such as clasp's `Reading from program.lp`. clasp's preamble ends with `Solving...`.
+  such as clasp's `Reading from program.lp`. clasp's preamble ends with `Solving...`. Its lines
+  are skipped, whatever they say, until one begins the protocol region.
 - **protocol region**: the lines of the search, from the end of the preamble to the conclusion:
   the answer sets, their costs and the solver's informational lines. A transcript without a
   preamble begins its protocol region at its first answer set or conclusion.

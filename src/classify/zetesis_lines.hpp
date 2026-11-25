@@ -42,8 +42,11 @@ class ZetesisLines {
     // Classifies the line after an answer set's entry line.
     std::expected<Event, RefusalKind> answer_line(std::string_view line);
 
-    // Classifies a line where an answer set or the conclusion may begin; a header gives header.
-    std::expected<Event, RefusalKind> opening_line(std::string_view line, Event header);
+    // Classifies a protocol line between answer sets.
+    std::expected<Event, RefusalKind> protocol_line(std::string_view line);
+
+    // Returns a line's event if it opens an answer set, as header, or states the conclusion.
+    std::optional<Event> opening_event(std::string_view line, Event header);
 
     // Classifies a line of the postamble.
     [[nodiscard]] static std::expected<Event, RefusalKind> postamble_line(std::string_view line);

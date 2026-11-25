@@ -45,6 +45,9 @@ class BraceLines {
     // Classifies a line before the first answer set.
     std::expected<Event, RefusalKind> searching_line(std::string_view line);
 
+    // Returns a line's event if it may come before the first answer set: one, a bound, INCOHERENT.
+    std::optional<Event> opening_event(std::string_view line);
+
     // Classifies a line after an answer set.
     std::expected<Event, RefusalKind> listing_line(std::string_view line);
 
