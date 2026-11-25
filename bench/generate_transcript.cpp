@@ -19,7 +19,7 @@ namespace {
 constexpr std::string_view usage =
     "usage: generate_transcript many-small|one-huge|strings|optimisation COUNT\n";
 
-// Returns the count that a text spells in decimal, if it spells one from 1 to the largest
+// Returns the count that a text spells in decimal digits, if it spells one from 1 to the largest
 // std::size_t.
 std::optional<std::size_t> count_spelled_by(std::string_view text) {
     std::size_t count{};

@@ -1,23 +1,25 @@
 #!/bin/sh
-# Measures mkatoms's stages, then its time and peak memory against mkatoms 2.20's on transcripts that
-# both write alike, in a release build.
+# Runs the stage benchmarks of a build directory, then measures the time and peak memory of its
+# mkatoms and of its mkatoms 2.20 on a generated transcript of each shape that both write alike.
 set -eu
 
 # Writes the usage and fails.
-usage() {
+fail_with_usage() {
     echo "usage: sh bench/measure.sh BUILD-DIRECTORY" >&2
     exit 1
 }
 
 # Fails with the usage unless the one argument is a build directory holding the programs the script
 # runs.
-[ "$#" -eq 1 ] || usage
-for program in mkatoms tests/oracle/mkatoms220 bench/stages_bench bench/generate_transcript; do
-    [ -f "$1/$program" ] && [ -x "$1/$program" ] || usage
-done
+[ "$#" -eq 1 ] || fail_with_usage
 build=$1
 mkatoms=$build/mkatoms
 original=$build/tests/oracle/mkatoms220
+stages_bench=$build/bench/stages_bench
+generate_transcript=$build/bench/generate_transcript
+for program in "$mkatoms" "$original" "$stages_bench" "$generate_transcript"; do
+    [ -f "$program" ] && [ -x "$program" ] || fail_with_usage
+done
 transcripts=$build/bench/transcripts
 mkdir -p "$transcripts"
 
@@ -33,7 +35,7 @@ peak_memory() {
 # Runs the stage benchmarks, leaving out the lines that Google Benchmark writes where it cannot read
 # the CPU's clock rate, as on macOS arm64; any other line shows.
 stages=$transcripts/stages.txt
-if ! "$build/bench/stages_bench" > "$stages" 2>&1; then
+if ! "$stages_bench" > "$stages" 2>&1; then
     cat "$stages" >&2
     exit 1
 fi
@@ -47,7 +49,7 @@ rm "$stages"
 for measured in "many-small 1000000" "one-huge 1000000" "strings 100000" "optimisation 100000"; do
     set -- $measured
     transcript=$transcripts/$1-$2.txt
-    "$build/bench/generate_transcript" "$1" "$2" > "$transcript"
+    "$generate_transcript" "$1" "$2" > "$transcript"
     echo "$1 $2: $(wc -c < "$transcript") bytes"
     "$mkatoms" < "$transcript" > "$transcripts/$1-mkatoms.out"
     "$original" < "$transcript" > "$transcripts/$1-2.20.out"
