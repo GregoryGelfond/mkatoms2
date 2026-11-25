@@ -21,7 +21,7 @@ class ClaspLines {
     // Reads the output of the clasp-based solver named program, such as clingo.
     explicit ClaspLines(std::string_view program MKATOMS_LIFETIME_BOUND) noexcept;
 
-    // Returns the event a line gives, or refuses a line clasp does not print where it stands.
+    // Returns a line's event or refuses a misplaced line; an Entries event views the line.
     [[nodiscard]] std::expected<Event, RefusalKind> classify(std::string_view line);
 
     // Returns the event the end of the transcript gives, which is none.

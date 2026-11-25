@@ -17,7 +17,7 @@ class ZetesisLines {
     // Whether a line is zetesis's banner: zetesis, its version, then " | ".
     [[nodiscard]] static bool is_banner(std::string_view line) noexcept;
 
-    // Returns the event a line gives, or refuses a line zetesis does not print where it stands.
+    // Returns a line's event or refuses a misplaced line; an Entries event views the line.
     [[nodiscard]] std::expected<Event, RefusalKind> classify(std::string_view line);
 
     // Returns the event the end of the transcript gives, which is none.

@@ -18,7 +18,7 @@ class ClingconLines {
     // Whether a line is clingcon's banner.
     [[nodiscard]] static bool is_banner(std::string_view line) noexcept;
 
-    // Returns the event a line gives, or refuses a line clingcon does not print where it stands.
+    // Returns a line's event or refuses a misplaced line; Entries and Assignments view the line.
     [[nodiscard]] std::expected<Event, RefusalKind> classify(std::string_view line);
 
     // Returns the event the end of the transcript gives, which is none.

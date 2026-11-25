@@ -1,14 +1,14 @@
 #ifndef MKATOMS_CLASSIFIER_HPP
 #define MKATOMS_CLASSIFIER_HPP
 
-#include "classify/clingcon_lines.hpp"
-#include "classify/clingo_lines.hpp"
-#include "classify/dlv_lines.hpp"
-#include "classify/wasp_lines.hpp"
-#include "classify/zetesis_lines.hpp"
+#include "clingcon_lines.hpp"
+#include "clingo_lines.hpp"
+#include "dlv_lines.hpp"
 #include "mkatoms/event.hpp"
 #include "mkatoms/refusal.hpp"
 #include "mkatoms/solver.hpp"
+#include "wasp_lines.hpp"
+#include "zetesis_lines.hpp"
 
 #include <expected>
 #include <optional>
@@ -26,7 +26,7 @@ class Classifier {
     // Returns the solver whose lines this classifier reads.
     [[nodiscard]] Solver solver() const noexcept;
 
-    // Returns the event a line gives, or refuses a line the solver does not print where it stands.
+    // Returns a line's event or refuses a misplaced line; Entries and Assignments view the line.
     [[nodiscard]] std::expected<Event, RefusalKind> classify(std::string_view line);
 
     // Returns the event the end of the transcript gives, if it gives one.

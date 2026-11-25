@@ -1,7 +1,7 @@
 #include "mkatoms/solver.hpp"
 
+#include "classify/classifier.hpp"
 #include "classifying.hpp"
-#include "mkatoms/classifier.hpp"
 #include "mkatoms/entry.hpp"
 #include "mkatoms/event.hpp"
 #include "mkatoms/refusal.hpp"

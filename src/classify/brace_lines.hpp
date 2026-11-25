@@ -24,7 +24,7 @@ class BraceLines {
     // Reads the output of the solver whose banner begins with banner_prefix, such as "DLV 2.".
     explicit BraceLines(std::string_view banner_prefix MKATOMS_LIFETIME_BOUND) noexcept;
 
-    // Returns the event a line gives, or refuses a line the solver does not print where it stands.
+    // Returns a line's event or refuses a misplaced line; an Entries event views the line.
     [[nodiscard]] std::expected<Event, RefusalKind> classify(std::string_view line);
 
     // Returns satisfiable if answer sets were listed without a conclusion, and otherwise none.

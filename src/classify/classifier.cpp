@@ -1,4 +1,4 @@
-#include "mkatoms/classifier.hpp"
+#include "classifier.hpp"
 
 #include "clingcon_lines.hpp"
 #include "clingo_lines.hpp"
