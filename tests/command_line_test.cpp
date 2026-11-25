@@ -93,6 +93,10 @@ TEST_CASE("the arguments --solver=wasp, --solver wasp, -s wasp and -swasp name t
     CHECK(parsed(arguments) == transcribing({.solver = Solver::wasp}));
 }
 
+TEST_CASE("the last --solver given names the solver") {
+    CHECK(parsed({"-s", "clingo", "-s", "wasp"}) == transcribing({.solver = Solver::wasp}));
+}
+
 TEST_CASE("an unknown solver name is a usage error naming it") {
     const Arguments arguments =
         GENERATE(values<Arguments>({{"--solver=gringo"}, {"-s", "gringo"}}));
