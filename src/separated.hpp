@@ -8,7 +8,7 @@
 
 namespace mkatoms {
 
-// Reads a line of elements joined by separator, keeping each that the end or a separator follows.
+// Keeps each element that a separator or the line's end follows; callers discard a refused line's.
 template <typename ReadElement, typename Keep>
 [[nodiscard]] std::expected<void, RefusalKind>
 read_separated(std::string_view line, std::string_view separator, RefusalKind malformed,
