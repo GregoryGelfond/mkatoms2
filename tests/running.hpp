@@ -34,6 +34,7 @@ class TemporaryDirectory {
 
 // Closes a C stream.
 struct Closing {
+    // NOLINTNEXTLINE(cppcoreguidelines-owning-memory): closes the stream its unique_ptr owns
     void operator()(std::FILE *file) const noexcept { static_cast<void>(std::fclose(file)); }
 };
 

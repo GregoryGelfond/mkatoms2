@@ -3,6 +3,7 @@
 #include "mkatoms/refusal.hpp"
 #include "printing.hpp" // IWYU pragma: keep
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
@@ -104,13 +105,13 @@ TEST_CASE("deep nesting is scanned without recursion") {
 }
 
 TEST_CASE("splitting replaces the entries held before") {
-    std::vector<Entry> entries{{"stale", positive_atom}};
+    std::vector<Entry> entries{{.text = "stale", .kind = positive_atom}};
     CHECK(mkatoms::split_entries("a", space, entries).has_value());
     CHECK(entries == std::vector<Entry>{{"a", positive_atom}});
 }
 
 TEST_CASE("a refused line leaves no entries") {
-    std::vector<Entry> entries{{"stale", positive_atom}};
+    std::vector<Entry> entries{{.text = "stale", .kind = positive_atom}};
     CHECK_FALSE(mkatoms::split_entries("a b(", space, entries).has_value());
     CHECK(entries.empty());
 }

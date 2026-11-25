@@ -24,7 +24,7 @@ class ClaspLines {
     [[nodiscard]] std::expected<Event, LineRefusalKind> classify(std::string_view line);
 
     // Returns the event the end of the transcript gives, which is none.
-    [[nodiscard]] std::optional<Event> finish() const noexcept;
+    [[nodiscard]] static std::optional<Event> finish() noexcept;
 
   private:
     // Where the classifier stands in clasp's output.
@@ -73,8 +73,8 @@ class ClaspLines {
     [[nodiscard]] std::expected<Event, LineRefusalKind> model_count(std::string_view count) const;
 
     // Classifies a line of the detailed statistics.
-    [[nodiscard]] std::expected<Event, LineRefusalKind>
-    detailed_statistics_line(std::string_view line) const;
+    [[nodiscard]] static std::expected<Event, LineRefusalKind>
+    detailed_statistics_line(std::string_view line);
 
     // Begins the answer set whose header is numbered number.
     Event begin_answer(std::uint64_t number) noexcept;

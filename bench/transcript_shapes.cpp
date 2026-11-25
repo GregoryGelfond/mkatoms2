@@ -19,10 +19,10 @@ struct NamedShape {
 
 // Each transcript shape with its name.
 constexpr std::array named_shapes{
-    NamedShape{"many-small", TranscriptShape::many_small},
-    NamedShape{"one-huge", TranscriptShape::one_huge},
-    NamedShape{"strings", TranscriptShape::strings},
-    NamedShape{"optimisation", TranscriptShape::optimisation},
+    NamedShape{.name = "many-small", .shape = TranscriptShape::many_small},
+    NamedShape{.name = "one-huge", .shape = TranscriptShape::one_huge},
+    NamedShape{.name = "strings", .shape = TranscriptShape::strings},
+    NamedShape{.name = "optimisation", .shape = TranscriptShape::optimisation},
 };
 
 // The lines of a transcript before its first answer set.
@@ -124,7 +124,7 @@ std::string transcript_of(std::size_t count, AnswerSetOf answer_set_of, std::str
 } // namespace
 
 std::optional<TranscriptShape> transcript_shape_named(std::string_view name) {
-    const auto found = std::ranges::find(named_shapes, name, &NamedShape::name);
+    const auto *const found = std::ranges::find(named_shapes, name, &NamedShape::name);
     if (found == named_shapes.end()) {
         return std::nullopt;
     }

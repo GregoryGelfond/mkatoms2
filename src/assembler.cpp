@@ -19,6 +19,7 @@ namespace {
 using Step = std::expected<void, AssemblyFailure>;
 
 // A visitor made of the overloads of several callables.
+// NOLINTNEXTLINE(misc-multiple-inheritance): a visitor inherits the call operator of each callable
 template <typename... Callables> struct Overloaded : Callables... {
     using Callables::operator()...;
 };
@@ -101,7 +102,7 @@ std::expected<Outcome, AssemblyFailure> Assembler::finish() {
     return complete_open().and_then([this] {
         const Status run_status = status();
         return release_candidate().transform(
-            [this, run_status] { return Outcome{run_status, emitted_}; });
+            [this, run_status] { return Outcome{.status = run_status, .emitted = emitted_}; });
     });
 }
 
@@ -218,27 +219,18 @@ std::expected<void, AssemblyFailure> Assembler::complete_open() {
     if (selection_ == Selection::every_reported) {
         return emit(open_answer_);
     }
-    return select(standing_of(open_answer_));
+    return select();
 }
 
-Assembler::Standing Assembler::standing_of(const AnswerSet &answer_set) const noexcept {
-    const bool costed = answer_set.cost().has_value();
-    if (opened_ == Opened::by_first_settled_header || (!costed && costs_ == Costs::reported)) {
-        return Standing::settled;
-    }
-    return costed ? Standing::with_cost : Standing::without_cost;
-}
-
-std::expected<void, AssemblyFailure> Assembler::select(Standing standing) {
-    switch (standing) {
-    case Standing::without_cost:
-        return emit(open_answer_);
-    case Standing::settled:
+std::expected<void, AssemblyFailure> Assembler::select() {
+    const std::optional<Cost> &cost = open_answer_.cost();
+    if (opened_ == Opened::by_first_settled_header || (!cost && costs_ == Costs::reported)) {
         return emit_settled();
-    case Standing::with_cost:
-        return take_candidate();
     }
-    std::unreachable();
+    if (!cost) {
+        return emit(open_answer_);
+    }
+    return take_candidate(*cost);
 }
 
 std::expected<void, AssemblyFailure> Assembler::emit_settled() {
@@ -258,8 +250,7 @@ std::expected<void, AssemblyFailure> Assembler::admit_settled_cost() {
         [this, &cost](Comparison comparison) { keep_if_best(*cost, comparison); });
 }
 
-std::expected<void, AssemblyFailure> Assembler::take_candidate() {
-    const Cost &cost = *open_answer_.cost();
+std::expected<void, AssemblyFailure> Assembler::take_candidate(const Cost &cost) {
     return compare_with_best(cost).and_then([this, &cost](Comparison comparison) -> Step {
         if (comparison == Comparison::equal && opened_ == Opened::by_header) {
             return emit_another_optimum();

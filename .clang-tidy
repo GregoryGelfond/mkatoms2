@@ -1,0 +1,38 @@
+Checks:
+  - bugprone-*
+  - cert-*
+  - clang-analyzer-*
+  - cppcoreguidelines-*
+  - misc-*
+  - modernize-*
+  - performance-*
+  - portability-*
+  - readability-*
+  # The code uses conventional leading return types.
+  - -modernize-use-trailing-return-type
+  # Short names such as i and k are conventional for their roles.
+  - -readability-identifier-length
+  # Adjacent parameters of one type are common and named for their roles.
+  - -bugprone-easily-swappable-parameters
+  # Where a list breaks is the formatter's matter: a trailing comma would make clang-format put
+  # each element on its own line, as it would each field of the table of UTF-8 shapes.
+  - -readability-trailing-comma
+  # Braces call an initializer-list constructor wherever one fits: its fix turned a vector of
+  # zero counts, std::vector<std::size_t>(improving, 0), into the two counts improving and 0.
+  - -modernize-return-braced-init-list
+WarningsAsErrors: '*'
+HeaderFilterRegex: '/(include|src|app|tests|bench|fuzz)/'
+# The toolchain's headers, whose paths hold an include directory, are not the project's.
+ExcludeHeaderFilterRegex: '/\.pixi/'
+CheckOptions:
+  misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic: true
+  # A diagnostic whose write fails has nowhere to be reported, and the fuzz target needs only that
+  # transcription returns; a cast to void discards those results in so many words.
+  bugprone-unused-return-value.AllowCastToVoid: true
+  # Catch2's assertion macros expand to branches and handlers, which are not the test's own.
+  readability-function-cognitive-complexity.IgnoreMacros: true
+  # RapidCheck and Google Benchmark are used through their umbrella headers, rapidcheck.h and
+  # benchmark/benchmark.h, which include their other headers. On macOS the POSIX declarations live
+  # in the SDK's private headers, such as sys/_types/_ssize_t.h, behind the POSIX headers that the
+  # code includes, such as sys/types.h.
+  misc-include-cleaner.IgnoreHeaders: 'rapidcheck\.h;rapidcheck/.*;benchmark/.*;_stdio\.h;sys/_types/.*;sys/spawn\.h;sys/types\.h'

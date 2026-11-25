@@ -7,6 +7,7 @@
 
 #include <expected>
 #include <optional>
+#include <ranges>
 #include <string_view>
 #include <utility>
 #include <variant>
@@ -53,7 +54,7 @@ std::expected<Event, LineRefusalKind> ClingconLines::classify(std::string_view l
     std::unreachable();
 }
 
-std::optional<Event> ClingconLines::finish() const noexcept { return clasp_.finish(); }
+std::optional<Event> ClingconLines::finish() noexcept { return ClaspLines::finish(); }
 
 std::expected<Event, LineRefusalKind> ClingconLines::outside_line(std::string_view line) {
     if (line.starts_with(assignment_header) || line.starts_with(cost_prefix)) {
@@ -102,7 +103,7 @@ std::expected<Event, LineRefusalKind> ClingconLines::after_assignments_line(std:
         return clasp_line(line);
     }
     block_ = Block::outside;
-    return clingo_family::reported_cost(line.substr(cost_prefix.size()));
+    return clingo_family::reported_cost(line | std::views::drop(cost_prefix.size()));
 }
 
 } // namespace mkatoms

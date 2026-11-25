@@ -1,6 +1,7 @@
 #include "running.hpp"
 #include "transcribing.hpp"
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/generators/catch_generators_range.hpp>
@@ -12,7 +13,7 @@
 #include <string>
 #include <string_view>
 
-#include <signal.h>
+#include <signal.h> // NOLINT(modernize-deprecated-headers): POSIX declares sigemptyset here
 #include <spawn.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -75,10 +76,9 @@ int recording_wait_status(std::string_view shell, const std::filesystem::path &r
     REQUIRE(sigemptyset(&none) == 0);
     posix_spawnattr_t attributes{};
     REQUIRE(posix_spawnattr_init(&attributes) == 0);
-    REQUIRE(posix_spawnattr_setflags(&attributes,
-                                     static_cast<short>(POSIX_SPAWN_SETPGROUP |
-                                                        POSIX_SPAWN_SETSIGDEF |
-                                                        POSIX_SPAWN_SETSIGMASK)) == 0);
+    REQUIRE(posix_spawnattr_setflags(&attributes, static_cast<short>(POSIX_SPAWN_SETPGROUP |
+                                                                     POSIX_SPAWN_SETSIGDEF |
+                                                                     POSIX_SPAWN_SETSIGMASK)) == 0);
     REQUIRE(posix_spawnattr_setpgroup(&attributes, 0) == 0);
     REQUIRE(posix_spawnattr_setsigdefault(&attributes, &interrupts) == 0);
     REQUIRE(posix_spawnattr_setsigmask(&attributes, &none) == 0);

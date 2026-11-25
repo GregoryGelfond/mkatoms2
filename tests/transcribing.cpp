@@ -1,6 +1,5 @@
 #include "transcribing.hpp"
 
-#include "mkatoms/io.hpp"
 #include "mkatoms/solver.hpp"
 #include "mkatoms/transcribe.hpp"
 #include "streaming.hpp"
@@ -47,7 +46,7 @@ Transcribed transcribed(std::string transcript, const mkatoms::Options &options,
     CollectingSink output;
     std::expected<mkatoms::Report, mkatoms::Failure> result =
         mkatoms::transcribe(input, output, options);
-    return Transcribed{output.bytes(), std::move(result)};
+    return Transcribed{.output = output.bytes(), .result = std::move(result)};
 }
 
 std::string contents_of(const std::filesystem::path &path) {

@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <expected>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -95,7 +96,7 @@ void append_entry(Entry entry, const ViewOptions &options, std::string &out) {
     if (entry.kind == EntryKind::negated_atom && options.wrapping == Wrapping::meta_model &&
         options.form == Form::facts) {
         out += "neg(";
-        out += entry.text.substr(1);
+        out += entry.text | std::views::drop(1);
         out += ')';
         return;
     }

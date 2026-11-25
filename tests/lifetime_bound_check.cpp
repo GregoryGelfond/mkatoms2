@@ -14,11 +14,8 @@ mkatoms::Cost temporary_cost() { return *mkatoms::Cost::positional("1 0"); }
 // Returns an answer set that lives only as a temporary.
 mkatoms::AnswerSet temporary_answer_set() { return mkatoms::AnswerSet{}; }
 
-} // namespace
-
 // Keeps views of temporaries past their end, each of which clang must diagnose.
-void keep_views_of_temporaries();
-void keep_views_of_temporaries() {
+[[maybe_unused]] void keep_views_of_temporaries() {
     // expected-warning@+1 {{will be destroyed at the end of the full-expression}}
     const std::span<const std::int64_t> weights = temporary_cost().weights();
     // expected-warning@+1 {{will be destroyed at the end of the full-expression}}
@@ -32,3 +29,5 @@ void keep_views_of_temporaries() {
     static_cast<void>(entries);
     static_cast<void>(assignments);
 }
+
+} // namespace

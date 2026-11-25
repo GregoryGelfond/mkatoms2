@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <expected>
 #include <optional>
+#include <ranges>
 #include <string_view>
 #include <utility>
 #include <variant>
@@ -51,7 +52,8 @@ constexpr std::string_view coverage_prefix = "Search coverage: ";
 // Whether a line is an answer header, Answer: N.
 bool is_answer_header(std::string_view line) {
     return line.starts_with(clingo_family::answer_prefix) &&
-           clingo_family::decimal(line.substr(clingo_family::answer_prefix.size())).has_value();
+           clingo_family::decimal(line | std::views::drop(clingo_family::answer_prefix.size()))
+               .has_value();
 }
 
 // Returns the conclusion that a status word states, if the line is one.
@@ -65,13 +67,13 @@ std::optional<Event> conclusion_of(std::string_view line) {
 // Returns the event a model count gives: N, N (answer limit reached) or N (search incomplete).
 std::expected<Event, LineRefusalKind> model_count(std::string_view count) {
     const std::size_t space = count.find(' ');
-    if (!clingo_family::decimal(count.substr(0, space))) {
+    if (!clingo_family::decimal(std::string_view{count.begin(), std::ranges::find(count, ' ')})) {
         return std::unexpected(LineRefusalKind::unrecognised_line);
     }
     if (space == std::string_view::npos) {
         return event::SearchExhausted{};
     }
-    const std::string_view qualification = count.substr(space);
+    const std::string_view qualification = count | std::views::drop(space);
     if (qualification == answer_limit_reached) {
         return event::SearchStoppedAtLimit{};
     }
@@ -99,10 +101,10 @@ bool ZetesisLines::is_banner(std::string_view line) noexcept {
     if (!line.starts_with(banner_prefix)) {
         return false;
     }
-    const std::string_view rest = line.substr(banner_prefix.size());
+    const std::string_view rest = line | std::views::drop(banner_prefix.size());
     const std::size_t version_length = rest.find(' ');
     return clingo_family::begins_with_version(rest) && version_length != std::string_view::npos &&
-           rest.substr(version_length).starts_with(version_end);
+           (rest | std::views::drop(version_length)).starts_with(version_end);
 }
 
 std::expected<Event, LineRefusalKind> ZetesisLines::classify(std::string_view line) {
@@ -123,7 +125,7 @@ std::expected<Event, LineRefusalKind> ZetesisLines::classify(std::string_view li
     std::unreachable();
 }
 
-std::optional<Event> ZetesisLines::finish() const noexcept { return std::nullopt; }
+std::optional<Event> ZetesisLines::finish() noexcept { return std::nullopt; }
 
 std::expected<Event, LineRefusalKind> ZetesisLines::preamble_line(std::string_view line) {
     return listed_event(line, event::SettledAnswersFollow{}).value_or(event::Preamble{});
@@ -136,7 +138,7 @@ std::expected<Event, LineRefusalKind> ZetesisLines::protocol_line(std::string_vi
 
 Event ZetesisLines::entry_line(std::string_view line) noexcept {
     stage_ = Stage::after_entries;
-    return event::Entries{line, Separator::space};
+    return event::Entries{.line = line, .separator = Separator::space};
 }
 
 std::expected<Event, LineRefusalKind> ZetesisLines::after_entries_line(std::string_view line) {
@@ -144,7 +146,7 @@ std::expected<Event, LineRefusalKind> ZetesisLines::after_entries_line(std::stri
     if (!line.starts_with(clingo_family::cost_prefix)) {
         return protocol_line(line);
     }
-    return clingo_family::reported_cost(line.substr(clingo_family::cost_prefix.size()));
+    return clingo_family::reported_cost(line | std::views::drop(clingo_family::cost_prefix.size()));
 }
 
 std::optional<std::expected<Event, LineRefusalKind>>
@@ -175,7 +177,7 @@ std::expected<Event, LineRefusalKind> ZetesisLines::postamble_line(std::string_v
         return event::Postamble{};
     }
     if (line.starts_with(models_prefix)) {
-        return model_count(line.substr(models_prefix.size()));
+        return model_count(line | std::views::drop(models_prefix.size()));
     }
     if (starts_or_concludes(line)) {
         return std::unexpected(LineRefusalKind::unsupported_mode);

@@ -1,6 +1,8 @@
 #include "mkatoms/refusal.hpp"
 
 #include <cstddef>
+#include <iterator>
+#include <ranges>
 #include <string_view>
 #include <utility>
 
@@ -8,9 +10,15 @@ namespace mkatoms {
 
 namespace {
 
+// The top two bits of a byte, which mark a byte that continues a UTF-8 character.
+constexpr unsigned int top_two_bits = 0b1100'0000U;
+
+// The mark of a byte that continues a UTF-8 character: 10 in its top two bits.
+constexpr unsigned int continuation_mark = 0b1000'0000U;
+
 // Whether a byte continues a UTF-8 character, rather than beginning one.
 bool continues_character(char byte) noexcept {
-    return (static_cast<unsigned char>(byte) & 0b1100'0000U) == 0b1000'0000U;
+    return (static_cast<unsigned char>(byte) & top_two_bits) == continuation_mark;
 }
 
 } // namespace
@@ -77,11 +85,11 @@ std::string_view excerpt_of(std::string_view text) noexcept {
     if (text.size() <= excerpt_bytes) {
         return text;
     }
-    std::size_t end = excerpt_bytes;
-    while (end > 0 && continues_character(text[end])) {
-        --end;
-    }
-    return text.substr(0, end);
+    const auto continuation_at_cut = text | std::views::take(excerpt_bytes + 1) |
+                                     std::views::drop(1) | std::views::reverse |
+                                     std::views::take_while(continues_character);
+    return text | std::views::take(excerpt_bytes - static_cast<std::size_t>(
+                                                       std::ranges::distance(continuation_at_cut)));
 }
 
 } // namespace mkatoms

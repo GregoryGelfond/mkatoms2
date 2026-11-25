@@ -29,7 +29,8 @@ std::expected<void, LineRefusalKind> AnswerSet::assign_entries(std::string_view 
     entry_line_.assign(line);
     entry_spans_.clear();
     const auto keep = [this](const Entry &entry) {
-        entry_spans_.push_back(EntrySpan{span_in(entry_line_, entry.text), entry.kind});
+        entry_spans_.push_back(
+            EntrySpan{.text = span_in(entry_line_, entry.text), .kind = entry.kind});
     };
     return read_entries(entry_line_, separator, keep)
         .or_else([this](LineRefusalKind refusal) -> std::expected<void, LineRefusalKind> {
@@ -43,8 +44,9 @@ std::expected<void, LineRefusalKind> AnswerSet::assign_assignments(std::string_v
     assignment_line_.assign(line);
     assignment_spans_.clear();
     const auto keep = [this](const Assignment &assignment) {
-        assignment_spans_.push_back(AssignmentSpan{span_in(assignment_line_, assignment.variable),
-                                                   span_in(assignment_line_, assignment.value)});
+        assignment_spans_.push_back(
+            AssignmentSpan{.variable = span_in(assignment_line_, assignment.variable),
+                           .value = span_in(assignment_line_, assignment.value)});
     };
     return read_assignments(assignment_line_, keep)
         .or_else([this](LineRefusalKind refusal) -> std::expected<void, LineRefusalKind> {
@@ -59,7 +61,8 @@ void AnswerSet::assign_cost(Cost cost) { cost_ = std::move(cost); }
 const std::optional<Cost> &AnswerSet::cost() const noexcept { return cost_; }
 
 AnswerSet::Span AnswerSet::span_in(const std::string &line, std::string_view part) noexcept {
-    return Span{static_cast<std::size_t>(part.data() - line.data()), part.size()};
+    return Span{.offset = static_cast<std::size_t>(part.data() - line.data()),
+                .length = part.size()};
 }
 
 } // namespace mkatoms

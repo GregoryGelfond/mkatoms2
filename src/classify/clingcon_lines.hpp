@@ -22,7 +22,7 @@ class ClingconLines {
     [[nodiscard]] std::expected<Event, LineRefusalKind> classify(std::string_view line);
 
     // Returns the event the end of the transcript gives, which is none.
-    [[nodiscard]] std::optional<Event> finish() const noexcept;
+    [[nodiscard]] static std::optional<Event> finish() noexcept;
 
   private:
     // Where the classifier stands with respect to the assignment and cost lines clingcon adds.

@@ -11,6 +11,7 @@
 #include <expected>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <string_view>
 #include <system_error>
 #include <utility>
@@ -47,8 +48,8 @@ std::optional<std::uint64_t> decimal(std::string_view text) {
 
 bool begins_with_version(std::string_view text) noexcept {
     const std::size_t major_length = leading_digit_count(text);
-    return major_length != 0 && text.substr(major_length).starts_with('.') &&
-           leading_digit_count(text.substr(major_length + 1)) != 0;
+    return major_length != 0 && (text | std::views::drop(major_length)).starts_with('.') &&
+           leading_digit_count(text | std::views::drop(major_length + 1)) != 0;
 }
 
 } // namespace mkatoms::clingo_family

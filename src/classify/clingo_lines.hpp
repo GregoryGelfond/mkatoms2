@@ -21,7 +21,7 @@ class ClingoLines {
     [[nodiscard]] std::expected<Event, LineRefusalKind> classify(std::string_view line);
 
     // Returns the event the end of the transcript gives, which is none.
-    [[nodiscard]] std::optional<Event> finish() const noexcept;
+    [[nodiscard]] static std::optional<Event> finish() noexcept;
 
   private:
     // The name that begins clingo's banner.

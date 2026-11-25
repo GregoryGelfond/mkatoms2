@@ -1,0 +1,9 @@
+InheritParentConfig: true
+Checks:
+  # A test's expected values are literal by nature.
+  - -cppcoreguidelines-avoid-magic-numbers
+  - -readability-magic-numbers
+CheckOptions:
+  # Catch2's REQUIRE ends a test that lacks a value, which the check cannot see, so value() after it
+  # reads a value that the test has required.
+  bugprone-unchecked-optional-access.IgnoreValueCalls: true

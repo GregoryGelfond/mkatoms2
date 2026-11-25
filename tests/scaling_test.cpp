@@ -3,6 +3,7 @@
 #include "streaming.hpp"
 #include "transcript_shapes.hpp"
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
@@ -52,12 +53,12 @@ Times shortest_times(const std::string &n_transcript, const std::string &twice_n
     const std::vector<Times> rounds =
         std::views::iota(std::size_t{0}, timed_rounds) |
         std::views::transform([&](std::size_t /*round*/) {
-            return Times{processor_time_to_transcribe(n_transcript),
-                         processor_time_to_transcribe(twice_n_transcript)};
+            return Times{.for_n = processor_time_to_transcribe(n_transcript),
+                         .for_2n = processor_time_to_transcribe(twice_n_transcript)};
         }) |
         std::ranges::to<std::vector>();
-    return Times{std::ranges::min(rounds | std::views::transform(&Times::for_n)),
-                 std::ranges::min(rounds | std::views::transform(&Times::for_2n))};
+    return Times{.for_n = std::ranges::min(rounds | std::views::transform(&Times::for_n)),
+                 .for_2n = std::ranges::min(rounds | std::views::transform(&Times::for_2n))};
 }
 
 } // namespace
@@ -70,7 +71,7 @@ TEST_CASE("transcription time grows linearly", "[scaling]") {
     CAPTURE(shape_name, n);
     const std::optional<TranscriptShape> shape = transcript_shape_named(shape_name);
     REQUIRE(shape.has_value());
-    const Times shortest =
-        shortest_times(generated_transcript(*shape, n), generated_transcript(*shape, 2 * n));
+    const Times shortest = shortest_times(generated_transcript(shape.value(), n),
+                                          generated_transcript(shape.value(), 2 * n));
     CHECK(shortest.for_2n / shortest.for_n < growth_bound);
 }

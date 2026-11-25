@@ -48,7 +48,7 @@ std::string_view solver_name(Solver solver) noexcept {
 }
 
 std::optional<Solver> solver_named(std::string_view name) noexcept {
-    const auto found = std::ranges::find(solvers, name, solver_name);
+    const auto *const found = std::ranges::find(solvers, name, solver_name);
     if (found == solvers.end()) {
         return std::nullopt;
     }

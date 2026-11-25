@@ -8,6 +8,7 @@
 #include "printing.hpp" // IWYU pragma: keep
 #include "transcribing.hpp"
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
@@ -209,7 +210,7 @@ TEST_CASE("an entry line that begins like a banner is read as entries") {
                                                           "SATISFIABLE"};
     const std::optional<Solver> recognised = mkatoms::recognise(clingo_transcript.front());
     REQUIRE(recognised == Solver::clingo);
-    Classifier by_recognition{*recognised};
+    Classifier by_recognition{recognised.value()};
     CHECK(classify_lines(by_recognition, clingo_transcript) ==
           std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Preamble{},
                                   event::AnswerBegins{}, event::Entries{entry_line, space},

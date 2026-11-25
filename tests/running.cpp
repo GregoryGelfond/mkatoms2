@@ -69,6 +69,7 @@ int exit_status_in(int wait_status) {
 }
 
 int exit_status_of(const std::string &command) {
+    // NOLINTNEXTLINE(bugprone-command-processor,cert-env33-c): the tests run programs in a shell
     return exit_status_in(std::system(command.c_str()));
 }
 
@@ -80,5 +81,7 @@ Run run_program(const std::filesystem::path &program, std::string_view arguments
     const int exit_status = exit_status_of(
         shell_quoted(program) + " " + std::string{arguments} + " < " + shell_quoted(input) + " > " +
         shell_quoted(output) + " 2> " + shell_quoted(diagnostics));
-    return Run{exit_status, contents_of(output), contents_of(diagnostics)};
+    return Run{.exit_status = exit_status,
+               .output = contents_of(output),
+               .diagnostics = contents_of(diagnostics)};
 }

@@ -9,6 +9,7 @@
 #include "mkatoms/refusal.hpp"
 #include "printing.hpp" // IWYU pragma: keep
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
@@ -43,7 +44,8 @@ class ClosedSink final : public mkatoms::AnswerSink {
     // Refuses an answer set with an I/O failure.
     [[nodiscard]] std::expected<void, AssemblyFailure>
     accept(const AnswerSet & /*answer_set*/) override {
-        return std::unexpected<AssemblyFailure>{IoFailure{IoFailure::Act::write_output, EBADF}};
+        return std::unexpected<AssemblyFailure>{
+            IoFailure{.act = IoFailure::Act::write_output, .error = EBADF}};
     }
 };
 
@@ -59,7 +61,7 @@ Assembled run(Selection selection, std::initializer_list<Events> stretches) {
     Assembler assembler{selection, sink};
     std::expected<Outcome, AssemblyFailure> outcome =
         assemble(assembler, stretches | std::views::join);
-    return Assembled{sink.texts(), std::move(outcome)};
+    return Assembled{.texts = sink.texts(), .outcome = std::move(outcome)};
 }
 
 // Returns stretches of events joined in order.
@@ -473,7 +475,8 @@ TEST_CASE("an answer set keeps what its lines held after they are gone") {
     std::string entry_line = "a -b(\"x y\")";
     std::string assignment_line = "x=1";
     consume_accepted(assembler,
-                     Events{event::AnswerBegins{}, event::Entries{entry_line, space},
+                     Events{event::AnswerBegins{},
+                            event::Entries{.line = entry_line, .separator = space},
                             event::AssignmentsFollow{}, event::Assignments{assignment_line}});
     consume_accepted(assembler, cost("2"));
     std::ranges::fill(entry_line, '#');

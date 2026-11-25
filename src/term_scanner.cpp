@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <iterator>
 #include <optional>
+#include <ranges>
 #include <string_view>
 #include <utility>
 
@@ -59,7 +60,7 @@ std::optional<std::size_t> string_length(std::string_view text) {
     for (std::size_t position = text.find_first_of(quote_or_escape, 1);
          position != std::string_view::npos;
          position = text.find_first_of(quote_or_escape, position + escape_length)) {
-        if (text[position] == '"') {
+        if (text.at(position) == '"') {
             return position + 1;
         }
     }
@@ -80,13 +81,13 @@ std::optional<std::size_t> infinity_length(std::string_view text) {
 } // namespace
 
 bool begins_with_symbol(std::string_view text) {
-    const auto first_letter = std::ranges::find_if_not(text, is_underscore);
+    const auto *const first_letter = std::ranges::find_if_not(text, is_underscore);
     return first_letter != text.end() && is_lowercase(*first_letter);
 }
 
 std::optional<std::size_t> integer_length(std::string_view text) {
     const std::size_t sign = sign_length(text);
-    const std::size_t digits = prefix_length(text.substr(sign), is_digit);
+    const std::size_t digits = prefix_length(text | std::views::drop(sign), is_digit);
     if (digits == 0) {
         return std::nullopt;
     }
@@ -101,7 +102,7 @@ std::optional<std::size_t> TermScanner::term_length(std::string_view text) {
     State state = State::before_term;
     std::size_t length = 0;
     while (!complete(state)) {
-        const std::optional<Step> step = advance(state, text.substr(length));
+        const std::optional<Step> step = advance(state, text | std::views::drop(length));
         if (!step) {
             return std::nullopt;
         }
@@ -118,7 +119,8 @@ std::optional<TermScanner::Step> TermScanner::advance(State state, std::string_v
     case State::before_term_or_close:
         return rest.starts_with(')') ? close() : begin_term(rest);
     case State::after_symbol:
-        return rest.starts_with('(') ? open(Group::arguments) : Step{State::after_term, 0};
+        return rest.starts_with('(') ? open(Group::arguments)
+                                     : Step{.next = State::after_term, .length = 0};
     case State::after_term:
         return continue_group(rest);
     }
@@ -127,7 +129,8 @@ std::optional<TermScanner::Step> TermScanner::advance(State state, std::string_v
 
 std::optional<TermScanner::Step> TermScanner::begin_term(std::string_view rest) {
     const auto whole_term = [](std::optional<std::size_t> length) {
-        return length.transform([](std::size_t read) { return Step{State::after_term, read}; });
+        return length.transform(
+            [](std::size_t read) { return Step{.next = State::after_term, .length = read}; });
     };
     if (rest.starts_with('(')) {
         return open(Group::tuple);
@@ -139,8 +142,8 @@ std::optional<TermScanner::Step> TermScanner::begin_term(std::string_view rest) 
         return whole_term(infinity_length(rest));
     }
     const std::size_t sign = sign_length(rest);
-    if (const auto length = symbol_length(rest.substr(sign))) {
-        return Step{State::after_symbol, sign + *length};
+    if (const auto length = symbol_length(rest | std::views::drop(sign))) {
+        return Step{.next = State::after_symbol, .length = sign + *length};
     }
     return whole_term(integer_length(rest));
 }
@@ -152,19 +155,19 @@ std::optional<TermScanner::Step> TermScanner::continue_group(std::string_view re
     if (rest.starts_with(',')) {
         const State next =
             open_groups_.back() == Group::tuple ? State::before_term_or_close : State::before_term;
-        return Step{next, 1};
+        return Step{.next = next, .length = 1};
     }
     return std::nullopt;
 }
 
 TermScanner::Step TermScanner::open(Group group) {
     open_groups_.push_back(group);
-    return Step{State::before_term_or_close, 1};
+    return Step{.next = State::before_term_or_close, .length = 1};
 }
 
 TermScanner::Step TermScanner::close() noexcept {
     open_groups_.pop_back();
-    return Step{State::after_term, 1};
+    return Step{.next = State::after_term, .length = 1};
 }
 
 } // namespace mkatoms

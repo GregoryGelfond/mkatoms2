@@ -48,6 +48,14 @@ class AnswerSink {
     // Takes an emitted answer set, which it may view only during the call.
     [[nodiscard]] virtual std::expected<void, AssemblyFailure>
     accept(const AnswerSet &answer_set) = 0;
+
+  protected:
+    // Made, copied and moved only as a part of the sink that derives from it.
+    AnswerSink() = default;
+    AnswerSink(const AnswerSink &) = default;
+    AnswerSink(AnswerSink &&) = default;
+    AnswerSink &operator=(const AnswerSink &) = default;
+    AnswerSink &operator=(AnswerSink &&) = default;
 };
 
 // Turns a transcript's events into answer sets, emits those its selection keeps, and states the
@@ -70,13 +78,6 @@ class Assembler {
         entry_line,      // after its header, whose entry line comes next
         assignment_line, // after its assignment header, whose assignment line comes next
         entries_read,    // after its entry line, which its assignments and cost may follow
-    };
-
-    // The rules that a completed answer set falls under.
-    enum class Standing : std::uint8_t {
-        without_cost, // not settled, without a cost, and no cost was reported before it
-        settled,      // settled, with or without a cost
-        with_cost,    // not settled, with a cost
     };
 
     // How the open answer set began: with an answer header, with the header of the first settled
@@ -162,11 +163,8 @@ class Assembler {
     // Completes the open answer set, if its entry line was read, and applies the selection to it.
     std::expected<void, AssemblyFailure> complete_open();
 
-    // Returns the rules that a completed answer set falls under.
-    [[nodiscard]] Standing standing_of(const AnswerSet &answer_set) const noexcept;
-
     // Applies the optimal selection's rules to the completed answer set.
-    std::expected<void, AssemblyFailure> select(Standing standing);
+    std::expected<void, AssemblyFailure> select();
 
     // Emits the completed answer set, which is settled, once its cost is admitted.
     std::expected<void, AssemblyFailure> emit_settled();
@@ -174,9 +172,9 @@ class Assembler {
     // Admits the settled answer set's cost, if it has one, unless the best so far rules it out.
     std::expected<void, AssemblyFailure> admit_settled_cost();
 
-    // Makes the completed answer set the candidate, unless its cost is refused or it is another
-    // optimum.
-    std::expected<void, AssemblyFailure> take_candidate();
+    // Makes the completed answer set, whose cost is cost, the candidate, unless its cost is refused
+    // or it is another optimum.
+    std::expected<void, AssemblyFailure> take_candidate(const Cost &cost);
 
     // Emits the pending candidate and then the completed answer set, another optimum, both as
     // settled answer sets.

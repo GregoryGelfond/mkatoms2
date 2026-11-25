@@ -3,10 +3,10 @@
 #include "mkatoms/assembler.hpp"
 #include "mkatoms/io.hpp"
 #include "mkatoms/refusal.hpp"
-#include "mkatoms/solver.hpp"
 #include "printing.hpp" // IWYU pragma: keep
 #include "transcribing.hpp"
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/generators/catch_generators_range.hpp>
@@ -35,8 +35,12 @@ struct Expectation {
 
 // The expectations of every recorded case, one for each selection.
 constexpr std::array expectations{
-    Expectation{Selection::optimal, "expected-optimal.txt", "expected-status"},
-    Expectation{Selection::every_reported, "expected-all.txt", "expected-status-all"},
+    Expectation{.selection = Selection::optimal,
+                .output_file = "expected-optimal.txt",
+                .status_file = "expected-status"},
+    Expectation{.selection = Selection::every_reported,
+                .output_file = "expected-all.txt",
+                .status_file = "expected-status-all"},
 };
 
 // A read size that splits most lines of a transcript across reads.
@@ -120,7 +124,8 @@ Reading reading_of(std::string_view recorded_case, const Options &options,
                    std::size_t chunk_bytes = mkatoms::io_chunk_bytes) {
     Transcribed transcription =
         transcribed(recorded_file(recorded_case, "output.txt"), options, chunk_bytes);
-    return Reading{std::move(transcription.output), result_text(transcription.result)};
+    return Reading{.output = std::move(transcription.output),
+                   .result = result_text(transcription.result)};
 }
 
 } // namespace

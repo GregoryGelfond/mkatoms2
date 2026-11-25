@@ -33,7 +33,7 @@ class AnswerSet {
     // Replaces the cost.
     void assign_cost(Cost cost);
 
-#if defined(__clang__)
+#ifdef __clang__
 #if __has_warning("-Wlifetime-safety-lifetimebound-violation")
 #pragma clang diagnostic push
     // clang cannot trace a transform view back to its object, so it reports a false violation here.
@@ -44,19 +44,19 @@ class AnswerSet {
     // Returns the entries in the order reported, viewing this answer set's storage.
     [[nodiscard]] auto entries() const MKATOMS_LIFETIME_BOUND {
         return entry_spans_ | std::views::transform([this](const EntrySpan &span) {
-                   return Entry{text_of(entry_line_, span.text), span.kind};
+                   return Entry{.text = text_of(entry_line_, span.text), .kind = span.kind};
                });
     }
 
     // Returns the assignments in the order reported, viewing this answer set's storage.
     [[nodiscard]] auto assignments() const MKATOMS_LIFETIME_BOUND {
         return assignment_spans_ | std::views::transform([this](const AssignmentSpan &span) {
-                   return Assignment{text_of(assignment_line_, span.variable),
-                                     text_of(assignment_line_, span.value)};
+                   return Assignment{.variable = text_of(assignment_line_, span.variable),
+                                     .value = text_of(assignment_line_, span.value)};
                });
     }
 
-#if defined(__clang__)
+#ifdef __clang__
 #if __has_warning("-Wlifetime-safety-lifetimebound-violation")
 #pragma clang diagnostic pop
 #endif
@@ -89,7 +89,8 @@ class AnswerSet {
 
     // Returns the text that span covers in line.
     [[nodiscard]] static std::string_view text_of(const std::string &line, Span span) {
-        return std::string_view{line}.substr(span.offset, span.length);
+        return std::string_view{line} | std::views::drop(span.offset) |
+               std::views::take(span.length);
     }
 
     std::string entry_line_;

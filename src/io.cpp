@@ -10,6 +10,7 @@
 #include <exception>
 #include <expected>
 #include <optional>
+#include <ranges>
 #include <span>
 #include <string>
 #include <string_view>
@@ -21,7 +22,7 @@ namespace mkatoms {
 
 namespace {
 
-#if defined(__clang__)
+#ifdef __clang__
 #pragma clang diagnostic push
 // The call to fwrite passes a view's own data and size.
 #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
@@ -32,11 +33,11 @@ std::size_t write_bytes(std::FILE *file, std::string_view bytes) noexcept {
     return std::fwrite(bytes.data(), 1, bytes.size(), file);
 }
 
-#if defined(__clang__)
+#ifdef __clang__
 #pragma clang diagnostic pop
 #endif
 
-#if defined(__clang__)
+#ifdef __clang__
 #pragma clang diagnostic push
 // resize_and_overwrite lends its buffer as a pointer and a size.
 #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-container"
@@ -45,7 +46,7 @@ std::size_t write_bytes(std::FILE *file, std::string_view bytes) noexcept {
 // Returns the bytes that resize_and_overwrite lends, as a span.
 std::span<char> lent_bytes(char *bytes, std::size_t size) noexcept { return {bytes, size}; }
 
-#if defined(__clang__)
+#ifdef __clang__
 #pragma clang diagnostic pop
 #endif
 
@@ -81,7 +82,7 @@ FileSink::FileSink(std::FILE &file) noexcept : file_{&file} {}
 
 std::expected<void, IoFailure> FileSink::write(std::string_view bytes) {
     if (write_bytes(file_, bytes) < bytes.size() || std::fflush(file_) != 0) {
-        return std::unexpected(IoFailure{IoFailure::Act::write_output, errno});
+        return std::unexpected(IoFailure{.act = IoFailure::Act::write_output, .error = errno});
     }
     return {};
 }
@@ -129,7 +130,8 @@ std::optional<std::string_view> LineReader::take_last_line() noexcept {
 }
 
 std::string_view LineReader::take_line(std::size_t end, std::size_t resume) noexcept {
-    const std::string_view line = std::string_view{buffer_}.substr(unread_, end - unread_);
+    const std::string_view line =
+        std::string_view{buffer_} | std::views::drop(unread_) | std::views::take(end - unread_);
     unread_ = resume;
     searched_ = resume;
     ++line_number_;

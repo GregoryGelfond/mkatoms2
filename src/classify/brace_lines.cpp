@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <expected>
 #include <optional>
+#include <ranges>
 #include <string_view>
 #include <utility>
 
@@ -36,7 +37,8 @@ std::optional<event::Entries> entries_of(std::string_view line) {
     if (!is_brace_line(line)) {
         return std::nullopt;
     }
-    return event::Entries{line.substr(1, line.size() - 2), Separator::comma_space};
+    return event::Entries{.line = line | std::views::drop(1) | std::views::take(line.size() - 2),
+                          .separator = Separator::comma_space};
 }
 
 // Whether a line reports a bound of the optimum.
@@ -56,9 +58,9 @@ bool is_brace_banner(std::string_view line, std::string_view banner_prefix) noex
     if (!line.starts_with(banner_prefix)) {
         return false;
     }
-    const std::string_view version = line.substr(banner_prefix.size());
+    const std::string_view version = line | std::views::drop(banner_prefix.size());
     const std::size_t major_length = leading_digit_count(version);
-    return major_length != 0 && version.substr(major_length).starts_with('.');
+    return major_length != 0 && (version | std::views::drop(major_length)).starts_with('.');
 }
 
 bool is_brace_line(std::string_view line) noexcept {
@@ -126,7 +128,7 @@ std::expected<Event, LineRefusalKind> BraceLines::listing_line(std::string_view 
         return event::Ignorable{};
     }
     if (line.starts_with(cost_prefix)) {
-        return reported_cost(line.substr(cost_prefix.size()));
+        return reported_cost(line | std::views::drop(cost_prefix.size()));
     }
     if (line == optimum_word) {
         stage_ = Stage::concluded;

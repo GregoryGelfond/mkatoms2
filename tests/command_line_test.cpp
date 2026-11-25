@@ -6,6 +6,7 @@
 #include "mkatoms/view.hpp"
 #include "printing.hpp" // IWYU pragma: keep
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
@@ -40,7 +41,7 @@ std::expected<Request, UsageError> request_of(const Arguments &arguments) {
 
 // Returns the command line that transcribes under options.
 std::expected<CommandLine, UsageError> transcribing(const Options &options) {
-    return CommandLine{Request::transcribe, options};
+    return CommandLine{.request = Request::transcribe, .options = options};
 }
 
 // Returns the usage error with a message.

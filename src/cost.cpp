@@ -52,9 +52,9 @@ std::expected<LevelledWeight, LineRefusalKind> levelled_weight(std::string_view 
     if (mark == std::string_view::npos) {
         return std::unexpected(LineRefusalKind::malformed_cost);
     }
-    return integer(text.substr(0, mark)).and_then([text, mark](std::int64_t weight) {
-        return integer(text.substr(mark + 1)).transform([weight](std::int64_t level) {
-            return LevelledWeight{level, weight};
+    return integer(text | std::views::take(mark)).and_then([text, mark](std::int64_t weight) {
+        return integer(text | std::views::drop(mark + 1)).transform([weight](std::int64_t level) {
+            return LevelledWeight{.level = level, .weight = weight};
         });
     });
 }

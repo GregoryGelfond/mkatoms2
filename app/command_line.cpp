@@ -10,7 +10,9 @@
 #include <array>
 #include <cstddef>
 #include <expected>
+#include <iterator>
 #include <optional>
+#include <ranges>
 #include <span>
 #include <string>
 #include <string_view>
@@ -90,12 +92,13 @@ struct LongOption {
 
 // Returns the long option that an argument beginning with the long option prefix gives.
 LongOption long_option_of(std::string_view argument) noexcept {
-    const std::string_view option = argument.substr(long_option_prefix.size());
+    const std::string_view option = argument | std::views::drop(long_option_prefix.size());
     const std::size_t separator = option.find(value_separator);
     if (separator == std::string_view::npos) {
-        return {option, std::nullopt};
+        return {.name = option, .value = std::nullopt};
     }
-    return {option.substr(0, separator), option.substr(separator + 1)};
+    return {.name = option | std::views::take(separator),
+            .value = option | std::views::drop(separator + 1)};
 }
 
 // Returns the flag whose short or long name, as names selects, is name, if one has it.
@@ -148,7 +151,7 @@ class CommandLineParser {
             read_long_option(argument);
         } else if (argument.starts_with(short_option_prefix) &&
                    argument.size() > short_option_prefix.size()) {
-            read_short_options(argument.substr(short_option_prefix.size()));
+            read_short_options(argument | std::views::drop(short_option_prefix.size()));
         } else {
             reject_positional_argument(argument);
         }
@@ -181,13 +184,14 @@ class CommandLineParser {
 
     // Reads clustered short options: flags, as in -am, then perhaps -s and its value, as in -swasp.
     void read_short_options(std::string_view cluster) {
-        const std::size_t solver_option = cluster.find(solver_short_name);
-        std::ranges::for_each(cluster.substr(0, solver_option),
+        const std::string_view::const_iterator solver_option =
+            std::ranges::find(cluster, solver_short_name);
+        std::ranges::for_each(std::string_view{cluster.begin(), solver_option},
                               [this](char name) { read_short_flag(name); });
-        if (solver_option == std::string_view::npos) {
+        if (solver_option == cluster.end()) {
             return;
         }
-        const std::string_view rest = cluster.substr(solver_option + 1);
+        const std::string_view rest{std::next(solver_option), cluster.end()};
         name_solver(std::string{short_option_prefix} + solver_short_name,
                     rest.empty() ? take_argument() : rest);
     }

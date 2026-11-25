@@ -9,6 +9,7 @@
 #include "streaming.hpp"
 #include "transcribing.hpp"
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
@@ -21,6 +22,7 @@
 #include <ranges>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -82,7 +84,8 @@ constexpr std::string_view rendered_answer_set = "a\n::endmodel\n";
 
 // Returns the failure that refuses a transcript at a line, with the line's excerpt.
 std::unexpected<Failure> refused(std::uint64_t line, RefusalKind kind, std::string excerpt) {
-    return std::unexpected(Failure{Refusal{line, kind, std::move(excerpt)}});
+    return std::unexpected(
+        Failure{Refusal{.line = line, .kind = kind, .excerpt = std::move(excerpt)}});
 }
 
 // Returns a failure to read or write as one of transcription.
@@ -110,7 +113,7 @@ std::string one_read_of_brace_answer_sets(std::string_view answer_set) {
 // Returns a DLV 2 transcript of one answer set of more atoms a than a chunk of output holds.
 std::string one_answer_set_beyond_a_chunk() {
     constexpr std::string_view atom_line = "a\n";
-    const std::size_t atoms = io_chunk_bytes / atom_line.size() + 1;
+    const std::size_t atoms = (io_chunk_bytes / atom_line.size()) + 1;
     return std::string{dlv_preamble} + "{" +
            (std::views::repeat(std::string_view{"a"}, atoms) |
             std::views::join_with(std::string_view{", "}) | std::ranges::to<std::string>()) +
@@ -120,7 +123,7 @@ std::string one_answer_set_beyond_a_chunk() {
 // Returns a clingo transcript of answer sets of the atom a, enough for the plain view to write more
 // than a number of chunks.
 std::string answer_sets_filling(std::size_t chunks) {
-    const std::size_t count = chunks * io_chunk_bytes / rendered_answer_set.size() + 1;
+    const std::size_t count = (chunks * io_chunk_bytes / rendered_answer_set.size()) + 1;
     return std::string{clingo_preamble} +
            (std::views::iota(std::size_t{1}, count + 1) |
             std::views::transform([](std::size_t number) {
@@ -282,9 +285,7 @@ TEST_CASE("an emitted answer set is written before the next read") {
     CollectingSink output;
     WatchingSource input{std::string{two_answer_sets}, output};
     REQUIRE(mkatoms::transcribe(input, output, {}).has_value());
-    const std::optional<std::string> output_before_b = input.output_before("b");
-    REQUIRE(output_before_b.has_value());
-    CHECK(*output_before_b == "a\n::endmodel\n");
+    CHECK(input.output_before("b") == "a\n::endmodel\n");
 }
 
 TEST_CASE("a failure to write the output is an I/O failure") {

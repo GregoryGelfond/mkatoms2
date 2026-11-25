@@ -110,8 +110,10 @@ std::vector<ReportedAnswerSet> restated_answer_sets(std::size_t number, const We
     const std::string text = "a" + std::to_string(number);
     return std::views::iota(std::size_t{0}, restatement_count + 1) |
            std::views::transform([&text, &weights](std::size_t position) {
-               return ReportedAnswerSet{text, weights,
-                                        position == 0 ? Role::improving : Role::restatement};
+               return ReportedAnswerSet{.text = text,
+                                        .weights = weights,
+                                        .role =
+                                            position == 0 ? Role::improving : Role::restatement};
            }) |
            std::ranges::to<std::vector>();
 }
@@ -131,7 +133,7 @@ std::vector<ReportedAnswerSet> improving_answer_sets(const std::vector<Weights> 
 std::vector<ReportedAnswerSet> optimal_answer_sets(const std::vector<std::string> &texts,
                                                    const Weights &optimum, Role role) {
     return texts | std::views::transform([&optimum, role](const std::string &text) {
-               return ReportedAnswerSet{text, optimum, role};
+               return ReportedAnswerSet{.text = text, .weights = optimum, .role = role};
            }) |
            std::ranges::to<std::vector>();
 }
@@ -185,15 +187,16 @@ rc::Gen<GeneratedRun> optimisation_run() {
         const std::vector<Weights> costs = *improving_costs(priorities);
         if (protocol == Protocol::zetesis) {
             const std::size_t optima = *rc::gen::inRange<std::size_t>(1, max_other_optima + 1);
-            return GeneratedRun{protocol, optimal_answer_sets(numbered_texts("s", optima),
-                                                              costs.back(), Role::settled)};
+            return GeneratedRun{.protocol = protocol,
+                                .answer_sets = optimal_answer_sets(numbered_texts("s", optima),
+                                                                   costs.back(), Role::settled)};
         }
         std::vector<ReportedAnswerSet> answer_sets =
             improving_answer_sets(costs, restatement_counts(protocol, costs.size()));
         const std::vector<ReportedAnswerSet> ending =
             ending_answer_sets(protocol, answer_sets.back().text, costs.back());
         answer_sets.insert(answer_sets.end(), ending.begin(), ending.end());
-        return GeneratedRun{protocol, std::move(answer_sets)};
+        return GeneratedRun{.protocol = protocol, .answer_sets = std::move(answer_sets)};
     });
 }
 
@@ -208,7 +211,8 @@ std::string positional_text(const Weights &weights) {
 std::string levelled_text(const Weights &weights) {
     return std::views::iota(std::size_t{0}, weights.size()) |
            std::views::transform([&weights](std::size_t index) {
-               return std::to_string(weights[index]) + "@" + std::to_string(weights.size() - index);
+               return std::to_string(weights.at(index)) + "@" +
+                      std::to_string(weights.size() - index);
            }) |
            std::views::join_with(' ') | std::ranges::to<std::string>();
 }
@@ -221,7 +225,8 @@ Events events_of_answer_set(const GeneratedRun &run, const ReportedAnswerSet &an
                    ? brace(answer_set.text)
                    : brace(answer_set.text, levelled_text(answer_set.weights));
     }
-    return Events{std::move(header), event::Entries{answer_set.text, mkatoms::Separator::space},
+    return Events{std::move(header),
+                  event::Entries{.line = answer_set.text, .separator = mkatoms::Separator::space},
                   cost_reported(Cost::positional(positional_text(answer_set.weights)))};
 }
 
@@ -240,7 +245,7 @@ Events events_of(const GeneratedRun &run) {
                                             : mkatoms::Event{event::AnswerBegins{}});
         }) |
         std::views::join | std::ranges::to<Events>();
-    events.push_back(event::OptimumProven{});
+    events.emplace_back(event::OptimumProven{});
     return events;
 }
 
@@ -285,7 +290,7 @@ Weights weights_of(const GeneratedRun &run, const std::string &text) {
 bool is_subsequence(const Texts &part, const Texts &whole) {
     const std::size_t matched = std::ranges::fold_left(
         whole, std::size_t{0}, [&part](std::size_t found, const std::string &text) {
-            return found < part.size() && part[found] == text ? found + 1 : found;
+            return found < part.size() && part.at(found) == text ? found + 1 : found;
         });
     return matched == part.size();
 }

@@ -2,7 +2,10 @@
 
 #include "printing.hpp" // IWYU pragma: keep
 
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/catch_tostring.hpp>
+#include <cstddef>
 #include <rapidcheck.h>
 
 #include <cstdint>
@@ -77,14 +80,16 @@ rc::Gen<std::string> quoted() {
 
 // Generates positive atoms that are symbolic constants.
 rc::Gen<GeneratedTerm> constant() {
-    return rc::gen::map(
-        symbol(), [](std::string text) { return GeneratedTerm{std::move(text), positive_atom}; });
+    return rc::gen::map(symbol(), [](std::string text) {
+        return GeneratedTerm{.text = std::move(text), .kind = positive_atom};
+    });
 }
 
 // Generates strongly negated symbolic constants.
 rc::Gen<GeneratedTerm> negated_constant() {
-    return rc::gen::map(
-        symbol(), [](const std::string &text) { return GeneratedTerm{"-" + text, negated_atom}; });
+    return rc::gen::map(symbol(), [](const std::string &text) {
+        return GeneratedTerm{.text = "-" + text, .kind = negated_atom};
+    });
 }
 
 // Generates terms without parentheses.
@@ -92,10 +97,15 @@ rc::Gen<GeneratedTerm> leaf() {
     return rc::gen::oneOf(
         constant(), negated_constant(),
         rc::gen::map(integer(),
-                     [](std::string text) { return GeneratedTerm{std::move(text), shown_term}; }),
+                     [](std::string text) {
+                         return GeneratedTerm{.text = std::move(text), .kind = shown_term};
+                     }),
         rc::gen::map(quoted(),
-                     [](std::string text) { return GeneratedTerm{std::move(text), shown_term}; }),
-        rc::gen::element(GeneratedTerm{"#inf", shown_term}, GeneratedTerm{"#sup", shown_term}));
+                     [](std::string text) {
+                         return GeneratedTerm{.text = std::move(text), .kind = shown_term};
+                     }),
+        rc::gen::element(GeneratedTerm{.text = "#inf", .kind = shown_term},
+                         GeneratedTerm{.text = "#sup", .kind = shown_term}));
 }
 
 // Generates the terms of a group, at most max_group_size of them.
@@ -115,7 +125,8 @@ std::string comma_joined(const std::vector<GeneratedTerm> &terms) {
 rc::Gen<GeneratedTerm> function(const rc::Gen<GeneratedTerm> &term) {
     return rc::gen::apply(
         [](const GeneratedTerm &name, const std::vector<GeneratedTerm> &arguments) {
-            return GeneratedTerm{name.text + "(" + comma_joined(arguments) + ")", name.kind};
+            return GeneratedTerm{.text = name.text + "(" + comma_joined(arguments) + ")",
+                                 .kind = name.kind};
         },
         rc::gen::oneOf(constant(), negated_constant()), group(term));
 }
@@ -125,18 +136,17 @@ rc::Gen<GeneratedTerm> tuple(const rc::Gen<GeneratedTerm> &term) {
     return rc::gen::apply(
         [](const std::vector<GeneratedTerm> &terms, const std::string &ending) {
             const std::string close = terms.empty() ? ")" : ending;
-            return GeneratedTerm{"(" + comma_joined(terms) + close, shown_term};
+            return GeneratedTerm{.text = "(" + comma_joined(terms) + close, .kind = shown_term};
         },
         group(term), rc::gen::element(std::string{")"}, std::string{",)"}));
 }
 
 // Generates terms nested at most depth deep.
 rc::Gen<GeneratedTerm> term(int depth) {
-    if (depth == 0) {
-        return leaf();
-    }
-    const auto inner = term(depth - 1);
-    return rc::gen::oneOf(leaf(), function(inner), tuple(inner));
+    return std::ranges::fold_left(std::views::iota(0, depth), leaf(),
+                                  [](const rc::Gen<GeneratedTerm> &inner, int /*level*/) {
+                                      return rc::gen::oneOf(leaf(), function(inner), tuple(inner));
+                                  });
 }
 
 // Returns the texts of generated terms joined by a separator.
@@ -149,7 +159,7 @@ std::string joined(const std::vector<GeneratedTerm> &generated, Separator separa
 // Returns generated terms as the entries splitting is to give.
 std::vector<Entry> as_entries(const std::vector<GeneratedTerm> &generated) {
     return generated | std::views::transform([](const GeneratedTerm &term) {
-               return Entry{term.text, term.kind};
+               return Entry{.text = term.text, .kind = term.kind};
            }) |
            std::ranges::to<std::vector>();
 }

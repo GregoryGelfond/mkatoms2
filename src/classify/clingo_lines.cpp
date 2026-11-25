@@ -18,6 +18,6 @@ std::expected<Event, LineRefusalKind> ClingoLines::classify(std::string_view lin
     return clasp_.classify(line);
 }
 
-std::optional<Event> ClingoLines::finish() const noexcept { return clasp_.finish(); }
+std::optional<Event> ClingoLines::finish() noexcept { return ClaspLines::finish(); }
 
 } // namespace mkatoms

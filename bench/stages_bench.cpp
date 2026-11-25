@@ -43,10 +43,14 @@ struct TranscribeBenchmark {
 
 // The benchmarks of transcribe in memory, one of each transcript shape.
 constexpr std::array transcribe_benchmarks{
-    TranscribeBenchmark{"transcribe/many-small", TranscriptShape::many_small, 100'000},
-    TranscribeBenchmark{"transcribe/one-huge", TranscriptShape::one_huge, 100'000},
-    TranscribeBenchmark{"transcribe/strings", TranscriptShape::strings, 10'000},
-    TranscribeBenchmark{"transcribe/optimisation", TranscriptShape::optimisation, 10'000},
+    TranscribeBenchmark{
+        .name = "transcribe/many-small", .shape = TranscriptShape::many_small, .count = 100'000},
+    TranscribeBenchmark{
+        .name = "transcribe/one-huge", .shape = TranscriptShape::one_huge, .count = 100'000},
+    TranscribeBenchmark{
+        .name = "transcribe/strings", .shape = TranscriptShape::strings, .count = 10'000},
+    TranscribeBenchmark{
+        .name = "transcribe/optimisation", .shape = TranscriptShape::optimisation, .count = 10'000},
 };
 
 // Returns the lines of a text, without their newlines.
@@ -185,6 +189,7 @@ class ConsoleContextCorrectingReporter final : public benchmark::BenchmarkReport
 } // namespace
 
 // Measures each stage of transcription, and transcription itself on each transcript shape.
+// NOLINTNEXTLINE(bugprone-exception-escape): std::terminate names what ends the benchmarks
 int main(int argc, char **argv) {
     benchmark::Initialize(&argc, argv);
     if (benchmark::ReportUnrecognizedArguments(argc, argv)) {

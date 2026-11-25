@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <expected>
 #include <optional>
+#include <ranges>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -20,7 +21,7 @@ EntryKind kind_of(std::string_view term) {
     if (begins_with_symbol(term)) {
         return EntryKind::positive_atom;
     }
-    if (term.starts_with('-') && begins_with_symbol(term.substr(1))) {
+    if (term.starts_with('-') && begins_with_symbol(term | std::views::drop(1))) {
         return EntryKind::negated_atom;
     }
     return EntryKind::shown_term;
@@ -40,8 +41,8 @@ std::string_view spelling(Separator separator) noexcept {
 
 std::optional<Entry> leading_entry(TermScanner &scanner, std::string_view text) {
     return scanner.term_length(text).transform([text](std::size_t length) {
-        const std::string_view term = text.substr(0, length);
-        return Entry{term, kind_of(term)};
+        const std::string_view term = text | std::views::take(length);
+        return Entry{.text = term, .kind = kind_of(term)};
     });
 }
 

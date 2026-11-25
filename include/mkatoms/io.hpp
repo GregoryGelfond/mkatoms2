@@ -39,6 +39,14 @@ class ByteSource {
 
     // Reads into the front of buffer, which is not empty, returning how many; none means the end.
     [[nodiscard]] virtual std::expected<std::size_t, IoFailure> read(std::span<char> buffer) = 0;
+
+  protected:
+    // Made, copied and moved only as a part of the source that derives from it.
+    ByteSource() = default;
+    ByteSource(const ByteSource &) = default;
+    ByteSource(ByteSource &&) = default;
+    ByteSource &operator=(const ByteSource &) = default;
+    ByteSource &operator=(ByteSource &&) = default;
 };
 
 // Takes the bytes written to it, a write at a time.
@@ -48,6 +56,14 @@ class ByteSink {
 
     // Writes bytes, delivering them before it returns.
     [[nodiscard]] virtual std::expected<void, IoFailure> write(std::string_view bytes) = 0;
+
+  protected:
+    // Made, copied and moved only as a part of the sink that derives from it.
+    ByteSink() = default;
+    ByteSink(const ByteSink &) = default;
+    ByteSink(ByteSink &&) = default;
+    ByteSink &operator=(const ByteSink &) = default;
+    ByteSink &operator=(ByteSink &&) = default;
 };
 
 // Gives the bytes of a C stream, such as standard input, as they arrive.

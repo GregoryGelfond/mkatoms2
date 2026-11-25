@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <expected>
 #include <optional>
+#include <ranges>
 #include <string_view>
 #include <vector>
 
@@ -24,13 +25,14 @@ std::optional<Assignment> leading_assignment(TermScanner &scanner, std::string_v
     if (!variable_length) {
         return std::nullopt;
     }
-    const std::string_view after_variable = text.substr(*variable_length);
+    const std::string_view after_variable = text | std::views::drop(*variable_length);
     if (!after_variable.starts_with(equals_sign)) {
         return std::nullopt;
     }
-    const std::string_view after_equals = after_variable.substr(equals_sign.size());
+    const std::string_view after_equals = after_variable | std::views::drop(equals_sign.size());
     return integer_length(after_equals).transform([&](std::size_t value_length) {
-        return Assignment{text.substr(0, *variable_length), after_equals.substr(0, value_length)};
+        return Assignment{.variable = text | std::views::take(*variable_length),
+                          .value = after_equals | std::views::take(value_length)};
     });
 }
 

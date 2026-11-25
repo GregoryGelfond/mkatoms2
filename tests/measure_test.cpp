@@ -1,5 +1,6 @@
 #include "running.hpp"
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/generators/catch_generators_range.hpp>
@@ -76,9 +77,8 @@ TEST_CASE("the measurement script fails on a build directory without one of its 
     CAPTURE(missing);
     const TemporaryDirectory directory;
     for (const std::string_view program :
-         programs_run | std::views::filter([missing](std::string_view each) {
-             return each != missing;
-         })) {
+         programs_run |
+             std::views::filter([missing](std::string_view each) { return each != missing; })) {
         place_failing_program(directory.file(program));
     }
     const std::vector<std::string> contents = contents_of_directory(directory.path());

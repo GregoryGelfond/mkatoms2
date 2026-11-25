@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <expected>
 #include <optional>
+#include <ranges>
 #include <string_view>
 #include <utility>
 #include <variant>
@@ -72,15 +73,15 @@ struct MeaningfulKey {
 
 // The keys of the summary statistics that change the run's meaning.
 constexpr std::array meaningful_keys{
-    MeaningfulKey{"INTERRUPTED", Meaning::search_cut_short},
-    MeaningfulKey{"TIME LIMIT", Meaning::search_cut_short},
-    MeaningfulKey{"Models", Meaning::model_count},
-    MeaningfulKey{"Optimum", Meaning::optimum},
-    MeaningfulKey{"Optimal", Meaning::optimisation},
-    MeaningfulKey{"Optimization", Meaning::optimisation},
-    MeaningfulKey{"Brave", Meaning::consequence_mode},
-    MeaningfulKey{"Cautious", Meaning::consequence_mode},
-    MeaningfulKey{"Consequences", Meaning::consequence_mode},
+    MeaningfulKey{.key = "INTERRUPTED", .meaning = Meaning::search_cut_short},
+    MeaningfulKey{.key = "TIME LIMIT", .meaning = Meaning::search_cut_short},
+    MeaningfulKey{.key = "Models", .meaning = Meaning::model_count},
+    MeaningfulKey{.key = "Optimum", .meaning = Meaning::optimum},
+    MeaningfulKey{.key = "Optimal", .meaning = Meaning::optimisation},
+    MeaningfulKey{.key = "Optimization", .meaning = Meaning::optimisation},
+    MeaningfulKey{.key = "Brave", .meaning = Meaning::consequence_mode},
+    MeaningfulKey{.key = "Cautious", .meaning = Meaning::consequence_mode},
+    MeaningfulKey{.key = "Consequences", .meaning = Meaning::consequence_mode},
 };
 
 // Returns text without the spaces around it.
@@ -89,7 +90,8 @@ std::string_view trimmed(std::string_view text) {
     if (first == std::string_view::npos) {
         return {};
     }
-    return text.substr(first, text.find_last_not_of(' ') - first + 1);
+    return text | std::views::drop(first) |
+           std::views::take(text.find_last_not_of(' ') - first + 1);
 }
 
 // Returns the statistic a line states, if it has the shape key : value.
@@ -98,16 +100,17 @@ std::optional<Statistic> statistic_of(std::string_view line) {
     if (separator == std::string_view::npos) {
         return std::nullopt;
     }
-    const std::string_view key = trimmed(line.substr(0, separator));
+    const std::string_view key = trimmed(line | std::views::take(separator));
     if (key.empty()) {
         return std::nullopt;
     }
-    return Statistic{key, line.substr(separator + statistic_separator.size())};
+    return Statistic{.key = key,
+                     .value = line | std::views::drop(separator + statistic_separator.size())};
 }
 
 // Returns what a summary statistic means for the run, if its key changes the run's meaning.
 std::optional<Meaning> meaning_of(std::string_view key) {
-    const auto found = std::ranges::find(meaningful_keys, key, &MeaningfulKey::key);
+    const auto *const found = std::ranges::find(meaningful_keys, key, &MeaningfulKey::key);
     if (found == meaningful_keys.end()) {
         return std::nullopt;
     }
@@ -133,19 +136,21 @@ std::optional<AnswerHeader> answer_header_of(std::string_view line) {
     if (!line.starts_with(clingo_family::answer_prefix)) {
         return std::nullopt;
     }
-    const std::string_view rest = line.substr(clingo_family::answer_prefix.size());
+    const std::string_view rest = line | std::views::drop(clingo_family::answer_prefix.size());
     const std::size_t time_start = rest.find(time_prefix);
     if (time_start == std::string_view::npos) {
-        return clingo_family::decimal(rest).transform(
-            [](std::uint64_t number) { return AnswerHeader{number, std::nullopt}; });
+        return clingo_family::decimal(rest).transform([](std::uint64_t number) {
+            return AnswerHeader{.number = number, .time = std::nullopt};
+        });
     }
     if (!rest.ends_with(time_suffix)) {
         return std::nullopt;
     }
-    std::string_view time = rest.substr(time_start + time_prefix.size());
+    std::string_view time = rest | std::views::drop(time_start + time_prefix.size());
     time.remove_suffix(time_suffix.size());
-    return clingo_family::decimal(rest.substr(0, time_start))
-        .transform([time](std::uint64_t number) { return AnswerHeader{number, time}; });
+    return clingo_family::decimal(rest | std::views::take(time_start))
+        .transform(
+            [time](std::uint64_t number) { return AnswerHeader{.number = number, .time = time}; });
 }
 
 } // namespace
@@ -154,11 +159,12 @@ bool is_clasp_banner(std::string_view line, std::string_view banner_name) noexce
     if (!line.starts_with(banner_name)) {
         return false;
     }
-    const std::string_view rest = line.substr(banner_name.size());
+    const std::string_view rest = line | std::views::drop(banner_name.size());
     return rest.starts_with(version_mark) &&
-           clingo_family::begins_with_version(rest.substr(version_mark.size()));
+           clingo_family::begins_with_version(rest | std::views::drop(version_mark.size()));
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape): transform reads the value only once there is one
 bool is_timed_answer_header(std::string_view line) noexcept {
     const std::optional<AnswerHeader> header = answer_header_of(line);
     return header.has_value() && header->time.has_value();
@@ -183,7 +189,7 @@ std::expected<Event, LineRefusalKind> ClaspLines::classify(std::string_view line
     std::unreachable();
 }
 
-std::optional<Event> ClaspLines::finish() const noexcept { return std::nullopt; }
+std::optional<Event> ClaspLines::finish() noexcept { return std::nullopt; }
 
 std::expected<Event, LineRefusalKind> ClaspLines::preamble_line(std::string_view line) {
     if (line == solving_line) {
@@ -205,7 +211,7 @@ std::expected<Event, LineRefusalKind> ClaspLines::entry_line(std::string_view li
         return std::unexpected(LineRefusalKind::unsupported_mode);
     }
     stage_ = Stage::after_entries;
-    return event::Entries{line, Separator::space};
+    return event::Entries{.line = line, .separator = Separator::space};
 }
 
 std::expected<Event, LineRefusalKind> ClaspLines::after_entries_line(std::string_view line) {
@@ -217,7 +223,7 @@ std::expected<Event, LineRefusalKind> ClaspLines::after_entries_line(std::string
     if (answer_without_cost_line_ == AnswerWithoutCostLine::completed) {
         return std::unexpected(LineRefusalKind::unsupported_mode);
     }
-    return clingo_family::reported_cost(line.substr(clingo_family::cost_prefix.size()));
+    return clingo_family::reported_cost(line | std::views::drop(clingo_family::cost_prefix.size()));
 }
 
 std::optional<std::expected<Event, LineRefusalKind>>
@@ -302,7 +308,7 @@ std::expected<Event, LineRefusalKind> ClaspLines::model_count(std::string_view c
         return event::SearchExhausted{};
     }
     if (!count.ends_with(more_models_mark) ||
-        !clingo_family::decimal(count.substr(0, count.size() - more_models_mark.size()))) {
+        !clingo_family::decimal(count | std::views::take(count.size() - more_models_mark.size()))) {
         return std::unexpected(LineRefusalKind::unrecognised_line);
     }
     if (stage_ == Stage::incomplete_run_summary) {
@@ -311,8 +317,7 @@ std::expected<Event, LineRefusalKind> ClaspLines::model_count(std::string_view c
     return event::SearchStoppedAtLimit{};
 }
 
-std::expected<Event, LineRefusalKind>
-ClaspLines::detailed_statistics_line(std::string_view line) const {
+std::expected<Event, LineRefusalKind> ClaspLines::detailed_statistics_line(std::string_view line) {
     if (starts_or_concludes(line)) {
         return std::unexpected(LineRefusalKind::unsupported_mode);
     }

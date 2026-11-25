@@ -71,7 +71,7 @@ class RecordingSink final : public mkatoms::AnswerSink {
 // Consumes events in order, then finishes, stopping at the first failure.
 template <std::ranges::input_range EventRange>
 std::expected<mkatoms::Outcome, mkatoms::AssemblyFailure> assemble(mkatoms::Assembler &assembler,
-                                                                   EventRange &&events) {
+                                                                   const EventRange &events) {
     for (const mkatoms::Event &event : events) {
         const std::expected<void, mkatoms::AssemblyFailure> consumed = assembler.consume(event);
         if (!consumed) {

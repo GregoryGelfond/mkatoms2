@@ -32,7 +32,7 @@ std::expected<void, mkatoms::IoFailure> DiscardingSink::write(std::string_view /
 }
 
 FailingSource::FailingSource(std::string text, mkatoms::IoFailure failure)
-    : text_{std::move(text), mkatoms::io_chunk_bytes}, failure_{std::move(failure)} {}
+    : text_{std::move(text), mkatoms::io_chunk_bytes}, failure_{failure} {}
 
 std::expected<std::size_t, mkatoms::IoFailure> FailingSource::read(std::span<char> buffer) {
     return text_.read(buffer).and_then(
@@ -63,7 +63,7 @@ std::expected<std::size_t, mkatoms::IoFailure> WatchingSource::read(std::span<ch
     const std::size_t newline = rest.find('\n');
     const std::size_t line_bytes = newline == std::string_view::npos ? rest.size() : newline + 1;
     const std::string_view line = rest.substr(0, std::min(line_bytes, buffer.size()));
-    reads_.push_back(Read{std::string{line}, output_->bytes()});
+    reads_.push_back(Read{.line = std::string{line}, .output_before = output_->bytes()});
     std::ranges::copy(line, buffer.begin());
     served_ += line.size();
     return line.size();
@@ -77,7 +77,7 @@ std::optional<std::string> WatchingSource::output_before(std::string_view line) 
     return served->output_before;
 }
 
-FailingSink::FailingSink(mkatoms::IoFailure failure) : failure_{std::move(failure)} {}
+FailingSink::FailingSink(mkatoms::IoFailure failure) : failure_{failure} {}
 
 std::expected<void, mkatoms::IoFailure> FailingSink::write(std::string_view /*bytes*/) {
     if (failed_ == Failed::already) {

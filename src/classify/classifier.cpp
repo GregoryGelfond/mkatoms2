@@ -44,17 +44,17 @@ struct Banner {
 
 // Each solver's banner, as its classifier spells it.
 constexpr std::array banners{
-    Banner{ClingoLines::is_banner, Solver::clingo},
-    Banner{ClingconLines::is_banner, Solver::clingcon},
-    Banner{ZetesisLines::is_banner, Solver::zetesis},
-    Banner{DlvLines::is_banner, Solver::dlv},
-    Banner{WaspLines::is_banner, Solver::wasp},
+    Banner{.is_banner = ClingoLines::is_banner, .solver = Solver::clingo},
+    Banner{.is_banner = ClingconLines::is_banner, .solver = Solver::clingcon},
+    Banner{.is_banner = ZetesisLines::is_banner, .solver = Solver::zetesis},
+    Banner{.is_banner = DlvLines::is_banner, .solver = Solver::dlv},
+    Banner{.is_banner = WaspLines::is_banner, .solver = Solver::wasp},
 };
 
 } // namespace
 
 std::optional<Solver> solver_of_banner(std::string_view line) noexcept {
-    const auto found = std::ranges::find_if(
+    const auto *const found = std::ranges::find_if(
         banners, [line](const Banner &banner) { return banner.is_banner(line); });
     if (found == banners.end()) {
         return std::nullopt;
@@ -64,6 +64,7 @@ std::optional<Solver> solver_of_banner(std::string_view line) noexcept {
 
 Classifier::Classifier(Solver solver) : lines_{lines_of(solver)} {}
 
+// NOLINTNEXTLINE(bugprone-exception-escape): lines_ is never valueless, so std::visit cannot throw
 Solver Classifier::solver() const noexcept {
     return std::visit([](const auto &lines) { return solver_of(lines); }, lines_);
 }
@@ -78,6 +79,7 @@ std::expected<Event, LineRefusalKind> Classifier::classify(std::string_view line
     return std::visit([line](auto &lines) { return lines.classify(line); }, lines_);
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape): lines_ is never valueless, so std::visit cannot throw
 std::optional<Event> Classifier::finish() const noexcept {
     return std::visit([](const auto &lines) { return lines.finish(); }, lines_);
 }

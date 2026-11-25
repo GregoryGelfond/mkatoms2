@@ -165,19 +165,23 @@ template <> struct StringMaker<mkatoms::Cost> {
 template <> struct StringMaker<mkatoms::Event> {
     // Prints each kind of event.
     struct Printer {
-        std::string operator()(const mkatoms::event::Preamble &) const { return "Preamble"; }
-        std::string operator()(const mkatoms::event::Ignorable &) const { return "Ignorable"; }
-        std::string operator()(const mkatoms::event::AnswerBegins &) const {
+        std::string operator()(const mkatoms::event::Preamble & /*event*/) const {
+            return "Preamble";
+        }
+        std::string operator()(const mkatoms::event::Ignorable & /*event*/) const {
+            return "Ignorable";
+        }
+        std::string operator()(const mkatoms::event::AnswerBegins & /*event*/) const {
             return "AnswerBegins";
         }
-        std::string operator()(const mkatoms::event::SettledAnswersFollow &) const {
+        std::string operator()(const mkatoms::event::SettledAnswersFollow & /*event*/) const {
             return "SettledAnswersFollow";
         }
         std::string operator()(const mkatoms::event::Entries &entries) const {
             return "Entries{" + Detail::stringify(entries.line) + ", " +
                    Detail::stringify(entries.separator) + "}";
         }
-        std::string operator()(const mkatoms::event::AssignmentsFollow &) const {
+        std::string operator()(const mkatoms::event::AssignmentsFollow & /*event*/) const {
             return "AssignmentsFollow";
         }
         std::string operator()(const mkatoms::event::Assignments &assignments) const {
@@ -186,30 +190,36 @@ template <> struct StringMaker<mkatoms::Event> {
         std::string operator()(const mkatoms::event::CostReported &reported) const {
             return "CostReported{" + Detail::stringify(reported.cost) + "}";
         }
-        std::string operator()(const mkatoms::event::OptimumProven &) const {
+        std::string operator()(const mkatoms::event::OptimumProven & /*event*/) const {
             return "OptimumProven";
         }
-        std::string operator()(const mkatoms::event::Satisfiable &) const { return "Satisfiable"; }
-        std::string operator()(const mkatoms::event::Unsatisfiable &) const {
+        std::string operator()(const mkatoms::event::Satisfiable & /*event*/) const {
+            return "Satisfiable";
+        }
+        std::string operator()(const mkatoms::event::Unsatisfiable & /*event*/) const {
             return "Unsatisfiable";
         }
-        std::string operator()(const mkatoms::event::Unknown &) const { return "Unknown"; }
-        std::string operator()(const mkatoms::event::SearchExhausted &) const {
+        std::string operator()(const mkatoms::event::Unknown & /*event*/) const {
+            return "Unknown";
+        }
+        std::string operator()(const mkatoms::event::SearchExhausted & /*event*/) const {
             return "SearchExhausted";
         }
-        std::string operator()(const mkatoms::event::SearchStoppedAtLimit &) const {
+        std::string operator()(const mkatoms::event::SearchStoppedAtLimit & /*event*/) const {
             return "SearchStoppedAtLimit";
         }
-        std::string operator()(const mkatoms::event::SearchCutShort &) const {
+        std::string operator()(const mkatoms::event::SearchCutShort & /*event*/) const {
             return "SearchCutShort";
         }
-        std::string operator()(const mkatoms::event::OptimisationReported &) const {
+        std::string operator()(const mkatoms::event::OptimisationReported & /*event*/) const {
             return "OptimisationReported";
         }
-        std::string operator()(const mkatoms::event::CostsNotOptimised &) const {
+        std::string operator()(const mkatoms::event::CostsNotOptimised & /*event*/) const {
             return "CostsNotOptimised";
         }
-        std::string operator()(const mkatoms::event::Postamble &) const { return "Postamble"; }
+        std::string operator()(const mkatoms::event::Postamble & /*event*/) const {
+            return "Postamble";
+        }
     };
 
     static std::string convert(const mkatoms::Event &event) { return std::visit(Printer{}, event); }
@@ -217,6 +227,7 @@ template <> struct StringMaker<mkatoms::Event> {
 
 // Prints an ordering as its outcome.
 template <> struct StringMaker<std::partial_ordering> {
+    // NOLINTNEXTLINE(modernize-use-string-view): Catch2 has each convert return a std::string
     static std::string convert(std::partial_ordering ordering) {
         if (std::is_lt(ordering)) {
             return "less";

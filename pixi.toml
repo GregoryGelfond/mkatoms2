@@ -48,3 +48,7 @@ bench-gcc = "cmake --preset gcc-libstdcxx-release && cmake --build --preset gcc-
 # Runs both; extra arguments reach both runs of the measurement script.
 bench = "sh -c 'pixi run bench-clang \"$@\" && pixi run bench-gcc \"$@\"' bench"
 plain-build = "sh tools/plain-build.sh"
+# clang-tidy over the sources of the clang debug build, eight files at a time.
+tidy = "cmake --preset clang-libcxx-debug && run-clang-tidy -quiet -j 8 -p build/clang-libcxx-debug \"^$PIXI_PROJECT_ROOT/(src|app|tests|fuzz|bench)/\""
+format-check = "sh -c 'git ls-files -z --cached --others --exclude-standard -- \"*.cpp\" \"*.hpp\" | xargs -0 clang-format --dry-run --Werror'"
+format = "sh -c 'git ls-files -z --cached --others --exclude-standard -- \"*.cpp\" \"*.hpp\" | xargs -0 clang-format -i'"

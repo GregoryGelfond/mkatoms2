@@ -124,8 +124,7 @@ TEST_CASE("an answer set has no cost until one is assigned") {
     AnswerSet answer_set = with_entries("a");
     CHECK_FALSE(answer_set.cost().has_value());
     answer_set.assign_cost(positional("1 0"));
-    REQUIRE(answer_set.cost().has_value());
-    CHECK(*answer_set.cost() == positional("1 0"));
+    CHECK(answer_set.cost() == positional("1 0"));
 }
 
 TEST_CASE("a malformed entry line is refused and leaves no entries") {

@@ -3,6 +3,7 @@
 #include "mkatoms/refusal.hpp"
 #include "printing.hpp" // IWYU pragma: keep
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
@@ -51,13 +52,13 @@ TEST_CASE("malformed assignments are refused") {
 }
 
 TEST_CASE("splitting assignments replaces those held before") {
-    std::vector<Assignment> assignments{{"stale", "0"}};
+    std::vector<Assignment> assignments{{.variable = "stale", .value = "0"}};
     CHECK(mkatoms::split_assignments("x=1", assignments).has_value());
     CHECK(assignments == std::vector<Assignment>{{"x", "1"}});
 }
 
 TEST_CASE("a refused assignment line leaves no assignments") {
-    std::vector<Assignment> assignments{{"stale", "0"}};
+    std::vector<Assignment> assignments{{.variable = "stale", .value = "0"}};
     CHECK_FALSE(mkatoms::split_assignments("x=1 y=", assignments).has_value());
     CHECK(assignments.empty());
 }

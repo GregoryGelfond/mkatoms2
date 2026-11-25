@@ -2,6 +2,8 @@
 #include "mkatoms/transcribe.hpp"
 #include "streaming.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <ranges>
@@ -39,8 +41,9 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size
     if (input.size() < input_header_bytes) {
         return 0;
     }
-    const std::uint8_t options_byte = input[0];
-    const std::uint8_t read_size_byte = input[1];
+    std::array<std::uint8_t, input_header_bytes> input_header{};
+    std::ranges::copy(input.first<input_header_bytes>(), input_header.begin());
+    const auto [options_byte, read_size_byte] = input_header;
     ChunkedSource transcript{transcript_of(input.subspan(input_header_bytes)),
                              read_size_selected_by(read_size_byte)};
     DiscardingSink output;

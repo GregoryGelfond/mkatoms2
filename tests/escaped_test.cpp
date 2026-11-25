@@ -54,6 +54,7 @@ TEST_CASE("a well-formed character at or above U+00A0 passes unchanged") {
 }
 
 TEST_CASE("a bidirectional formatting character is written as an escape per byte") {
+    // NOLINTBEGIN(misc-misleading-bidirectional): each character is spelled in escapes
     const auto [character, escapes] = GENERATE(table<std::string_view, std::string_view>({
         {"\xD8\x9C", R"(\xd8\x9c)"},         // U+061C
         {"\xE2\x80\x8E", R"(\xe2\x80\x8e)"}, // U+200E
@@ -68,6 +69,7 @@ TEST_CASE("a bidirectional formatting character is written as an escape per byte
         {"\xE2\x81\xA8", R"(\xe2\x81\xa8)"}, // U+2068
         {"\xE2\x81\xA9", R"(\xe2\x81\xa9)"}, // U+2069
     }));
+    // NOLINTEND(misc-misleading-bidirectional)
     CHECK(escaped(character) == escapes);
 }
 

@@ -5,6 +5,7 @@
 #include "stream_reading.hpp"
 #include "streaming.hpp"
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
@@ -65,7 +66,7 @@ std::expected<Lines, IoFailure> lines_of(std::string text, std::size_t chunk_byt
 // Returns a line of a length, cycling through the decimal digits.
 std::string digit_line(std::size_t length) {
     return std::views::iota(std::size_t{0}, length) | std::views::transform([](std::size_t index) {
-               return static_cast<char>('0' + index % 10);
+               return static_cast<char>('0' + (index % 10));
            }) |
            std::ranges::to<std::string>();
 }
@@ -79,7 +80,7 @@ File temporary_file(std::string_view contents) {
     REQUIRE(file != nullptr);
     REQUIRE(std::ranges::all_of(
         contents, [&file](char byte) { return std::fputc(byte, file.get()) != EOF; }));
-    std::rewind(file.get());
+    REQUIRE(std::fseek(file.get(), 0, SEEK_SET) == 0);
     return file;
 }
 
@@ -145,7 +146,7 @@ TEST_CASE("the end of the input keeps the last line's number") {
 }
 
 TEST_CASE("a read failure is reported") {
-    FailingSource source{"a\nb", IoFailure{IoFailure::Act::read_input, EIO}};
+    FailingSource source{"a\nb", IoFailure{.act = IoFailure::Act::read_input, .error = EIO}};
     CHECK(lines_of(source) == std::unexpected(IoFailure{IoFailure::Act::read_input, EIO}));
 }
 
@@ -161,20 +162,21 @@ TEST_CASE("a file source reads its file's bytes") {
 TEST_CASE("a file source returns the bytes a pipe holds without waiting for more") {
     std::array<int, 2> ends{};
     REQUIRE(::pipe(ends.data()) == 0);
-    const File reading{::fdopen(ends[0], "r")};
+    const auto [reading_end, writing_end] = ends;
+    const File reading{::fdopen(reading_end, "r")};
     REQUIRE(reading != nullptr);
     constexpr std::string_view held = "a\nb";
-    REQUIRE(::write(ends[1], held.data(), held.size()) == static_cast<::ssize_t>(held.size()));
+    REQUIRE(::write(writing_end, held.data(), held.size()) == static_cast<::ssize_t>(held.size()));
     FileSource source{*reading};
     std::array<char, small_file_bytes> buffer{};
     CHECK(source.read(buffer) == held.size());
-    static_cast<void>(::close(ends[1]));
+    static_cast<void>(::close(writing_end));
 }
 
 TEST_CASE("a read that a signal interrupts is repeated") {
     constexpr ::ssize_t count = 3;
     std::size_t reads = 0;
-    const auto interrupted_once = [&reads]() -> ::ssize_t {
+    const auto interrupted_once = [&reads] -> ::ssize_t {
         ++reads;
         if (reads == 1) {
             errno = EINTR;
@@ -186,7 +188,7 @@ TEST_CASE("a read that a signal interrupts is repeated") {
 }
 
 TEST_CASE("a read that fails otherwise is a failure stating its reason") {
-    const auto failing = []() -> ::ssize_t {
+    const auto failing = [] -> ::ssize_t {
         errno = EIO;
         return -1;
     };
@@ -207,7 +209,7 @@ TEST_CASE("a file sink writes its bytes to its file") {
     const File file = temporary_file("");
     FileSink sink{*file};
     REQUIRE(sink.write("a\nb").has_value());
-    std::rewind(file.get());
+    REQUIRE(std::fseek(file.get(), 0, SEEK_SET) == 0);
     CHECK(remaining_bytes(file.get()) == "a\nb");
 }
 
