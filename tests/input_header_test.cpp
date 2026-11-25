@@ -24,7 +24,7 @@ using mkatoms::Wrapping;
 
 TEST_CASE("an options byte's four low bits select the selection, the form, the wrapping and the "
           "marker") {
-    const auto [byte, options] = GENERATE(table<std::uint8_t, Options>({
+    const auto [byte, options] = GENERATE(table<unsigned, Options>({
         {0x00, Options{.solver = Solver::clingo}},
         {0x01, Options{.solver = Solver::clingo, .selection = Selection::every_reported}},
         {0x02, Options{.solver = Solver::clingo, .view = {.form = Form::facts}}},
@@ -37,11 +37,11 @@ TEST_CASE("an options byte's four low bits select the selection, the form, the w
                                 .marker = Marker::omitted}}},
     }));
     CAPTURE(byte);
-    CHECK(options_selected_by(byte) == options);
+    CHECK(options_selected_by(static_cast<std::uint8_t>(byte)) == options);
 }
 
 TEST_CASE("an options byte's four high bits name clingo, clingcon, zetesis, dlv and wasp in turn") {
-    const auto [byte, solver] = GENERATE(table<std::uint8_t, Solver>({
+    const auto [byte, solver] = GENERATE(table<unsigned, Solver>({
         {0x00, Solver::clingo},
         {0x10, Solver::clingcon},
         {0x20, Solver::zetesis},
@@ -49,22 +49,22 @@ TEST_CASE("an options byte's four high bits name clingo, clingcon, zetesis, dlv 
         {0x40, Solver::wasp},
     }));
     CAPTURE(byte);
-    CHECK(options_selected_by(byte) == Options{.solver = solver});
+    CHECK(options_selected_by(static_cast<std::uint8_t>(byte)) == Options{.solver = solver});
 }
 
 TEST_CASE("an options byte's four high bits select recognition for every number above wasp's") {
-    const auto byte = static_cast<std::uint8_t>(GENERATE(range(0x50, 0x100, 0x10)));
+    const unsigned byte = GENERATE(range(0x50U, 0x100U, 0x10U));
     CAPTURE(byte);
-    CHECK(options_selected_by(byte) == Options{.solver = std::nullopt});
+    CHECK(options_selected_by(static_cast<std::uint8_t>(byte)) == Options{.solver = std::nullopt});
 }
 
 TEST_CASE("a read-size byte selects reads of that many bytes, or of a whole chunk for 0") {
-    const auto [byte, read_size] = GENERATE(table<std::uint8_t, std::size_t>({
+    const auto [byte, read_size] = GENERATE(table<unsigned, std::size_t>({
         {0, mkatoms::io_chunk_bytes},
         {1, 1},
         {7, 7},
         {255, 255},
     }));
     CAPTURE(byte);
-    CHECK(read_size_selected_by(byte) == read_size);
+    CHECK(read_size_selected_by(static_cast<std::uint8_t>(byte)) == read_size);
 }

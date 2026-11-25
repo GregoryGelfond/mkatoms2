@@ -30,8 +30,8 @@ std::string transcript_of(std::span<const std::uint8_t> input) {
 
 } // namespace
 
-// Transcribes the bytes after the first two with the options that the first selects, reading them
-// in reads of the size that the second selects.
+// Transcribes the bytes after the input header with the options that its options byte selects, in
+// reads of the size that its read-size byte selects.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size);
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size) {
