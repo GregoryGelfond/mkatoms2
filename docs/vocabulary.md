@@ -329,6 +329,17 @@ The registry of the names mkatoms uses: one concept, one name.
   measures the time and peak memory of mkatoms and of mkatoms 2.20 on a generated transcript of
   each shape that both write alike. For any other command line, it writes its usage and fails
   before it creates anything.
+- **development build** (`MKATOMS_DEVELOPMENT`): a build with the development option, which
+  every preset switches on: every warning fatal, the g++ 16.2 check, and the tests, the
+  benchmarks, the fuzz target and mkatoms 2.20, with their downloads. Configuring the clang debug
+  preset also makes `build/compile_commands.json`, which the editor reads, a link to its
+  compilation database (`MKATOMS_LINK_COMPILATION_DATABASE`).
+- **plain build** (`tools/plain-build.sh`, `pixi run plain-build`): mkatoms built and installed
+  with `cmake -B`, `cmake --build` and `cmake --install` alone, without the development option:
+  the compiler's default warnings, any compiler, no tests and no downloads, and the command
+  alone installed, as `bin/mkatoms`. The script makes one in a scratch directory with the system
+  compiler and a cleared environment, fails if its configure fetched anything, and runs the
+  recorded-case check on the mkatoms it installs.
 - **recorded-case check** (`tools/check-recorded-cases.sh`): runs a given mkatoms on the
   transcript of every case under `tests/transcripts`, under each selection, naming the case's
   solver, or by recognition for a synthetic case. It fails unless each run writes the case's

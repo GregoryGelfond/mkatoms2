@@ -1,7 +1,13 @@
-cmake_minimum_required(VERSION 4.0)
+cmake_minimum_required(VERSION 3.23...4.0)
 project(mkatoms VERSION 3.0.0 LANGUAGES CXX)
 
-if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT CMAKE_CXX_COMPILER_VERSION MATCHES "^16\\.2\\.")
+option(MKATOMS_DEVELOPMENT
+       "Fatal warnings, the g++ 16.2 check, and the tests, benchmarks, fuzz target and oracle" OFF)
+option(MKATOMS_LINK_COMPILATION_DATABASE
+       "Make build/compile_commands.json, which the editor reads, a link to this build's" OFF)
+
+if(MKATOMS_DEVELOPMENT AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
+   AND NOT CMAKE_CXX_COMPILER_VERSION MATCHES "^16\\.2\\.")
     message(FATAL_ERROR "mkatoms builds with g++ 16.2, not g++ ${CMAKE_CXX_COMPILER_VERSION}")
 endif()
 
@@ -48,7 +54,25 @@ add_executable(mkatoms_command app/main.cpp)
 set_target_properties(mkatoms_command PROPERTIES OUTPUT_NAME mkatoms)
 target_link_libraries(mkatoms_command PRIVATE mkatoms_cli mkatoms_warnings)
 
+include(GNUInstallDirs)
+install(TARGETS mkatoms_command RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+
+if(NOT MKATOMS_DEVELOPMENT)
+    return()
+endif()
+
 enable_testing()
 add_subdirectory(tests)
 add_subdirectory(bench)
 add_subdirectory(fuzz)
+
+# build/compile_commands.json, a link to this build's compilation database.
+if(MKATOMS_LINK_COMPILATION_DATABASE)
+    set(editor_database "${PROJECT_SOURCE_DIR}/build/compile_commands.json")
+    cmake_path(RELATIVE_PATH CMAKE_BINARY_DIR BASE_DIRECTORY "${PROJECT_SOURCE_DIR}/build"
+               OUTPUT_VARIABLE linked_build)
+    file(CREATE_LINK "${linked_build}/compile_commands.json" "${editor_database}" SYMBOLIC)
+    add_test(NAME "the editor's compilation database is a link to this build's"
+             COMMAND sh -c [[test "$(readlink "$0")" = "$1"]] "${editor_database}"
+                     "${linked_build}/compile_commands.json")
+endif()

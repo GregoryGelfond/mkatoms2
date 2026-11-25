@@ -47,3 +47,4 @@ bench-clang = "cmake --preset clang-libcxx-release && cmake --build --preset cla
 bench-gcc = "cmake --preset gcc-libstdcxx-release && cmake --build --preset gcc-libstdcxx-release && sh bench/measure.sh build/gcc-libstdcxx-release"
 # Runs both; extra arguments reach both runs of the measurement script.
 bench = "sh -c 'pixi run bench-clang \"$@\" && pixi run bench-gcc \"$@\"' bench"
+plain-build = "sh tools/plain-build.sh"

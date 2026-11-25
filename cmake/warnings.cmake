@@ -1,5 +1,9 @@
-# Every compiler and linker warning, fatal, for the targets that link mkatoms_warnings.
+# Every compiler and linker warning, fatal, in development, for the targets that link
+# mkatoms_warnings.
 add_library(mkatoms_warnings INTERFACE)
+if(NOT MKATOMS_DEVELOPMENT)
+    return()
+endif()
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
     target_compile_options(mkatoms_warnings INTERFACE
