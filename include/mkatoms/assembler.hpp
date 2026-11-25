@@ -78,8 +78,9 @@ class Assembler {
         with_cost,    // not settled, with a cost
     };
 
-    // How the open answer set began: with an answer header, or with its entry line alone.
-    enum class Opened : std::uint8_t { by_header, by_entry_line };
+    // How the open answer set began: with an answer header, with the header of the first settled
+    // answer set, or with its entry line alone.
+    enum class Opened : std::uint8_t { by_header, by_first_settled_header, by_entry_line };
 
     // How an admitted cost compares with the best cost so far.
     enum class Comparison : std::uint8_t { first, better, equal };
@@ -98,9 +99,6 @@ class Assembler {
 
     // Whether the run has reported an answer set.
     enum class Reported : std::uint8_t { no_answer_set, answer_sets };
-
-    // Whether the solver has begun to report settled answer sets, as every later one is.
-    enum class Settling : std::uint8_t { not_begun, begun };
 
     // Whether a settled answer set has been emitted.
     enum class Settled : std::uint8_t { none_emitted, emitted };
@@ -176,8 +174,8 @@ class Assembler {
     // optimum.
     std::expected<void, AssemblyFailure> take_candidate();
 
-    // Emits the pending candidate, then the completed answer set, another optimum; settled answer
-    // sets begin.
+    // Emits the pending candidate and then the completed answer set, another optimum, both as
+    // settled answer sets.
     std::expected<void, AssemblyFailure> emit_another_optimum();
 
     // Returns how a cost compares with the best so far, refusing one of another shape, a worse one,
@@ -212,7 +210,6 @@ class Assembler {
 
     Costs costs_ = Costs::unreported;
     Reported reported_ = Reported::no_answer_set;
-    Settling settling_ = Settling::not_begun;
     Settled settled_ = Settled::none_emitted;
     Optimality optimality_ = Optimality::unproven;
     Conclusion conclusion_ = Conclusion::none;

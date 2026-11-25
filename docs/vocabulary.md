@@ -135,13 +135,17 @@ The registry of the names mkatoms uses: one concept, one name.
   reports are never emitted twice.
 - **another optimum**: a numbered answer set, not settled, reported with a cost equal to the
   candidate's. A numbered protocol shows a repeat by restarting its numbering, so this is a
-  different answer set. The candidate and it are emitted, in that order, and settled answer sets
-  begin, as `clingo --opt-mode=optN --quiet=1` lists its optima.
+  different answer set. The candidate and it are emitted, in that order, as settled answer sets.
+  `clingo --opt-mode=optN --quiet=1` lists its optima this way.
 - **settled answer set**: a reported answer set that the solver will neither supersede nor restate,
   so it is emitted as reported. Settled answer sets begin where clingo restarts its answer numbering
   to list every optimum, where an answer set of the DLV family completes without a cost after costs
   were reported, at zetesis's first answer set, since zetesis reports no answer set that it later
-  supersedes, and at another optimum.
+  supersedes, and at another optimum. Every answer set the solver reports after the first is
+  settled too. The assembler marks the one that `event::SettledAnswersFollow` opens and each one of
+  the DLV family, and recognises another optimum by its cost. It reads a later numbered answer set
+  by its cost as well, to the same effect: an equal cost is another optimum, and a better or a
+  worse one is refused.
 - **proof of optimality**: the solver's proof of the run's optimum: `event::OptimumProven`, or
   `event::Satisfiable` followed by `event::SearchExhausted`, as clingcon proves its optimum. Settled
   answer sets and another optimum prove nothing.

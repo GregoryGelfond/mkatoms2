@@ -1,6 +1,6 @@
 #include "mkatoms/entry.hpp"
 
-#include "printing.hpp"
+#include "printing.hpp" // IWYU pragma: keep
 
 #include <catch2/catch_test_macros.hpp>
 #include <rapidcheck.h>

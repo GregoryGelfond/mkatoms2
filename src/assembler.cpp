@@ -6,7 +6,6 @@
 #include "mkatoms/refusal.hpp"
 
 #include <compare>
-#include <cstdint>
 #include <expected>
 #include <optional>
 #include <utility>
@@ -126,10 +125,7 @@ std::expected<void, AssemblyFailure> Assembler::begin_answer() {
 }
 
 std::expected<void, AssemblyFailure> Assembler::begin_settled_answers() {
-    return complete_open().transform([this] {
-        settling_ = Settling::begun;
-        open(Opened::by_header);
-    });
+    return complete_open().transform([this] { open(Opened::by_first_settled_header); });
 }
 
 void Assembler::open(Opened opened) noexcept {
@@ -217,7 +213,7 @@ std::expected<void, AssemblyFailure> Assembler::complete_open() {
 
 Assembler::Standing Assembler::standing_of(const AnswerSet &answer_set) const noexcept {
     const bool costed = answer_set.cost().has_value();
-    if (settling_ == Settling::begun || (!costed && costs_ == Costs::reported)) {
+    if (opened_ == Opened::by_first_settled_header || (!costed && costs_ == Costs::reported)) {
         return Standing::settled;
     }
     return costed ? Standing::with_cost : Standing::without_cost;
@@ -266,7 +262,6 @@ std::expected<void, AssemblyFailure> Assembler::take_candidate() {
 }
 
 std::expected<void, AssemblyFailure> Assembler::emit_another_optimum() {
-    settling_ = Settling::begun;
     settled_ = Settled::emitted;
     return release_candidate().and_then([this] { return emit(open_answer_); });
 }
