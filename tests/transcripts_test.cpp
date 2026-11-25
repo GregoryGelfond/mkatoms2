@@ -105,6 +105,8 @@ std::string_view kind_text(RefusalKind kind) {
     switch (kind) {
     case RefusalKind::unrecognised_input:
         return "unrecognised_input";
+    case RefusalKind::contradicting_banner:
+        return "contradicting_banner";
     case RefusalKind::unrecognised_line:
         return "unrecognised_line";
     case RefusalKind::malformed_entry:

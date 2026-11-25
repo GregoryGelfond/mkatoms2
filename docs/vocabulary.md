@@ -61,7 +61,7 @@ The registry of the names mkatoms uses: one concept, one name.
   a time, as zetesis prints it, is not recognised, since clasp and zetesis settle answer sets
   differently. A brace line is read as DLV 2. When the options name a solver, its classifier reads
   the transcript instead, unless the first non-blank line is another solver's banner, which is
-  refused as `unrecognised_input`.
+  refused as `contradicting_banner`.
 - **classifier**: a solver's map from lines to events. A `Classifier` holds the classifier of the
   solver it was made for.
 - **event**: a classified line, one of:
@@ -233,8 +233,9 @@ The registry of the names mkatoms uses: one concept, one name.
   last line. Its **excerpt** is the first 80 bytes (`excerpt_bytes`) of that line, or, for a
   shown term that cannot be written as a fact, of the term. Its kinds
   (`RefusalKind`):
-  - `unrecognised_input`: the transcript is not the output of a supported solver, or, when the
-    options name a solver, its first non-blank line is another solver's banner.
+  - `unrecognised_input`: the transcript is not the output of a supported solver.
+  - `contradicting_banner`: the transcript's first non-blank line is the banner of another solver
+    than the one the options name.
   - `unrecognised_line`: a line that the solver's protocol does not allow where it stands.
   - `malformed_entry`: an entry line that is not well-formed terms joined by the solver's
     separator.

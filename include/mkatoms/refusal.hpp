@@ -11,6 +11,7 @@ namespace mkatoms {
 // The kinds of input mkatoms refuses to read.
 enum class RefusalKind : std::uint8_t {
     unrecognised_input,
+    contradicting_banner,
     unrecognised_line,
     malformed_entry,
     malformed_assignment,

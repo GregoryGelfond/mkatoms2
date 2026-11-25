@@ -10,6 +10,7 @@ using mkatoms::RefusalKind;
 TEST_CASE("each refusal kind is described by its own phrase") {
     const auto [kind, phrase] = GENERATE(table<RefusalKind, std::string_view>({
         {RefusalKind::unrecognised_input, "not the output of a supported solver"},
+        {RefusalKind::contradicting_banner, "another solver's banner contradicts the named solver"},
         {RefusalKind::unrecognised_line, "unrecognised line"},
         {RefusalKind::malformed_entry, "malformed entry"},
         {RefusalKind::malformed_assignment, "malformed assignment"},

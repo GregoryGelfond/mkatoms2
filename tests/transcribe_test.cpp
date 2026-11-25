@@ -160,7 +160,7 @@ TEST_CASE("a refusal leaves the pending candidate unwritten") {
 
 TEST_CASE("a named solver that another solver's banner contradicts is refused") {
     CHECK(transcribed(recorded_file("clingo/opt", "output.txt"), {.solver = Solver::wasp}).result ==
-          refused(1, RefusalKind::unrecognised_input, "clingo version 5.8.2"));
+          refused(1, RefusalKind::contradicting_banner, "clingo version 5.8.2"));
 }
 
 TEST_CASE("a named solver is not contradicted by a first line that is not a banner") {

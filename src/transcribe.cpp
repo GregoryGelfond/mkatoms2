@@ -23,17 +23,22 @@ namespace mkatoms {
 namespace {
 
 // Returns the solver whose classifier reads a transcript that a first non-blank line begins: the
-// named solver unless the line is another solver's banner, or else the solver recognised; none if
-// neither applies.
-std::optional<Solver> solver_for(std::string_view first_line, std::optional<Solver> named) {
+// named solver, or else the solver recognised; refuses a line that no solver is recognised from,
+// and a banner of another solver than the one named.
+std::expected<Solver, RefusalKind> solver_for(std::string_view first_line,
+                                              std::optional<Solver> named) {
     if (!named) {
-        return recognise(first_line);
+        const std::optional<Solver> recognised = recognise(first_line);
+        if (!recognised) {
+            return std::unexpected(RefusalKind::unrecognised_input);
+        }
+        return *recognised;
     }
     const std::optional<Solver> banner = solver_of_banner(first_line);
     if (banner && *banner != *named) {
-        return std::nullopt;
+        return std::unexpected(RefusalKind::contradicting_banner);
     }
-    return named;
+    return *named;
 }
 
 // Whether an outcome calls for the no-models line: a conclusive run that emitted no answer set.
@@ -134,12 +139,9 @@ class Transcription {
     // Picks the classifier that the first non-blank line and the named solver give, or refuses
     // the line.
     std::expected<void, Failure> pick_classifier(std::string_view first_line) {
-        const std::optional<Solver> solver = solver_for(first_line, named_);
-        if (!solver) {
-            return std::unexpected(refusal(RefusalKind::unrecognised_input, excerpt_));
-        }
-        classifier_.emplace(*solver);
-        return {};
+        return solver_for(first_line, named_)
+            .transform([this](Solver solver) { classifier_.emplace(solver); })
+            .transform_error([this](RefusalKind kind) { return refusal(kind, excerpt_); });
     }
 
     // Classifies a line and has the assembler consume its event.

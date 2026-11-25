@@ -9,6 +9,8 @@ std::string_view describe(RefusalKind kind) noexcept {
     switch (kind) {
     case RefusalKind::unrecognised_input:
         return "not the output of a supported solver";
+    case RefusalKind::contradicting_banner:
+        return "another solver's banner contradicts the named solver";
     case RefusalKind::unrecognised_line:
         return "unrecognised line";
     case RefusalKind::malformed_entry:
