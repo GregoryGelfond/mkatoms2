@@ -1,6 +1,7 @@
 #include "mkatoms/io.hpp"
 
 #include "printing.hpp" // IWYU pragma: keep
+#include "running.hpp"
 #include "stream_reading.hpp"
 #include "streaming.hpp"
 
@@ -12,10 +13,7 @@
 #include <cerrno>
 #include <cstddef>
 #include <cstdio>
-#include <cstring>
 #include <expected>
-#include <filesystem>
-#include <memory>
 #include <optional>
 #include <ranges>
 #include <string>
@@ -36,14 +34,6 @@ using mkatoms::LineReader;
 
 // The lines of a transcript, each copied, in order.
 using Lines = std::vector<std::string>;
-
-// Closes a C stream.
-struct Closing {
-    void operator()(std::FILE *file) const noexcept { static_cast<void>(std::fclose(file)); }
-};
-
-// A C stream, closed when it goes.
-using File = std::unique_ptr<std::FILE, Closing>;
 
 // Returns the lines a reader gives, up to the end of the input or a read failure.
 std::expected<Lines, IoFailure> lines_of(LineReader &reader) {
@@ -102,13 +92,6 @@ std::string remaining_bytes(std::FILE *file) {
     return bytes;
 }
 
-// Returns a directory opened as a stream, which can be neither read nor written.
-File opened_directory() {
-    File directory{std::fopen(std::filesystem::temp_directory_path().c_str(), "r")};
-    REQUIRE(directory != nullptr);
-    return directory;
-}
-
 } // namespace
 
 TEST_CASE("lines are split at newlines") {
@@ -162,8 +145,8 @@ TEST_CASE("the end of the input keeps the last line's number") {
 }
 
 TEST_CASE("a read failure is reported") {
-    FailingSource source{"a\nb", IoFailure{"the disk failed"}};
-    CHECK(lines_of(source) == std::unexpected(IoFailure{"the disk failed"}));
+    FailingSource source{"a\nb", IoFailure{IoFailure::Act::read_input, EIO}};
+    CHECK(lines_of(source) == std::unexpected(IoFailure{IoFailure::Act::read_input, EIO}));
 }
 
 TEST_CASE("a file source reads its file's bytes") {
@@ -208,7 +191,7 @@ TEST_CASE("a read that fails otherwise is a failure stating its reason") {
         return -1;
     };
     CHECK(mkatoms::uninterrupted_read(failing) ==
-          std::unexpected(IoFailure{"cannot read the input: " + std::string{std::strerror(EIO)}}));
+          std::unexpected(IoFailure{IoFailure::Act::read_input, EIO}));
 }
 
 TEST_CASE("a file source reports a stream that cannot be read") {
@@ -217,7 +200,7 @@ TEST_CASE("a file source reports a stream that cannot be read") {
     std::array<char, small_file_bytes> buffer{};
     const std::expected<std::size_t, IoFailure> read = source.read(buffer);
     REQUIRE_FALSE(read.has_value());
-    CHECK(read.error().what.starts_with("cannot read the input: "));
+    CHECK(read.error().act == IoFailure::Act::read_input);
 }
 
 TEST_CASE("a file sink writes its bytes to its file") {
@@ -233,5 +216,5 @@ TEST_CASE("a file sink reports a stream that cannot be written") {
     FileSink sink{*directory};
     const std::expected<void, IoFailure> written = sink.write("a");
     REQUIRE_FALSE(written.has_value());
-    CHECK(written.error().what.starts_with("cannot write the output: "));
+    CHECK(written.error().act == IoFailure::Act::write_output);
 }

@@ -13,6 +13,7 @@
 #include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
+#include <cerrno>
 #include <expected>
 #include <initializer_list>
 #include <ranges>
@@ -42,7 +43,7 @@ class ClosedSink final : public mkatoms::AnswerSink {
     // Refuses an answer set with an I/O failure.
     [[nodiscard]] std::expected<void, AssemblyFailure>
     accept(const AnswerSet & /*answer_set*/) override {
-        return std::unexpected<AssemblyFailure>{IoFailure{"standard output is closed"}};
+        return std::unexpected<AssemblyFailure>{IoFailure{IoFailure::Act::write_output, EBADF}};
     }
 };
 
@@ -503,10 +504,10 @@ TEST_CASE("a sink's failure stops the assembly") {
     Assembler completing{Selection::optimal, sink};
     consume_accepted(completing, answer("a"));
     CHECK(completing.consume(event::Satisfiable{}) ==
-          std::unexpected<AssemblyFailure>{IoFailure{"standard output is closed"}});
+          std::unexpected<AssemblyFailure>{IoFailure{IoFailure::Act::write_output, EBADF}});
     Assembler finishing{Selection::optimal, sink};
     consume_accepted(finishing, answer("a", "2"));
     consume_accepted(finishing, ev(event::Satisfiable{}));
     CHECK(finishing.finish() ==
-          std::unexpected<AssemblyFailure>{IoFailure{"standard output is closed"}});
+          std::unexpected<AssemblyFailure>{IoFailure{IoFailure::Act::write_output, EBADF}});
 }

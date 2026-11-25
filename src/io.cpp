@@ -13,6 +13,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include <unistd.h>
 
@@ -35,11 +36,6 @@ std::size_t write_bytes(std::FILE *file, std::string_view bytes) noexcept {
 #pragma clang diagnostic pop
 #endif
 
-// Returns a failure stating what failed and the reason the C library gives for an error number.
-IoFailure failure(std::string_view what, int error) {
-    return IoFailure{std::string{what} + ": " + std::strerror(error)};
-}
-
 #if defined(__clang__)
 #pragma clang diagnostic push
 // resize_and_overwrite lends its buffer as a pointer and a size.
@@ -53,9 +49,22 @@ std::span<char> lent_bytes(char *bytes, std::size_t size) noexcept { return {byt
 #pragma clang diagnostic pop
 #endif
 
+// Returns the phrase that states what an I/O failure failed to do.
+std::string_view failed_act(IoFailure::Act act) noexcept {
+    switch (act) {
+    case IoFailure::Act::read_input:
+        return "cannot read the input";
+    case IoFailure::Act::write_output:
+        return "cannot write the output";
+    }
+    std::unreachable();
+}
+
 } // namespace
 
-IoFailure read_failure(int error) { return failure("cannot read the input", error); }
+std::string describe(const IoFailure &failure) {
+    return std::string{failed_act(failure.act)} + ": " + std::strerror(failure.error);
+}
 
 ByteSource::~ByteSource() = default;
 
@@ -72,7 +81,7 @@ FileSink::FileSink(std::FILE &file) noexcept : file_{&file} {}
 
 std::expected<void, IoFailure> FileSink::write(std::string_view bytes) {
     if (write_bytes(file_, bytes) < bytes.size() || std::fflush(file_) != 0) {
-        return std::unexpected(failure("cannot write the output", errno));
+        return std::unexpected(IoFailure{IoFailure::Act::write_output, errno});
     }
     return {};
 }

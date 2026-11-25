@@ -12,9 +12,6 @@
 
 namespace mkatoms {
 
-// Returns the failure to read the input that a C library error number states.
-[[nodiscard]] IoFailure read_failure(int error);
-
 // Returns the count of bytes that a single read gives, repeating it while a signal interrupts it.
 template <std::invocable SingleRead>
 [[nodiscard]] std::expected<std::size_t, IoFailure> uninterrupted_read(SingleRead single_read) {
@@ -24,7 +21,7 @@ template <std::invocable SingleRead>
             return static_cast<std::size_t>(count);
         }
         if (errno != EINTR) {
-            return std::unexpected(read_failure(errno));
+            return std::unexpected(IoFailure{IoFailure::Act::read_input, errno});
         }
     }
 }

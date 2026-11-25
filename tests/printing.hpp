@@ -57,7 +57,7 @@ template <> struct StringMaker<mkatoms::LineRefusalKind> {
 // Prints an I/O failure as what failed.
 template <> struct StringMaker<mkatoms::IoFailure> {
     static std::string convert(const mkatoms::IoFailure &failure) {
-        return "I/O failure: " + failure.what;
+        return "I/O failure: " + mkatoms::describe(failure);
     }
 };
 

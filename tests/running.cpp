@@ -4,6 +4,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -40,6 +41,12 @@ TemporaryDirectory::~TemporaryDirectory() {
 std::filesystem::path TemporaryDirectory::file(std::string_view name) const { return path_ / name; }
 
 const std::filesystem::path &TemporaryDirectory::path() const noexcept { return path_; }
+
+File opened_directory() {
+    File directory{std::fopen(std::filesystem::temp_directory_path().c_str(), "r")};
+    REQUIRE(directory != nullptr);
+    return directory;
+}
 
 void write_file(const std::filesystem::path &path, std::string_view bytes) {
     std::ofstream file{path, std::ios::binary};

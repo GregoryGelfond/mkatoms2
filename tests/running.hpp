@@ -3,7 +3,9 @@
 
 #include "mkatoms/lifetime.hpp"
 
+#include <cstdio>
 #include <filesystem>
+#include <memory>
 #include <string>
 #include <string_view>
 
@@ -29,6 +31,17 @@ class TemporaryDirectory {
   private:
     std::filesystem::path path_;
 };
+
+// Closes a C stream.
+struct Closing {
+    void operator()(std::FILE *file) const noexcept { static_cast<void>(std::fclose(file)); }
+};
+
+// A C stream, closed when it goes.
+using File = std::unique_ptr<std::FILE, Closing>;
+
+// Returns a directory opened as a stream, which can be neither read nor written.
+File opened_directory();
 
 // What a run of a program gave: its exit status, and what it wrote to standard output and to
 // standard error.

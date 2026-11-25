@@ -9,6 +9,7 @@ target_include_directories(streaming PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(streaming PUBLIC mkatoms PRIVATE mkatoms_warnings)
 
 add_executable(mkatoms_tests
+    allocations.cpp
     answer_set_test.cpp
     assembler_property_test.cpp
     assembler_test.cpp

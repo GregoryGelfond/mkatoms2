@@ -109,7 +109,7 @@ std::string result_text(const std::expected<mkatoms::Report, mkatoms::Failure> &
         return "refused " + std::string{kind_text(refusal->kind)} + " " +
                std::to_string(refusal->line);
     }
-    return "I/O failure: " + std::get<mkatoms::IoFailure>(result.error()).what;
+    return "I/O failure: " + mkatoms::describe(std::get<mkatoms::IoFailure>(result.error()));
 }
 
 // Returns the first line of a text, without its newline.

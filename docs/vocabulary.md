@@ -191,8 +191,11 @@ The registry of the names mkatoms uses: one concept, one name.
 
   A run is **conclusive** with `Status::conclusive`, and **inconclusive** otherwise.
 - **outcome** (`Outcome`): a run's status and the number of answer sets emitted from it.
-- **I/O failure** (`IoFailure`): a failure to read or write a stream, stating what failed.
-  `read_failure` gives the failure to read the input that a C library error number states.
+- **I/O failure** (`IoFailure`): a failure to read the input or to write the output
+  (`IoFailure::Act`), with the C library's error number that states why. It owns no memory, so a
+  failure is stated without allocating. Its **description** (`describe`) is
+  `cannot read the input` or `cannot write the output`, then `: ` and the reason the C library
+  gives for the error number.
 - **assembly failure** (`AssemblyFailure`): why assembly stopped: a line refusal kind, or a term
   refusal or an I/O failure of the answer sink.
 - **term refusal** (`TermRefusal`): the refusal of the first shown term of an emitted answer set
@@ -297,8 +300,8 @@ The registry of the names mkatoms uses: one concept, one name.
   followed, for a usage error alone, by the line `Try 'mkatoms --help'.`. The message states what
   an inconclusive run lacks, as its status states it; a refusal, as `line N: `, the description of
   its kind and, unless it is empty, `: ` and its excerpt, escaped; a usage error, quoting each
-  argument it names escaped; an I/O failure, as it states what failed; or exhausted memory, as
-  `out of memory`.
+  argument it names escaped; an I/O failure, as its description; or exhausted memory, as
+  `out of memory`, which is written without allocating.
 - **escaped** (`escaped`): text as a diagnostic quotes it, so that input can neither drive the
   terminal nor reorder how the text displays: printable ASCII, the backslash included, and each
   well-formed UTF-8 character at or above U+00A0 but a bidirectional formatting character as they

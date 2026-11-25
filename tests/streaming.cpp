@@ -5,7 +5,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <expected>
-#include <new>
 #include <optional>
 #include <ranges>
 #include <span>
@@ -43,10 +42,6 @@ std::expected<std::size_t, mkatoms::IoFailure> FailingSource::read(std::span<cha
             }
             return count;
         });
-}
-
-std::expected<std::size_t, mkatoms::IoFailure> OutOfMemorySource::read(std::span<char> /*buffer*/) {
-    throw std::bad_alloc{};
 }
 
 std::expected<void, mkatoms::IoFailure> CollectingSink::write(std::string_view bytes) {

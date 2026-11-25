@@ -13,6 +13,7 @@
 #include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
+#include <cerrno>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -70,6 +71,12 @@ constexpr std::string_view refused_after_output = "clingo version 5.8.2\n"
 // The two bytes of é in UTF-8.
 constexpr std::string_view e_acute = "\xC3\xA9";
 
+// A failure to write the output to a full disk.
+constexpr IoFailure disk_full{.act = IoFailure::Act::write_output, .error = ENOSPC};
+
+// A failure to read the input from a pipe whose writer has gone.
+constexpr IoFailure broken_pipe{.act = IoFailure::Act::read_input, .error = EPIPE};
+
 // What the plain view writes for an answer set of the atom a.
 constexpr std::string_view rendered_answer_set = "a\n::endmodel\n";
 
@@ -78,10 +85,8 @@ std::unexpected<Failure> refused(std::uint64_t line, RefusalKind kind, std::stri
     return std::unexpected(Failure{Refusal{line, kind, std::move(excerpt)}});
 }
 
-// Returns the failure to read or write that states what failed.
-std::unexpected<Failure> failed(std::string what) {
-    return std::unexpected(Failure{IoFailure{std::move(what)}});
-}
+// Returns a failure to read or write as one of transcription.
+std::unexpected<Failure> failed(IoFailure failure) { return std::unexpected(Failure{failure}); }
 
 // Returns a text with each newline preceded by a carriage return.
 std::string with_crlf(std::string_view text) {
@@ -284,45 +289,45 @@ TEST_CASE("an emitted answer set is written before the next read") {
 
 TEST_CASE("a failure to write the output is an I/O failure") {
     ChunkedSource input{std::string{two_answer_sets}, io_chunk_bytes};
-    FailingSink output{IoFailure{"the disk is full"}};
-    CHECK(mkatoms::transcribe(input, output, {}) == failed("the disk is full"));
+    FailingSink output{disk_full};
+    CHECK(mkatoms::transcribe(input, output, {}) == failed(disk_full));
 }
 
 TEST_CASE("a failure to write a full chunk is an I/O failure") {
     ChunkedSource input{one_read_of_brace_answer_sets(brace_answer_set), io_chunk_bytes};
-    FailingSink output{IoFailure{"the disk is full"}};
-    CHECK(mkatoms::transcribe(input, output, {}) == failed("the disk is full"));
+    FailingSink output{disk_full};
+    CHECK(mkatoms::transcribe(input, output, {}) == failed(disk_full));
 }
 
 TEST_CASE("a failure to write an answer set emitted at the end is an I/O failure") {
     ChunkedSource input{one_answer_set_beyond_a_chunk(), io_chunk_bytes};
-    FailingSink output{IoFailure{"the disk is full"}};
-    CHECK(mkatoms::transcribe(input, output, {}) == failed("the disk is full"));
+    FailingSink output{disk_full};
+    CHECK(mkatoms::transcribe(input, output, {}) == failed(disk_full));
 }
 
 TEST_CASE("a failure to write the output still gathered at the end is an I/O failure") {
     ChunkedSource input{std::string{dlv_preamble} + std::string{brace_answer_set}, io_chunk_bytes};
-    FailingSink output{IoFailure{"the disk is full"}};
-    CHECK(mkatoms::transcribe(input, output, {}) == failed("the disk is full"));
+    FailingSink output{disk_full};
+    CHECK(mkatoms::transcribe(input, output, {}) == failed(disk_full));
 }
 
 TEST_CASE("a refusal is reported rather than a later failure to write") {
     ChunkedSource input{std::string{refused_after_output}, io_chunk_bytes};
-    FailingSink output{IoFailure{"the disk is full"}};
+    FailingSink output{disk_full};
     CHECK(mkatoms::transcribe(input, output, {}) ==
           refused(8, RefusalKind::unrecognised_line, "not a line of clingo's"));
 }
 
 TEST_CASE("a failure to read the input is an I/O failure") {
-    FailingSource input{std::string{two_answer_sets}, IoFailure{"the pipe broke"}};
+    FailingSource input{std::string{two_answer_sets}, broken_pipe};
     CollectingSink output;
-    CHECK(mkatoms::transcribe(input, output, {}) == failed("the pipe broke"));
+    CHECK(mkatoms::transcribe(input, output, {}) == failed(broken_pipe));
 }
 
 TEST_CASE("output before a read failure is written") {
     FailingSource input{std::string{clingo_preamble} + "Answer: 1 (Time: 0.000s)\na\n"
                                                        "Answer: 2 (Time: 0.000s)\nb\n",
-                        IoFailure{"the pipe broke"}};
+                        broken_pipe};
     CollectingSink output;
     REQUIRE_FALSE(mkatoms::transcribe(input, output, {}).has_value());
     CHECK(output.bytes() == "a\n::endmodel\n");

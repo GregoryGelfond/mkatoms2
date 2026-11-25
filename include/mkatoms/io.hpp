@@ -14,12 +14,20 @@
 
 namespace mkatoms {
 
-// A failure to read or write a stream, stating what failed.
+// A failure to read the input or to write the output, with the C library's error number that states
+// why.
 struct IoFailure {
-    std::string what;
+    // What failed: reading the input, or writing the output.
+    enum class Act : std::uint8_t { read_input, write_output };
+
+    Act act;
+    int error;
 
     friend bool operator==(const IoFailure &, const IoFailure &) = default;
 };
+
+// Returns the description of an I/O failure: what failed, and the reason the C library gives.
+[[nodiscard]] std::string describe(const IoFailure &failure);
 
 // The most bytes read at a time, and how many bytes of output gather before a write is due.
 inline constexpr std::size_t io_chunk_bytes = 1U << 20U;

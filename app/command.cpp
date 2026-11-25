@@ -125,7 +125,7 @@ class Command {
 
     // Diagnoses an I/O failure, and returns the exit status.
     ExitStatus end_with(const mkatoms::IoFailure &failure) {
-        diagnose(failure.what);
+        diagnose(mkatoms::describe(failure));
         return ExitStatus::resource_failure;
     }
 
