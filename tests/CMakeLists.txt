@@ -50,9 +50,11 @@ add_dependencies(mkatoms_tests mkatoms_command mkatoms220 generate_transcript)
 target_link_libraries(mkatoms_tests PRIVATE
     mkatoms mkatoms_cli streaming transcript_shapes input_header mkatoms_warnings
     Catch2::Catch2WithMain rapidcheck)
-# A test fails after a minute; the scaling tripwire, after five. A test's tags are its labels.
+# A test fails after a minute; the scaling tripwire, after five, and it writes the checks it passes.
+# A test's tags are its labels.
 catch_discover_tests(mkatoms_tests TEST_SPEC "~[scaling]" ADD_TAGS_AS_LABELS PROPERTIES TIMEOUT 60)
-catch_discover_tests(mkatoms_tests TEST_SPEC "[scaling]" ADD_TAGS_AS_LABELS PROPERTIES TIMEOUT 300)
+catch_discover_tests(mkatoms_tests TEST_SPEC "[scaling]" EXTRA_ARGS --success ADD_TAGS_AS_LABELS
+                     PROPERTIES TIMEOUT 300)
 
 # clang verifies that views outliving an answer set or a cost are diagnosed; g++ has no such check.
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
