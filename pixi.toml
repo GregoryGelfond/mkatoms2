@@ -52,3 +52,11 @@ plain-build = "sh tools/plain-build.sh"
 tidy = "cmake --preset clang-libcxx-debug && run-clang-tidy -quiet -j 8 -p build/clang-libcxx-debug \"^$PIXI_PROJECT_ROOT/(src|app|tests|fuzz|bench)/\""
 format-check = "sh -c 'git ls-files -z --cached --others --exclude-standard -- \"*.cpp\" \"*.hpp\" | xargs -0 clang-format --dry-run --Werror'"
 format = "sh -c 'git ls-files -z --cached --others --exclude-standard -- \"*.cpp\" \"*.hpp\" | xargs -0 clang-format -i'"
+# The tools' tests, lint, formatting and types, with their caches under build.
+test-py = { cmd = "pytest -p no:cacheprovider tools", env = { PYTHONDONTWRITEBYTECODE = "1" } }
+lint-py = "ruff check --cache-dir build/ruff-cache tools && ruff format --check --cache-dir build/ruff-cache tools"
+type-py = "mypy --strict --cache-dir build/mypy-cache tools"
+# Runs the suite under coverage, then fails unless line and branch coverage reach their floors.
+coverage = { cmd = "sh tools/coverage.sh && python tools/coverage_floor.py --coverage build/clang-libcxx-coverage/coverage.json --lines 98 --branches 97", depends-on = ["test-py"] }
+# Fails if a function outside the tests has a CRAP score of 10 or more.
+crap = { cmd = "lizard -m -l cpp --csv src include app bench fuzz > build/clang-libcxx-coverage/lizard.csv && python tools/crap.py --lizard build/clang-libcxx-coverage/lizard.csv --coverage build/clang-libcxx-coverage/coverage.json --threshold 10", depends-on = ["coverage"] }

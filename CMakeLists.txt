@@ -5,10 +5,20 @@ option(MKATOMS_DEVELOPMENT
        "Fatal warnings, the g++ 16.2 check, and the tests, benchmarks, fuzz target and oracle" OFF)
 option(MKATOMS_LINK_COMPILATION_DATABASE
        "Make build/compile_commands.json, which the editor reads, a link to this build's" OFF)
+option(MKATOMS_COVERAGE "Instrument the C++ code to measure its coverage" OFF)
 
 if(MKATOMS_DEVELOPMENT AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
    AND NOT CMAKE_CXX_COMPILER_VERSION MATCHES "^16\\.2\\.")
     message(FATAL_ERROR "mkatoms builds with g++ 16.2, not g++ ${CMAKE_CXX_COMPILER_VERSION}")
+endif()
+
+# The coverage instrumentation, with records of unused functions only for those of each object's own
+# source file, so that a header's function unused in one object cannot displace its executed record.
+if(MKATOMS_COVERAGE)
+    add_compile_options(
+        "$<$<COMPILE_LANGUAGE:CXX>:-fprofile-instr-generate;-fcoverage-mapping>"
+        "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-mllvm -limited-coverage-experimental>")
+    add_link_options("$<$<LINK_LANGUAGE:CXX>:-fprofile-instr-generate>")
 endif()
 
 set(CMAKE_CXX_STANDARD 23)

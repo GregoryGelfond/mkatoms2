@@ -69,6 +69,14 @@
             }
         },
         {
+            "name": "clang-libcxx-coverage",
+            "inherits": "clang-libcxx",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "MKATOMS_COVERAGE": "ON"
+            }
+        },
+        {
             "name": "clang-libcxx-fuzz",
             "inherits": "clang-libcxx",
             "cacheVariables": {
@@ -119,6 +127,10 @@
             "configurePreset": "clang-libcxx-asan"
         },
         {
+            "name": "clang-libcxx-coverage",
+            "configurePreset": "clang-libcxx-coverage"
+        },
+        {
             "name": "clang-libcxx-fuzz",
             "configurePreset": "clang-libcxx-fuzz",
             "targets": [
@@ -166,6 +178,14 @@
             "configurePreset": "clang-libcxx-asan",
             "environment": {
                 "ASAN_OPTIONS": "detect_leaks=1"
+            }
+        },
+        {
+            "name": "clang-libcxx-coverage",
+            "inherits": "common",
+            "configurePreset": "clang-libcxx-coverage",
+            "environment": {
+                "LLVM_PROFILE_FILE": "${sourceDir}/build/clang-libcxx-coverage/profiles/%m.profraw"
             }
         },
         {

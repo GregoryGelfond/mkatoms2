@@ -238,6 +238,11 @@ ClaspLines::listed_event(std::string_view line) {
     if (const std::optional<AnswerHeader> header = answer_header_of(line)) {
         return begin_answer(header->number);
     }
+    return answer_line_refusal(line).or_else([this, line] { return conclusion_event(line); });
+}
+
+std::optional<std::expected<Event, LineRefusalKind>>
+ClaspLines::answer_line_refusal(std::string_view line) const {
     if (line.starts_with(clingo_family::cost_prefix)) {
         return std::unexpected(answer_without_cost_line_ == AnswerWithoutCostLine::completed
                                    ? LineRefusalKind::unsupported_mode
@@ -246,6 +251,11 @@ ClaspLines::listed_event(std::string_view line) {
     if (line.starts_with(clingo_family::answer_prefix)) {
         return std::unexpected(LineRefusalKind::unrecognised_line);
     }
+    return std::nullopt;
+}
+
+std::optional<std::expected<Event, LineRefusalKind>>
+ClaspLines::conclusion_event(std::string_view line) {
     std::optional<Event> conclusion = conclusion_of(line);
     if (!conclusion) {
         return std::nullopt;

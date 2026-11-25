@@ -329,6 +329,14 @@ The registry of the names mkatoms uses: one concept, one name.
   measures the time and peak memory of mkatoms and of mkatoms 2.20 on a generated transcript of
   each shape that both write alike. For any other command line, it writes its usage and fails
   before it creates anything.
+- **coverage run** (`tools/coverage.sh`, `pixi run coverage`): the suite run in a build instrumented
+  for coverage (`MKATOMS_COVERAGE`), with every program it runs writing its profile, and llvm-cov's
+  report of the lines and branches of `src`, `include`, `app`, `bench` and `fuzz` that ran. The
+  **coverage floor** (`tools/coverage_floor.py`) is the least line and branch coverage that the run
+  must reach.
+- **CRAP score** (`tools/crap.py`, `pixi run crap`): a function's complexity squared, times the cube
+  of the fraction of its lines that did not run, plus its complexity, where its complexity is
+  lizard's modified cyclomatic complexity. Every function outside the tests scores below 10.
 - **development build** (`MKATOMS_DEVELOPMENT`): a build with the development option, which
   every preset switches on: every warning fatal, the g++ 16.2 check, and the tests, the
   benchmarks, the fuzz target and mkatoms 2.20, with their downloads. Configuring the clang debug

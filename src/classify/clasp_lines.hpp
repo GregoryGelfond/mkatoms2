@@ -59,6 +59,15 @@ class ClaspLines {
     // Returns the event of a line the protocol lists, if it does, where no answer set is open.
     std::optional<std::expected<Event, LineRefusalKind>> listed_event(std::string_view line);
 
+    // Refuses a cost line, or a line that begins like an answer header but is none, where no answer
+    // set is open, if the line is one.
+    [[nodiscard]] std::optional<std::expected<Event, LineRefusalKind>>
+    answer_line_refusal(std::string_view line) const;
+
+    // Returns the event of the conclusion that a line states, if it states one, and begins the
+    // summary.
+    std::optional<std::expected<Event, LineRefusalKind>> conclusion_event(std::string_view line);
+
     // Classifies a line of the summary, which right after Optimum shows whether the run optimised.
     std::expected<Event, LineRefusalKind> summary_line(std::string_view line);
 
