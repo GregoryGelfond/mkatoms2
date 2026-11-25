@@ -1,10 +1,10 @@
 #include "clingo_family.hpp"
 
+#include "digits.hpp"
 #include "mkatoms/cost.hpp"
 #include "mkatoms/event.hpp"
 #include "mkatoms/refusal.hpp"
 
-#include <algorithm>
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
@@ -16,18 +16,6 @@
 #include <utility>
 
 namespace mkatoms::clingo_family {
-
-namespace {
-
-// The digits of a version's numbers.
-constexpr std::string_view digits = "0123456789";
-
-// Returns the length of the digits a text begins with.
-std::size_t leading_digits(std::string_view text) noexcept {
-    return std::min(text.find_first_not_of(digits), text.size());
-}
-
-} // namespace
 
 std::optional<Event> shared_conclusion(std::string_view line) {
     if (line == "SATISFIABLE") {

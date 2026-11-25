@@ -10,12 +10,12 @@ The registry of the names mkatoms uses: one concept, one name.
   conclusion only for an optimum or for a program without answer sets.
 - **banner**: the line that opens a solver's preamble and names the solver and its version, such
   as `clingo version 5.8.2` or `DLV 2.1.2`. A line is a banner only with its version, which has a
-  dot, so no answer set's entry line can look like one. Any solver's banner after a transcript's
-  first non-blank line begins another transcript, so it is refused wherever it stands.
+  dot, so no answer set's entry line can look like one. A banner after the first non-blank line
+  begins another transcript, so it is refused wherever it stands.
 - **preamble**: the lines before the protocol region: the banner and the lines that follow it,
   such as clasp's `Reading from program.lp`. It ends with clasp's `Solving...`, or before the
   first protocol line, wherever that stands, so no protocol line is skipped. Its lines are
-  skipped, except a second banner, which is refused.
+  skipped, except a banner after the first non-blank line, which is refused.
 - **protocol region**: the lines of the search, from the end of the preamble to the conclusion.
   Its **protocol lines** are those the solver's protocol lists: the answer sets and their costs,
   the bound lines, clasp's `Progression`, `Update:` and `Consequences:`, and the status words.

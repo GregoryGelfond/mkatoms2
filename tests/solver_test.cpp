@@ -28,23 +28,28 @@ using mkatoms::RefusalKind;
 using mkatoms::Solver;
 using enum mkatoms::Separator;
 
-// Returns the cases recorded from a solver, such as clingo/enumeration.
+// Returns the cases recorded from a solver, one per case directory, such as clingo/enumeration.
 std::vector<std::string> recorded_cases(Solver solver) {
     const std::string name{mkatoms::solver_name(solver)};
     return std::filesystem::directory_iterator{std::filesystem::path{MKATOMS_TRANSCRIPTS_DIR} /
                                                name} |
+           std::views::filter(
+               [](const std::filesystem::directory_entry &entry) { return entry.is_directory(); }) |
            std::views::transform([&name](const std::filesystem::directory_entry &entry) {
                return name + "/" + entry.path().filename().string();
            }) |
            std::ranges::to<std::vector>();
 }
 
-// Returns the first non-blank line of a recorded case.
-std::string first_non_blank_line(std::string_view recorded_case) {
+// Returns the first non-blank line of a recorded case, if it has one.
+std::optional<std::string> first_non_blank_line(std::string_view recorded_case) {
     const std::vector<std::string> lines = transcript_lines(recorded_case);
     const auto line =
         std::ranges::find_if(lines, [](const std::string &text) { return !text.empty(); });
-    return line == lines.end() ? std::string{} : *line;
+    if (line == lines.end()) {
+        return std::nullopt;
+    }
+    return *line;
 }
 
 } // namespace
@@ -80,7 +85,9 @@ TEST_CASE("every recorded banner recognises its solver") {
     CHECK_FALSE(cases.empty());
     const std::vector<std::string> misread =
         cases | std::views::filter([solver](const std::string &recorded_case) {
-            return mkatoms::recognise(first_non_blank_line(recorded_case)) != solver;
+            return first_non_blank_line(recorded_case).and_then([](const std::string &line) {
+                return mkatoms::recognise(line);
+            }) != solver;
         }) |
         std::ranges::to<std::vector>();
     CHECK(misread == std::vector<std::string>{});
@@ -109,8 +116,8 @@ TEST_CASE("a line resembling a banner is not recognised") {
     const std::string_view line =
         GENERATE("clingo version release", "", "clingo version", "clingo 5.8.2", "clingo version 5",
                  "clingcon version 5.", "clingcon version .2", "zetesis f(\" |\")", "zetesis 0.8.0",
-                 "zetesis  | MIT License", "zetesis 0. |", "DLV 2", "DLV x.1", "WASP 2", "WASP x.0",
-                 "WASP2.0", "answer: 1", "a, b}");
+                 "zetesis 0.8.0 x", "zetesis  | MIT License", "zetesis 0. |", "DLV 2", "DLV x.1",
+                 "DLV .1", "DLV 2 x", "WASP 2", "WASP x.0", "WASP2.0", "answer: 1", "a, b}");
     CAPTURE(line);
     CHECK_FALSE(mkatoms::recognise(line).has_value());
 }

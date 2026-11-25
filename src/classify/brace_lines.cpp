@@ -1,5 +1,6 @@
 #include "brace_lines.hpp"
 
+#include "digits.hpp"
 #include "mkatoms/cost.hpp"
 #include "mkatoms/entry.hpp"
 #include "mkatoms/event.hpp"
@@ -18,9 +19,6 @@ namespace {
 // The braces around an entry line.
 constexpr char opening_brace = '{';
 constexpr char closing_brace = '}';
-
-// The digits of a version's major number.
-constexpr std::string_view version_digits = "0123456789";
 
 // The start of a cost line, whose weights are tagged with their levels.
 constexpr std::string_view cost_prefix = "COST ";
@@ -59,8 +57,8 @@ bool is_brace_banner(std::string_view line, std::string_view banner_prefix) noex
         return false;
     }
     const std::string_view version = line.substr(banner_prefix.size());
-    const std::size_t major = version.find_first_not_of(version_digits);
-    return major != 0 && major != std::string_view::npos && version.substr(major).starts_with('.');
+    const std::size_t major = leading_digits(version);
+    return major != 0 && version.substr(major).starts_with('.');
 }
 
 bool is_brace_line(std::string_view line) noexcept {
