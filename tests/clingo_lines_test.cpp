@@ -73,6 +73,13 @@ TEST_CASE("a restarted answer number settles the answer sets that follow") {
                                   event::AnswerBegins{}, event::Entries{"in(1)", space},
                                   event::SettledAnswersFollow{}, event::Entries{"in(1)", space},
                                   event::AnswerBegins{}});
+    ClingoLines restarted_at_the_last_number = after_preamble();
+    CHECK(classify_lines(restarted_at_the_last_number,
+                         {"Answer: 1 (Time: 0.000s)", "in(2)", "Optimization: 1",
+                          "Answer: 1 (Time: 0.000s)"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"in(2)", space},
+                                  event::CostReported{Cost::positional("1").value()},
+                                  event::SettledAnswersFollow{}});
 }
 
 TEST_CASE("each status word maps to its conclusion") {
@@ -181,7 +188,8 @@ TEST_CASE("a protocol line after the conclusion is refused") {
 }
 
 TEST_CASE("an unrecognised protocol line is refused") {
-    const std::string_view line = GENERATE("b", "", "Answer: one", "Optimization : 1");
+    const std::string_view line = GENERATE("b", "", "Answer: one", "Answer: 2 x",
+                                           "Answer: 2 (Time: 0.000s", "Optimization : 1");
     ClingoLines classifier = after_preamble();
     CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "a", line}) ==
           std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
@@ -202,6 +210,12 @@ TEST_CASE("an update header is refused as unsupported") {
     ClingoLines classifier = after_preamble();
     CHECK(classify_lines(classifier, {"Update: 1 (Time: 0.000s)"}) ==
           std::vector<Classified>{std::unexpected(RefusalKind::unsupported_mode)});
+}
+
+TEST_CASE("a line without a key begins the detailed statistics") {
+    ClingoLines classifier = after_conclusion();
+    CHECK(classify_lines(classifier, {"             : 7", "Models       : 0"}) ==
+          std::vector<Classified>{event::Postamble{}, event::Postamble{}});
 }
 
 TEST_CASE("a model count that is not a number is refused") {

@@ -174,6 +174,13 @@ TEST_CASE("a zetesis protocol line after the conclusion is refused") {
           std::vector<Classified>{std::unexpected(RefusalKind::unsupported_mode)});
 }
 
+TEST_CASE("an unrecognised zetesis postamble line is refused") {
+    const std::string_view line = GENERATE("Calls: 1", "Optimization: 1", "Models       : 2");
+    ZetesisLines classifier = after_satisfiable();
+    CHECK(classify_lines(classifier, {line}) ==
+          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+}
+
 TEST_CASE("an unrecognised zetesis line is refused") {
     const std::string_view line =
         GENERATE("Answer: 2 (Time: 0.000s)", "Progression : [1;2]", "", "UNKNOWN");

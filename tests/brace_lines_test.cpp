@@ -1,5 +1,4 @@
-// The DLV family's lines, as src/outputBuilders/WaspOutputBuilder.cpp and OutputBuilder.cpp of
-// alviano/wasp at 4332268 print them; DLV 2.1.2's rest on its recorded transcripts.
+// The DLV family's lines, as alviano/wasp@4332268 src/outputBuilders/ and DLV 2.1.2 print them.
 #include "classify/dlv_lines.hpp"
 #include "classify/wasp_lines.hpp"
 
@@ -118,6 +117,14 @@ TEST_CASE("WASP lines are classified as DLV 2 classifies them") {
         std::ranges::all_of(by_wasp, [](const Classified &result) { return result.has_value(); }));
     DlvLines dlv;
     CHECK(classify_lines(dlv, dlv_transcript) == by_wasp);
+}
+
+TEST_CASE("a bound line ends the preamble") {
+    const std::string_view line = GENERATE("", "WASP 2.0");
+    WaspLines classifier;
+    CHECK(classify_lines(classifier, {"WASP 2.0", "", "COST LB: 1", line}) ==
+          std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Ignorable{},
+                                  std::unexpected(RefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("a bound line may come before any answer set") {

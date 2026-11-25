@@ -27,8 +27,7 @@ class BraceLines {
     // Returns the event a line gives, or refuses a line the solver does not print where it stands.
     [[nodiscard]] std::expected<Event, RefusalKind> classify(std::string_view line);
 
-    // Returns the event the end of the transcript gives: satisfiable once answer sets were listed
-    // without a conclusion, and otherwise none.
+    // Returns satisfiable if answer sets were listed without a conclusion, and otherwise none.
     [[nodiscard]] std::optional<Event> finish() const noexcept;
 
   private:
