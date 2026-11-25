@@ -34,7 +34,8 @@ MKATOMS_GXX = "$CONDA_PREFIX/bin/g++"
 MKATOMS_GCC = "$CONDA_PREFIX/bin/gcc"
 
 [tasks]
-# pixi appends a task's extra arguments to its command; ctest is last in each test task's chain.
+# pixi appends a task's extra arguments to its command: ctest ends each test task's chain, the
+# fuzz target the fuzz task's, and the measurement script each bench task's.
 test-clang = "cmake --preset clang-libcxx-debug && cmake --build --preset clang-libcxx-debug && ctest --preset clang-libcxx-debug"
 test-gcc = "cmake --preset gcc-libstdcxx-debug && cmake --build --preset gcc-libstdcxx-debug && ctest --preset gcc-libstdcxx-debug"
 # Runs both; extra arguments reach both ctest runs.
@@ -42,4 +43,7 @@ test = "sh -c 'pixi run test-clang \"$@\" && pixi run test-gcc \"$@\"' test"
 test-asan = "cmake --preset clang-libcxx-asan && cmake --build --preset clang-libcxx-asan && ctest --preset clang-libcxx-asan"
 test-gcc-asan = "cmake --preset gcc-libstdcxx-asan && cmake --build --preset gcc-libstdcxx-asan && ctest --preset gcc-libstdcxx-asan"
 fuzz = { cmd = "cmake --preset clang-libcxx-fuzz && cmake --build --preset clang-libcxx-fuzz && build/clang-libcxx-fuzz/fuzz/transcribe_fuzz -max_total_time=300 -rss_limit_mb=2048 -timeout=10 -artifact_prefix=build/clang-libcxx-fuzz/fuzz/ build/clang-libcxx-fuzz/fuzz/corpus build/clang-libcxx-fuzz/fuzz/seeds", env = { ASAN_OPTIONS = "detect_leaks=1:leak_check_at_exit=0" } }
-bench = "cmake --preset clang-libcxx-release && cmake --build --preset clang-libcxx-release && sh bench/measure.sh build/clang-libcxx-release && cmake --preset gcc-libstdcxx-release && cmake --build --preset gcc-libstdcxx-release && sh bench/measure.sh build/gcc-libstdcxx-release"
+bench-clang = "cmake --preset clang-libcxx-release && cmake --build --preset clang-libcxx-release && sh bench/measure.sh build/clang-libcxx-release"
+bench-gcc = "cmake --preset gcc-libstdcxx-release && cmake --build --preset gcc-libstdcxx-release && sh bench/measure.sh build/gcc-libstdcxx-release"
+# Runs both; extra arguments reach the measurement scripts.
+bench = "sh -c 'pixi run bench-clang \"$@\" && pixi run bench-gcc \"$@\"' bench"

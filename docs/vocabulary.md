@@ -309,6 +309,14 @@ The registry of the names mkatoms uses: one concept, one name.
   generate to measure mkatoms: many answer sets of five atoms (`many-small`), one answer set of many
   atoms (`one-huge`), answer sets of long, escape-heavy strings (`strings`), or the improving answer
   sets of an optimisation (`optimisation`).
+- **transcript generator** (`generate_transcript`): writes a clingo transcript of a transcript
+  shape and a count to standard output; for any other command line, it writes its usage and fails.
+- **stage benchmarks** (`stages_bench`): measure each stage of transcription, and transcription
+  itself in memory on each transcript shape.
+- **measurement script** (`bench/measure.sh`): runs the stage benchmarks in a release build, then
+  measures the time and peak memory of mkatoms and of mkatoms 2.20 on a generated transcript of
+  each shape that both write alike; for a command line that is not one build directory, it writes
+  its usage and fails.
 - **input header** (`input_header`): the bytes that begin each input of the fuzz target,
   `input_header_bytes` of them, before its transcript: the options byte, then the read-size byte.
 - **options byte** (`options_selected_by`): the input header's first byte. Its four low bits select

@@ -28,6 +28,7 @@ add_executable(mkatoms_tests
     generate_transcript_test.cpp
     input_header_test.cpp
     io_test.cpp
+    measure_test.cpp
     refusal_test.cpp
     running.cpp
     scaling_test.cpp
@@ -45,7 +46,8 @@ target_compile_definitions(mkatoms_tests PRIVATE
     MKATOMS_TRANSCRIPTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/transcripts"
     MKATOMS_BINARY="$<TARGET_FILE:mkatoms_command>"
     MKATOMS220_BINARY="$<TARGET_FILE:mkatoms220>"
-    GENERATE_TRANSCRIPT_BINARY="$<TARGET_FILE:generate_transcript>")
+    GENERATE_TRANSCRIPT_BINARY="$<TARGET_FILE:generate_transcript>"
+    MEASURE_SCRIPT="${PROJECT_SOURCE_DIR}/bench/measure.sh")
 add_dependencies(mkatoms_tests mkatoms_command mkatoms220 generate_transcript)
 target_link_libraries(mkatoms_tests PRIVATE
     mkatoms mkatoms_cli streaming transcript_shapes input_header mkatoms_warnings

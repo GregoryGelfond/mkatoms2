@@ -1,9 +1,12 @@
 #!/bin/sh
 # Measures mkatoms's stages, then its time and peak memory against mkatoms 2.20's on transcripts that
 # both write alike, in a release build.
-# Usage: sh bench/measure.sh BUILD-DIRECTORY
 set -eu
 
+if [ "$#" -ne 1 ]; then
+    echo "usage: sh bench/measure.sh BUILD-DIRECTORY" >&2
+    exit 1
+fi
 build=$1
 mkatoms=$build/mkatoms
 original=$build/tests/oracle/mkatoms220
