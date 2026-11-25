@@ -10,8 +10,12 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
+#include <algorithm>
 #include <expected>
+#include <filesystem>
 #include <optional>
+#include <ranges>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -23,6 +27,25 @@ using mkatoms::Event;
 using mkatoms::RefusalKind;
 using mkatoms::Solver;
 using enum mkatoms::Separator;
+
+// Returns the cases recorded from a solver, such as clingo/enumeration.
+std::vector<std::string> recorded_cases(Solver solver) {
+    const std::string name{mkatoms::solver_name(solver)};
+    return std::filesystem::directory_iterator{std::filesystem::path{MKATOMS_TRANSCRIPTS_DIR} /
+                                               name} |
+           std::views::transform([&name](const std::filesystem::directory_entry &entry) {
+               return name + "/" + entry.path().filename().string();
+           }) |
+           std::ranges::to<std::vector>();
+}
+
+// Returns the first non-blank line of a recorded case.
+std::string first_non_blank_line(std::string_view recorded_case) {
+    const std::vector<std::string> lines = transcript_lines(recorded_case);
+    const auto line =
+        std::ranges::find_if(lines, [](const std::string &text) { return !text.empty(); });
+    return line == lines.end() ? std::string{} : *line;
+}
 
 } // namespace
 
@@ -36,6 +59,31 @@ TEST_CASE("each banner recognises its solver") {
     }));
     CAPTURE(banner);
     CHECK(mkatoms::recognise(banner) == solver);
+}
+
+TEST_CASE("a banner with any dotted version recognises its solver") {
+    const auto [banner, solver] = GENERATE(table<std::string_view, Solver>({
+        {"clingo version 6.0.0", Solver::clingo},
+        {"clingcon version 5.3.0", Solver::clingcon},
+        {"zetesis 1.0.0-dev | MIT License", Solver::zetesis},
+        {"DLV 3.0.0", Solver::dlv},
+        {"WASP 3.1", Solver::wasp},
+    }));
+    CAPTURE(banner);
+    CHECK(mkatoms::recognise(banner) == solver);
+}
+
+TEST_CASE("every recorded banner recognises its solver") {
+    const Solver solver =
+        GENERATE(Solver::clingo, Solver::clingcon, Solver::zetesis, Solver::dlv, Solver::wasp);
+    const std::vector<std::string> cases = recorded_cases(solver);
+    CHECK_FALSE(cases.empty());
+    const std::vector<std::string> misread =
+        cases | std::views::filter([solver](const std::string &recorded_case) {
+            return mkatoms::recognise(first_non_blank_line(recorded_case)) != solver;
+        }) |
+        std::ranges::to<std::vector>();
+    CHECK(misread == std::vector<std::string>{});
 }
 
 TEST_CASE("a clasp answer header without a preamble is read as clingcon") {
@@ -59,8 +107,10 @@ TEST_CASE("a program line is not recognised") {
 
 TEST_CASE("a line resembling a banner is not recognised") {
     const std::string_view line =
-        GENERATE("", "clingo version", "clingo 5.8.2", "zetesis 0.8.0", "zetesis  | MIT License",
-                 "DLV 3.0.0", "WASP2.0", "answer: 1", "a, b}");
+        GENERATE("clingo version release", "", "clingo version", "clingo 5.8.2", "clingo version 5",
+                 "clingcon version 5.", "clingcon version .2", "zetesis f(\" |\")", "zetesis 0.8.0",
+                 "zetesis  | MIT License", "zetesis 0. |", "DLV 2", "DLV x.1", "WASP 2", "WASP x.0",
+                 "WASP2.0", "answer: 1", "a, b}");
     CAPTURE(line);
     CHECK_FALSE(mkatoms::recognise(line).has_value());
 }
@@ -144,6 +194,30 @@ TEST_CASE("a banner after the first line is refused wherever it stands") {
           std::vector<Classified>{event::Preamble{}, event::SettledAnswersFollow{},
                                   event::Entries{"a", space},
                                   std::unexpected(RefusalKind::unsupported_mode)});
+}
+
+TEST_CASE("an entry line that begins like a banner is read as entries") {
+    const std::string_view entry_line = GENERATE("clingo version release", "zetesis f(\" |\")");
+    CAPTURE(entry_line);
+    const std::vector<std::string_view> clingo_transcript{"clingo version 5.8.2",
+                                                          "Reading from program.lp",
+                                                          "Solving...",
+                                                          "Answer: 1 (Time: 0.000s)",
+                                                          entry_line,
+                                                          "SATISFIABLE"};
+    const std::optional<Solver> recognised = mkatoms::recognise(clingo_transcript.front());
+    REQUIRE(recognised == Solver::clingo);
+    Classifier by_recognition{*recognised};
+    CHECK(classify_lines(by_recognition, clingo_transcript) ==
+          std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Preamble{},
+                                  event::AnswerBegins{}, event::Entries{entry_line, space},
+                                  event::Satisfiable{}});
+    Classifier by_name{Solver::zetesis};
+    CHECK(
+        classify_lines(by_name, {"zetesis 0.8.0 | Copyright (c) 2026 Gregory Gelfond | MIT License",
+                                 "Answer: 1", entry_line, "SATISFIABLE"}) ==
+        std::vector<Classified>{event::Preamble{}, event::SettledAnswersFollow{},
+                                event::Entries{entry_line, space}, event::Satisfiable{}});
 }
 
 TEST_CASE("a banner after blank lines is still the first line") {

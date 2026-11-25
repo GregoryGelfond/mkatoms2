@@ -4,7 +4,9 @@
 #include "mkatoms/event.hpp"
 #include "mkatoms/refusal.hpp"
 
+#include <algorithm>
 #include <charconv>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <memory>
@@ -14,6 +16,18 @@
 #include <utility>
 
 namespace mkatoms::clingo_family {
+
+namespace {
+
+// The digits of a version's numbers.
+constexpr std::string_view digits = "0123456789";
+
+// Returns the length of the digits a text begins with.
+std::size_t leading_digits(std::string_view text) noexcept {
+    return std::min(text.find_first_not_of(digits), text.size());
+}
+
+} // namespace
 
 std::optional<Event> shared_conclusion(std::string_view line) {
     if (line == "SATISFIABLE") {
@@ -41,6 +55,12 @@ std::optional<std::uint64_t> decimal(std::string_view text) {
         return std::nullopt;
     }
     return value;
+}
+
+bool begins_with_version(std::string_view text) noexcept {
+    const std::size_t major = leading_digits(text);
+    return major != 0 && text.substr(major).starts_with('.') &&
+           leading_digits(text.substr(major + 1)) != 0;
 }
 
 } // namespace mkatoms::clingo_family

@@ -11,7 +11,7 @@
 
 namespace mkatoms {
 
-// Whether a line is the banner of the solver whose banner begins with banner_prefix.
+// Whether a line is a brace solver's banner: banner_prefix, then a version's digits and a dot.
 [[nodiscard]] bool is_brace_banner(std::string_view line, std::string_view banner_prefix) noexcept;
 
 // Whether a line is a brace line: an entry line between braces, such as {a, b}.

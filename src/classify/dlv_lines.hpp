@@ -14,7 +14,7 @@ namespace mkatoms {
 // Classifies DLV 2's output lines.
 class DlvLines {
   public:
-    // Whether a line is DLV 2's banner.
+    // Whether a line is DLV's banner.
     [[nodiscard]] static bool is_banner(std::string_view line) noexcept;
 
     // Returns a line's event or refuses a misplaced line; an Entries event views the line.
@@ -24,8 +24,8 @@ class DlvLines {
     [[nodiscard]] std::optional<Event> finish() const noexcept;
 
   private:
-    // The start of DLV 2's banner, such as DLV 2.1.2.
-    static constexpr std::string_view banner_prefix = "DLV 2.";
+    // The text before the version in DLV's banner, such as DLV 2.1.2.
+    static constexpr std::string_view banner_prefix = "DLV ";
 
     BraceLines brace_;
 };

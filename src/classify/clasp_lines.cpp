@@ -145,8 +145,12 @@ std::optional<AnswerHeader> answer_header_of(std::string_view line) {
 } // namespace
 
 bool is_clasp_banner(std::string_view line, std::string_view banner_name) noexcept {
-    return line.starts_with(banner_name) &&
-           line.substr(banner_name.size()).starts_with(version_mark);
+    if (!line.starts_with(banner_name)) {
+        return false;
+    }
+    const std::string_view rest = line.substr(banner_name.size());
+    return rest.starts_with(version_mark) &&
+           clingo_family::begins_with_version(rest.substr(version_mark.size()));
 }
 
 bool is_timed_answer_header(std::string_view line) noexcept {

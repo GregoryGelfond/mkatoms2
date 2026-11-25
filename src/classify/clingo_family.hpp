@@ -26,6 +26,9 @@ inline constexpr std::string_view cost_prefix = "Optimization: ";
 // Returns the decimal number that text spells, if it spells one that fits in 64 bits.
 [[nodiscard]] std::optional<std::uint64_t> decimal(std::string_view text);
 
+// Whether a text begins with a version: digits, a dot and digits, as in 5.8.2.
+[[nodiscard]] bool begins_with_version(std::string_view text) noexcept;
+
 } // namespace mkatoms::clingo_family
 
 #endif // MKATOMS_CLINGO_FAMILY_HPP

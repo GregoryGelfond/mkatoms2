@@ -101,7 +101,7 @@ bool ZetesisLines::is_banner(std::string_view line) noexcept {
     }
     const std::string_view rest = line.substr(banner_prefix.size());
     const std::size_t version_length = rest.find(' ');
-    return version_length != 0 && version_length != std::string_view::npos &&
+    return clingo_family::begins_with_version(rest) && version_length != std::string_view::npos &&
            rest.substr(version_length).starts_with(version_end);
 }
 

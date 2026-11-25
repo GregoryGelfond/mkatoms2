@@ -24,7 +24,7 @@ class WaspLines {
     [[nodiscard]] std::optional<Event> finish() const noexcept;
 
   private:
-    // The start of WASP's banner, such as WASP 2.0.
+    // The text before the version in WASP's banner, such as WASP 2.0.
     static constexpr std::string_view banner_prefix = "WASP ";
 
     BraceLines brace_;
