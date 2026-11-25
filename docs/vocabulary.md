@@ -329,6 +329,11 @@ The registry of the names mkatoms uses: one concept, one name.
   measures the time and peak memory of mkatoms and of mkatoms 2.20 on a generated transcript of
   each shape that both write alike. For any other command line, it writes its usage and fails
   before it creates anything.
+- **recorded-case check** (`tools/check-recorded-cases.sh`): runs a given mkatoms on the
+  transcript of every case under `tests/transcripts`, under each selection, naming the case's
+  solver, or by recognition for a synthetic case. It fails unless each run writes the case's
+  expected output and exits with the status that the case's status calls for, a refusal's
+  diagnostic naming the refused line. For any other command line, it writes its usage and fails.
 - **transcript recorder** (`tools/record-transcripts.sh`): records the transcript of every case
   under `tests/transcripts` that has a command. It runs the command in the case's directory and
   keeps what the command prints on standard output, whatever status it exits with, as the case's
