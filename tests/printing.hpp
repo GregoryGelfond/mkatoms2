@@ -37,13 +37,17 @@ template <> struct StringMaker<mkatoms::RefusalKind> {
     }
 };
 
+// Prints an I/O failure as what failed.
+template <> struct StringMaker<mkatoms::IoFailure> {
+    static std::string convert(const mkatoms::IoFailure &failure) {
+        return "I/O failure: " + failure.what;
+    }
+};
+
 // Prints an assembly failure as the refusal kind or the I/O failure it holds.
 template <> struct StringMaker<mkatoms::AssemblyFailure> {
     static std::string convert(const mkatoms::AssemblyFailure &failure) {
-        if (const auto *kind = std::get_if<mkatoms::RefusalKind>(&failure)) {
-            return Detail::stringify(*kind);
-        }
-        return "I/O failure: " + std::get<mkatoms::IoFailure>(failure).what;
+        return std::visit([](const auto &held) { return Detail::stringify(held); }, failure);
     }
 };
 

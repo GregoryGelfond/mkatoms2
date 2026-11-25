@@ -1,7 +1,17 @@
 #ifndef MKATOMS_IO_HPP
 #define MKATOMS_IO_HPP
 
+#include "mkatoms/lifetime.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <expected>
+#include <optional>
+#include <span>
 #include <string>
+#include <string_view>
+#include <vector>
 
 namespace mkatoms {
 
@@ -10,6 +20,102 @@ struct IoFailure {
     std::string what;
 
     friend bool operator==(const IoFailure &, const IoFailure &) = default;
+};
+
+// How many bytes are read at a time, and how many bytes of output are gathered for a write.
+inline constexpr std::size_t io_chunk_bytes = 1U << 20U;
+
+// Gives the bytes of a transcript, a read at a time.
+class ByteSource {
+  public:
+    virtual ~ByteSource();
+
+    // Reads bytes into the front of buffer, which is not empty, and returns how many it read; it
+    // reads none only at the end of the input.
+    [[nodiscard]] virtual std::expected<std::size_t, IoFailure> read(std::span<char> buffer) = 0;
+};
+
+// Takes the bytes written to it, a write at a time.
+class ByteSink {
+  public:
+    virtual ~ByteSink();
+
+    // Writes bytes, delivering them before it returns.
+    [[nodiscard]] virtual std::expected<void, IoFailure> write(std::string_view bytes) = 0;
+};
+
+// Gives the bytes of a C stream, such as standard input.
+class FileSource final : public ByteSource {
+  public:
+    // Gives the bytes of file, which stays open while this source reads it.
+    explicit FileSource(std::FILE *file MKATOMS_LIFETIME_BOUND) noexcept;
+
+    // Reads bytes of the stream into the front of buffer.
+    [[nodiscard]] std::expected<std::size_t, IoFailure> read(std::span<char> buffer) override;
+
+  private:
+    std::FILE *file_; // never null
+};
+
+// Writes bytes to a C stream, such as standard output.
+class FileSink final : public ByteSink {
+  public:
+    // Writes to file, which stays open while this sink writes to it.
+    explicit FileSink(std::FILE *file MKATOMS_LIFETIME_BOUND) noexcept;
+
+    // Writes bytes to the stream and flushes them.
+    [[nodiscard]] std::expected<void, IoFailure> write(std::string_view bytes) override;
+
+  private:
+    std::FILE *file_; // never null
+};
+
+// Reads the lines of a transcript from a byte source, whatever their length.
+class LineReader {
+  public:
+    // Reads the lines of the bytes that source gives.
+    explicit LineReader(ByteSource &source MKATOMS_LIFETIME_BOUND);
+
+    // Returns the next line without its terminator, viewing this reader until the next call, or
+    // none at the end of the input.
+    [[nodiscard]] std::expected<std::optional<std::string_view>, IoFailure> next();
+
+    // Returns how many lines have been returned, which numbers the last of them from 1.
+    [[nodiscard]] std::uint64_t line_number() const noexcept;
+
+  private:
+    // Whether the source may give more bytes.
+    enum class Input : std::uint8_t { open, ended };
+
+    // Returns where the next newline in the unread bytes lies, if they hold one, searching only
+    // the bytes not searched before.
+    std::optional<std::size_t> next_newline() noexcept;
+
+    // Returns the unread bytes up to a newline that lies at newline, without their terminator,
+    // and reads past it.
+    std::string_view take_terminated_line(std::size_t newline) noexcept;
+
+    // Returns the unread bytes, which no newline ends, as the last line, and reads past them;
+    // none if there are none.
+    std::optional<std::string_view> take_last_line() noexcept;
+
+    // Returns the unread bytes up to end as the next line, numbering it, and resumes reading at
+    // resume.
+    std::string_view take_line(std::size_t end, std::size_t resume) noexcept;
+
+    // Reads more of the input after the unread bytes, noting its end.
+    std::expected<void, IoFailure> fill();
+
+    // Moves the unread bytes to the front of the buffer, and grows it to fit a chunk after them.
+    void make_room();
+
+    ByteSource *source_; // never null
+    std::vector<char> buffer_;
+    std::size_t unread_ = 0;   // where the bytes not yet returned begin
+    std::size_t searched_ = 0; // where the unread bytes not yet searched for a newline begin
+    std::size_t filled_ = 0;   // where the bytes read end
+    Input input_ = Input::open;
+    std::uint64_t line_number_ = 0;
 };
 
 } // namespace mkatoms

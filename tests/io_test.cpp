@@ -1,0 +1,192 @@
+#include "mkatoms/io.hpp"
+
+#include "printing.hpp" // IWYU pragma: keep
+#include "streaming.hpp"
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdio>
+#include <expected>
+#include <filesystem>
+#include <memory>
+#include <optional>
+#include <ranges>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace {
+
+using mkatoms::FileSink;
+using mkatoms::FileSource;
+using mkatoms::io_chunk_bytes;
+using mkatoms::IoFailure;
+using mkatoms::LineReader;
+
+// The lines of a transcript, each copied, in order.
+using Lines = std::vector<std::string>;
+
+// Closes a C stream.
+struct Closing {
+    void operator()(std::FILE *file) const noexcept { static_cast<void>(std::fclose(file)); }
+};
+
+// A C stream, closed when it goes.
+using File = std::unique_ptr<std::FILE, Closing>;
+
+// Returns the lines a reader gives, up to the end of the input or a read failure.
+std::expected<Lines, IoFailure> lines_of(LineReader &reader) {
+    Lines lines;
+    for (;;) {
+        const std::expected<std::optional<std::string_view>, IoFailure> line = reader.next();
+        if (!line) {
+            return std::unexpected(line.error());
+        }
+        if (!line->has_value()) {
+            return lines;
+        }
+        lines.emplace_back(**line);
+    }
+}
+
+// Returns the lines of the bytes a source gives, up to the end of the input or a read failure.
+std::expected<Lines, IoFailure> lines_of(mkatoms::ByteSource &source) {
+    LineReader reader{source};
+    return lines_of(reader);
+}
+
+// Returns the lines of a text served in chunks of at most chunk_bytes.
+std::expected<Lines, IoFailure> lines_of(std::string text, std::size_t chunk_bytes) {
+    ChunkedSource source{std::move(text), chunk_bytes};
+    return lines_of(source);
+}
+
+// Returns a line of a length, cycling through the decimal digits.
+std::string digit_line(std::size_t length) {
+    return std::views::iota(std::size_t{0}, length) | std::views::transform([](std::size_t index) {
+               return static_cast<char>('0' + index % 10);
+           }) |
+           std::ranges::to<std::string>();
+}
+
+// Returns a temporary file holding contents, read from its start.
+File temporary_file(std::string_view contents) {
+    File file{std::tmpfile()};
+    REQUIRE(file != nullptr);
+    REQUIRE(std::ranges::all_of(
+        contents, [&file](char byte) { return std::fputc(byte, file.get()) != EOF; }));
+    std::rewind(file.get());
+    return file;
+}
+
+// Returns the bytes of a file from where it stands to its end.
+std::string remaining_bytes(std::FILE *file) {
+    std::string bytes;
+    for (int byte = std::fgetc(file); byte != EOF; byte = std::fgetc(file)) {
+        bytes.push_back(static_cast<char>(byte));
+    }
+    return bytes;
+}
+
+// Returns a directory opened as a stream, which can be neither read nor written.
+File opened_directory() {
+    File directory{std::fopen(std::filesystem::temp_directory_path().c_str(), "r")};
+    REQUIRE(directory != nullptr);
+    return directory;
+}
+
+} // namespace
+
+TEST_CASE("lines are split at newlines") {
+    const std::size_t chunk_bytes =
+        GENERATE(std::size_t{1}, std::size_t{2}, std::size_t{5}, io_chunk_bytes);
+    CAPTURE(chunk_bytes);
+    CHECK(lines_of("a\nbb\nccc\n", chunk_bytes) == Lines{"a", "bb", "ccc"});
+}
+
+TEST_CASE("a final line without a newline is a line") {
+    CHECK(lines_of("a\nb", io_chunk_bytes) == Lines{"a", "b"});
+}
+
+TEST_CASE("a carriage return before a newline is removed") {
+    const std::size_t chunk_bytes = GENERATE(std::size_t{1}, io_chunk_bytes);
+    CAPTURE(chunk_bytes);
+    CHECK(lines_of("a\r\nb\r\n", chunk_bytes) == Lines{"a", "b"});
+}
+
+TEST_CASE("a carriage return not before a newline is kept") {
+    CHECK(lines_of("a\rb\nc\r", io_chunk_bytes) == Lines{"a\rb", "c\r"});
+}
+
+TEST_CASE("a line longer than a read is returned whole") {
+    constexpr std::size_t line_bytes = std::size_t{3} << 20U;
+    constexpr std::size_t read_bytes = std::size_t{1} << 10U;
+    const std::string line = digit_line(line_bytes);
+    CHECK((lines_of(line + "\nb\n", read_bytes) == Lines{line, "b"}));
+}
+
+TEST_CASE("an empty input has no lines") { CHECK(lines_of("", io_chunk_bytes) == Lines{}); }
+
+TEST_CASE("an empty line is a line") {
+    CHECK(lines_of("\na\n\n", io_chunk_bytes) == Lines{"", "a", ""});
+}
+
+TEST_CASE("line numbers count from one") {
+    ChunkedSource source{"a\nb\n", io_chunk_bytes};
+    LineReader reader{source};
+    REQUIRE(reader.next().has_value());
+    CHECK(reader.line_number() == 1);
+    REQUIRE(reader.next().has_value());
+    CHECK(reader.line_number() == 2);
+}
+
+TEST_CASE("the end of the input keeps the last line's number") {
+    ChunkedSource source{"a\nb", io_chunk_bytes};
+    LineReader reader{source};
+    REQUIRE(lines_of(reader) == Lines{"a", "b"});
+    CHECK(reader.line_number() == 2);
+}
+
+TEST_CASE("a read failure is reported") {
+    FailingSource source{"a\nb", IoFailure{"the disk failed"}};
+    CHECK(lines_of(source) == std::unexpected(IoFailure{"the disk failed"}));
+}
+
+TEST_CASE("a file source reads its file's bytes") {
+    const File file = temporary_file("a\nb");
+    FileSource source{file.get()};
+    std::array<char, 8> buffer{};
+    REQUIRE(source.read(buffer) == std::size_t{3});
+    CHECK(std::string_view{buffer.data(), 3} == "a\nb");
+    CHECK(source.read(buffer) == std::size_t{0});
+}
+
+TEST_CASE("a file source reports a stream that cannot be read") {
+    const File directory = opened_directory();
+    FileSource source{directory.get()};
+    std::array<char, 8> buffer{};
+    const std::expected<std::size_t, IoFailure> read = source.read(buffer);
+    REQUIRE_FALSE(read.has_value());
+    CHECK(read.error().what.starts_with("cannot read the input: "));
+}
+
+TEST_CASE("a file sink writes its bytes to its file") {
+    const File file = temporary_file("");
+    FileSink sink{file.get()};
+    REQUIRE(sink.write("a\nb").has_value());
+    std::rewind(file.get());
+    CHECK(remaining_bytes(file.get()) == "a\nb");
+}
+
+TEST_CASE("a file sink reports a stream that cannot be written") {
+    const File directory = opened_directory();
+    FileSink sink{directory.get()};
+    const std::expected<void, IoFailure> written = sink.write("a");
+    REQUIRE_FALSE(written.has_value());
+    CHECK(written.error().what.starts_with("cannot write the output: "));
+}

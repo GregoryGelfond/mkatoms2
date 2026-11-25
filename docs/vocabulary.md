@@ -3,7 +3,20 @@
 The registry of the names mkatoms uses: one concept, one name.
 
 - **transcript**: the solver output read on standard input.
-- **line**: one line of the transcript, with its terminator (`\n` or `\r\n`) removed.
+- **line**: one line of the transcript, with its terminator (`\n` or `\r\n`) removed. A carriage
+  return that no newline follows is part of its line.
+- **line number**: a line's position in the transcript, counting from 1.
+- **line reader** (`LineReader`): reads a transcript's lines from a byte source, whatever their
+  length. A line it returns views the reader until the next call, and its line number is how many
+  lines it has returned.
+- **byte source** (`ByteSource`): gives the bytes of a transcript, a read at a time, and reads none
+  only at the end of the input. A **file source** (`FileSource`) gives those of a C stream, such as
+  standard input.
+- **byte sink** (`ByteSink`): takes the bytes written to it, delivering each write before it
+  returns. A **file sink** (`FileSink`) writes them to a C stream, such as standard output, and
+  flushes them.
+- **I/O chunk** (`io_chunk_bytes`): how many bytes are read at a time, and how many bytes of output
+  are gathered for a write.
 - **clingo family**: clingo, clingcon and zetesis, which begin each answer set with an answer
   header and state their conclusion with a status word.
 - **DLV family**: DLV 2 and WASP, which print each answer set as a brace line and state a

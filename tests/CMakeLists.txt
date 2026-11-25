@@ -13,9 +13,11 @@ add_executable(mkatoms_tests
     cost_test.cpp
     entry_property_test.cpp
     entry_test.cpp
+    io_test.cpp
     refusal_test.cpp
     separated_test.cpp
     solver_test.cpp
+    streaming.cpp
     version_test.cpp
     zetesis_lines_test.cpp
 )

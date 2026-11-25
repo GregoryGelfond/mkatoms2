@@ -27,6 +27,7 @@ add_library(mkatoms STATIC
     src/classify/zetesis_lines.cpp
     src/cost.cpp
     src/entry.cpp
+    src/io.cpp
     src/refusal.cpp
     src/solver.cpp
     src/term_scanner.cpp
