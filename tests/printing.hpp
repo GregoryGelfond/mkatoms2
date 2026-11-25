@@ -1,6 +1,7 @@
 #ifndef MKATOMS_TESTS_PRINTING_HPP
 #define MKATOMS_TESTS_PRINTING_HPP
 
+#include "command.hpp"
 #include "command_line.hpp"
 #include "mkatoms/assembler.hpp"
 #include "mkatoms/assignment.hpp"
@@ -34,6 +35,8 @@ CATCH_REGISTER_ENUM(mkatoms::Form, mkatoms::Form::plain, mkatoms::Form::facts)
 CATCH_REGISTER_ENUM(mkatoms::Wrapping, mkatoms::Wrapping::none, mkatoms::Wrapping::meta_model)
 CATCH_REGISTER_ENUM(mkatoms::Marker, mkatoms::Marker::written, mkatoms::Marker::omitted)
 CATCH_REGISTER_ENUM(Request, Request::transcribe, Request::help, Request::version)
+CATCH_REGISTER_ENUM(ExitStatus, ExitStatus::success, ExitStatus::inconclusive,
+                    ExitStatus::usage_error, ExitStatus::refused, ExitStatus::resource_failure)
 
 namespace Catch {
 

@@ -12,6 +12,7 @@ add_executable(mkatoms_tests
     clingcon_lines_test.cpp
     clingo_lines_test.cpp
     command_line_test.cpp
+    command_test.cpp
     cost_test.cpp
     entry_property_test.cpp
     entry_test.cpp

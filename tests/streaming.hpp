@@ -48,6 +48,14 @@ class FailingSource final : public mkatoms::ByteSource {
     mkatoms::IoFailure failure_;
 };
 
+// Runs out of memory at its first read.
+class OutOfMemorySource final : public mkatoms::ByteSource {
+  public:
+    // Throws std::bad_alloc, as an allocation that memory cannot satisfy does.
+    [[noreturn]] std::expected<std::size_t, mkatoms::IoFailure>
+    read(std::span<char> buffer) override;
+};
+
 // Keeps each write it takes, in order.
 class CollectingSink final : public mkatoms::ByteSink {
   public:
