@@ -1,0 +1,67 @@
+#include "input_header.hpp"
+
+#include "mkatoms/assembler.hpp"
+#include "mkatoms/io.hpp"
+#include "mkatoms/solver.hpp"
+#include "mkatoms/transcribe.hpp"
+#include "mkatoms/view.hpp"
+#include "printing.hpp"
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+
+using mkatoms::Form;
+using mkatoms::Marker;
+using mkatoms::Options;
+using mkatoms::Selection;
+using mkatoms::Solver;
+using mkatoms::Wrapping;
+
+TEST_CASE("an options byte's four low bits select the selection, the form, the wrapping and the "
+          "marker") {
+    const auto [byte, options] = GENERATE(table<std::uint8_t, Options>({
+        {0x00, Options{.solver = Solver::clingo}},
+        {0x01, Options{.solver = Solver::clingo, .selection = Selection::every_reported}},
+        {0x02, Options{.solver = Solver::clingo, .view = {.form = Form::facts}}},
+        {0x04, Options{.solver = Solver::clingo, .view = {.wrapping = Wrapping::meta_model}}},
+        {0x08, Options{.solver = Solver::clingo, .view = {.marker = Marker::omitted}}},
+        {0x0F, Options{.solver = Solver::clingo,
+                       .selection = Selection::every_reported,
+                       .view = {.form = Form::facts,
+                                .wrapping = Wrapping::meta_model,
+                                .marker = Marker::omitted}}},
+    }));
+    CAPTURE(byte);
+    CHECK(options_selected_by(byte) == options);
+}
+
+TEST_CASE("an options byte's four high bits name clingo, clingcon, zetesis, dlv and wasp in turn, "
+          "and recognition after them") {
+    const auto [byte, solver] = GENERATE(table<std::uint8_t, std::optional<Solver>>({
+        {0x00, Solver::clingo},
+        {0x10, Solver::clingcon},
+        {0x20, Solver::zetesis},
+        {0x30, Solver::dlv},
+        {0x40, Solver::wasp},
+        {0x50, std::nullopt},
+        {0x60, std::nullopt},
+        {0xF0, std::nullopt},
+    }));
+    CAPTURE(byte);
+    CHECK(options_selected_by(byte) == Options{.solver = solver});
+}
+
+TEST_CASE("a read-size byte selects reads of that many bytes, or of a whole chunk for 0") {
+    const auto [byte, read_size] = GENERATE(table<std::uint8_t, std::size_t>({
+        {0, mkatoms::io_chunk_bytes},
+        {1, 1},
+        {7, 7},
+        {255, 255},
+    }));
+    CAPTURE(byte);
+    CHECK(read_size_selected_by(byte) == read_size);
+}

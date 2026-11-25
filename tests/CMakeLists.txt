@@ -25,6 +25,8 @@ add_executable(mkatoms_tests
     entry_property_test.cpp
     entry_test.cpp
     escaped_test.cpp
+    generate_transcript_test.cpp
+    input_header_test.cpp
     io_test.cpp
     refusal_test.cpp
     running.cpp
@@ -42,11 +44,12 @@ target_include_directories(mkatoms_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(mkatoms_tests PRIVATE
     MKATOMS_TRANSCRIPTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/transcripts"
     MKATOMS_BINARY="$<TARGET_FILE:mkatoms_command>"
-    MKATOMS220_BINARY="$<TARGET_FILE:mkatoms220>")
-add_dependencies(mkatoms_tests mkatoms_command mkatoms220)
+    MKATOMS220_BINARY="$<TARGET_FILE:mkatoms220>"
+    GENERATE_TRANSCRIPT_BINARY="$<TARGET_FILE:generate_transcript>")
+add_dependencies(mkatoms_tests mkatoms_command mkatoms220 generate_transcript)
 target_link_libraries(mkatoms_tests PRIVATE
-    mkatoms mkatoms_cli streaming transcript_shapes mkatoms_warnings Catch2::Catch2WithMain
-    rapidcheck)
+    mkatoms mkatoms_cli streaming transcript_shapes input_header mkatoms_warnings
+    Catch2::Catch2WithMain rapidcheck)
 # A test fails after a minute; the scaling tripwire, after five. A test's tags are its labels.
 catch_discover_tests(mkatoms_tests TEST_SPEC "~[scaling]" ADD_TAGS_AS_LABELS PROPERTIES TIMEOUT 60)
 catch_discover_tests(mkatoms_tests TEST_SPEC "[scaling]" ADD_TAGS_AS_LABELS PROPERTIES TIMEOUT 300)
