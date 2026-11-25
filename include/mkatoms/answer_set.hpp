@@ -34,9 +34,11 @@ class AnswerSet {
     void assign_cost(Cost cost);
 
 #if defined(__clang__)
+#if __has_warning("-Wlifetime-safety-lifetimebound-violation")
 #pragma clang diagnostic push
     // clang cannot trace a transform view back to its object, so it reports a false violation here.
 #pragma clang diagnostic ignored "-Wlifetime-safety-lifetimebound-violation"
+#endif
 #endif
 
     // Returns the entries in the order reported, viewing this answer set's storage.
@@ -55,7 +57,9 @@ class AnswerSet {
     }
 
 #if defined(__clang__)
+#if __has_warning("-Wlifetime-safety-lifetimebound-violation")
 #pragma clang diagnostic pop
+#endif
 #endif
 
     // Returns the cost, if one was assigned.

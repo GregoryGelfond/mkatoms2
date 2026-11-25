@@ -3,13 +3,30 @@
 
 #include "mkatoms/refusal.hpp"
 
+#include <concepts>
+#include <cstddef>
 #include <expected>
+#include <optional>
 #include <string_view>
+#include <type_traits>
 
 namespace mkatoms {
 
+// An element of a separated line, whose extent is the length of the text it spans.
+template <typename Element>
+concept SeparatedElement = requires(const Element &element) {
+    { extent(element) } -> std::same_as<std::size_t>;
+};
+
+// Reads an element from the front of a text, giving nothing if no element begins there.
+template <typename ReadElement, typename Element>
+concept ElementReader =
+    std::invocable<ReadElement &, std::string_view> &&
+    std::same_as<std::invoke_result_t<ReadElement &, std::string_view>, std::optional<Element>>;
+
 // Keeps each element that a separator or the line's end follows; callers discard a refused line's.
-template <typename ReadElement, typename Keep>
+template <SeparatedElement Element, ElementReader<Element> ReadElement,
+          std::invocable<const Element &> Keep>
 [[nodiscard]] std::expected<void, RefusalKind>
 read_separated(std::string_view line, std::string_view separator, RefusalKind malformed,
                ReadElement read_element, Keep keep) {
@@ -18,7 +35,7 @@ read_separated(std::string_view line, std::string_view separator, RefusalKind ma
     }
     std::string_view rest = line;
     while (true) {
-        const auto element = read_element(rest);
+        const std::optional<Element> element = read_element(rest);
         if (!element) {
             return std::unexpected(malformed);
         }

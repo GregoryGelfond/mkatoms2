@@ -31,8 +31,8 @@ template <std::invocable<const Assignment &> Keep>
     const auto read_assignment = [&scanner](std::string_view rest) {
         return leading_assignment(scanner, rest);
     };
-    return read_separated(line, assignment_separator, RefusalKind::malformed_assignment,
-                          read_assignment, keep);
+    return read_separated<Assignment>(line, assignment_separator, RefusalKind::malformed_assignment,
+                                      read_assignment, keep);
 }
 
 } // namespace mkatoms

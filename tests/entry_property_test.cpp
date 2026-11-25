@@ -121,12 +121,12 @@ rc::Gen<GeneratedEntry> function(const rc::Gen<GeneratedEntry> &term) {
         rc::gen::oneOf(constant(), negated_constant()), group(term));
 }
 
-// Generates tuples over elements from term, a non-empty one perhaps with a trailing comma.
+// Generates tuples of terms from term, a non-empty one perhaps with a trailing comma.
 rc::Gen<GeneratedEntry> tuple(const rc::Gen<GeneratedEntry> &term) {
     return rc::gen::apply(
-        [](const std::vector<GeneratedEntry> &elements, const std::string &ending) {
-            const std::string close = elements.empty() ? ")" : ending;
-            return GeneratedEntry{"(" + comma_joined(elements) + close, shown_term};
+        [](const std::vector<GeneratedEntry> &terms, const std::string &ending) {
+            const std::string close = terms.empty() ? ")" : ending;
+            return GeneratedEntry{"(" + comma_joined(terms) + close, shown_term};
         },
         group(term), rc::gen::element(std::string{")"}, std::string{",)"}));
 }

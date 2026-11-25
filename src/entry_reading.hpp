@@ -31,8 +31,8 @@ template <std::invocable<const Entry &> Keep>
     const auto read_entry = [&scanner](std::string_view rest) {
         return leading_entry(scanner, rest);
     };
-    return read_separated(line, spelling(separator), RefusalKind::malformed_entry, read_entry,
-                          keep);
+    return read_separated<Entry>(line, spelling(separator), RefusalKind::malformed_entry,
+                                 read_entry, keep);
 }
 
 } // namespace mkatoms
