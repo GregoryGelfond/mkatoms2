@@ -5,7 +5,8 @@
 #include <string_view>
 
 // Returns text as a diagnostic quotes it: printable ASCII and each well-formed UTF-8 character at
-// or above U+00A0 as they are, and every other byte as \xHH, in lower-case hexadecimal.
+// or above U+00A0 as they are, and every other byte as a backslash, an x and two lower-case
+// hexadecimal digits.
 [[nodiscard]] std::string escaped(std::string_view text);
 
 #endif // MKATOMS_ESCAPED_HPP

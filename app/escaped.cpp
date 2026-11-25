@@ -77,7 +77,7 @@ std::optional<std::size_t> passing_length(std::string_view text) noexcept {
     return shape->length;
 }
 
-// Appends a byte written as \xHH, in lower-case hexadecimal.
+// Appends a byte written as a backslash, an x and two lower-case hexadecimal digits.
 void append_escape(std::string &written, unsigned char byte) {
     std::format_to(std::back_inserter(written), "\\x{:02x}", byte);
 }
