@@ -32,14 +32,17 @@ The registry of the names mkatoms uses: one concept, one name.
 - **term**: a ground term as a solver prints it: a symbol, such as `a` or `_b'`, with optional
   arguments and an optional leading `-` of strong negation; an integer; a string; a tuple; `#inf`;
   or `#sup`.
-- **entry** (`Entry`): one element of an answer-set line, a term validated on input. Its kind
-  (`EntryKind`) is one of:
-  - **atom** (`EntryKind::atom`): a symbolic constant or a function term, such as `a` or
-    `f(g(1),"x")`.
-  - **negated atom** (`EntryKind::negated_atom`): an atom strongly negated with a leading `-`,
-    such as `-a` or `-p(1)`.
-  - **shown term** (`EntryKind::shown_term`): any other term, such as an integer (`-3` included), a
-    string, a tuple, `#inf` or `#sup`.
+- **entry** (`Entry`): one element of an answer-set line, a term validated on input: an atom or a
+  shown term.
+  - **atom**: a symbolic constant or a function term, optionally strongly negated with a leading
+    `-`. An atom is positive or negated.
+  - An entry's kind (`EntryKind`) is one of:
+    - **positive atom** (`EntryKind::positive_atom`): an atom without strong negation, such as `a`
+      or `f(g(1),"x")`.
+    - **negated atom** (`EntryKind::negated_atom`): an atom strongly negated with a leading `-`,
+      such as `-a` or `-p(1)`.
+    - **shown term** (`EntryKind::shown_term`): any other term, such as an integer (`-3`
+      included), a string, a tuple, `#inf` or `#sup`.
 - **separator** (`Separator`): the text between the entries of an answer-set line: one space in
   the clingo family (`Separator::space`), and `, ` in the DLV family (`Separator::comma_space`).
 - **assignment** (`Assignment`): a clingcon variable, which is a term, and its integer value,

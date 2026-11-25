@@ -59,8 +59,9 @@ TEST_CASE("entries outlive the line they were read from") {
         REQUIRE(answer_set.assign_entries(line, space).has_value());
         std::ranges::fill(line, '#');
     }
-    CHECK(entries_of(answer_set) ==
-          std::vector<Entry>{{"a", atom}, {"-b(\"x y\")", negated_atom}, {"3", shown_term}});
+    CHECK(entries_of(answer_set) == std::vector<Entry>{{"a", positive_atom},
+                                                       {"-b(\"x y\")", negated_atom},
+                                                       {"3", shown_term}});
 }
 
 TEST_CASE("assignments outlive the line they were read from") {
@@ -78,28 +79,28 @@ TEST_CASE("a copy's entries view the copy's own storage") {
     const AnswerSet copy = original;
     original.clear();
     REQUIRE(original.assign_entries("z z", space).has_value());
-    CHECK(entries_of(copy) == std::vector<Entry>{{"a", atom}, {"b", atom}});
+    CHECK(entries_of(copy) == std::vector<Entry>{{"a", positive_atom}, {"b", positive_atom}});
 }
 
 TEST_CASE("a moved answer set keeps its entries") {
     AnswerSet source = with_entries("a b");
     const AnswerSet moved = std::move(source);
     source = with_entries("z z");
-    CHECK(entries_of(moved) == std::vector<Entry>{{"a", atom}, {"b", atom}});
+    CHECK(entries_of(moved) == std::vector<Entry>{{"a", positive_atom}, {"b", positive_atom}});
 }
 
 TEST_CASE("swapping answer sets exchanges their entries") {
     AnswerSet first = with_entries("a");
     AnswerSet second = with_entries("b c");
     std::swap(first, second);
-    CHECK(entries_of(first) == std::vector<Entry>{{"b", atom}, {"c", atom}});
-    CHECK(entries_of(second) == std::vector<Entry>{{"a", atom}});
+    CHECK(entries_of(first) == std::vector<Entry>{{"b", positive_atom}, {"c", positive_atom}});
+    CHECK(entries_of(second) == std::vector<Entry>{{"a", positive_atom}});
 }
 
 TEST_CASE("assigning entries replaces those held before") {
     AnswerSet answer_set = with_entries("a b");
     REQUIRE(answer_set.assign_entries("c", space).has_value());
-    CHECK(entries_of(answer_set) == std::vector<Entry>{{"c", atom}});
+    CHECK(entries_of(answer_set) == std::vector<Entry>{{"c", positive_atom}});
 }
 
 TEST_CASE("clearing removes entries, assignments and cost") {

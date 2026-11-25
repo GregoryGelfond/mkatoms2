@@ -10,8 +10,8 @@
 
 namespace mkatoms {
 
-// The kinds of entry: an atom, a strongly negated atom, or any other ground term.
-enum class EntryKind : std::uint8_t { atom, negated_atom, shown_term };
+// The kinds of entry: a positive atom, a strongly negated atom, or any other ground term.
+enum class EntryKind : std::uint8_t { positive_atom, negated_atom, shown_term };
 
 // One element of an answer-set line: a ground term and its kind.
 struct Entry {

@@ -18,7 +18,7 @@ namespace {
 // Returns the kind of entry that a well-formed term is.
 EntryKind kind_of(std::string_view term) {
     if (begins_with_symbol(term)) {
-        return EntryKind::atom;
+        return EntryKind::positive_atom;
     }
     if (term.starts_with('-') && begins_with_symbol(term.substr(1))) {
         return EntryKind::negated_atom;

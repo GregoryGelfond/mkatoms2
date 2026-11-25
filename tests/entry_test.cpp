@@ -34,26 +34,32 @@ std::expected<std::vector<Entry>, RefusalKind> split(std::string_view line, Sepa
 TEST_CASE("an empty line has no entries") { CHECK(split("", space) == std::vector<Entry>{}); }
 
 TEST_CASE("space-separated atoms are split") {
-    CHECK(split("a b c", space) == std::vector<Entry>{{"a", atom}, {"b", atom}, {"c", atom}});
+    CHECK(split("a b c", space) ==
+          std::vector<Entry>{{"a", positive_atom}, {"b", positive_atom}, {"c", positive_atom}});
 }
 
 TEST_CASE("comma-separated atoms are split") {
-    CHECK(split("a, b", comma_space) == std::vector<Entry>{{"a", atom}, {"b", atom}});
+    CHECK(split("a, b", comma_space) ==
+          std::vector<Entry>{{"a", positive_atom}, {"b", positive_atom}});
 }
 
 TEST_CASE("a comma inside parentheses does not split") {
-    CHECK(split("f(1,2) g", space) == std::vector<Entry>{{"f(1,2)", atom}, {"g", atom}});
-    CHECK(split("f(1,2), g", comma_space) == std::vector<Entry>{{"f(1,2)", atom}, {"g", atom}});
+    CHECK(split("f(1,2) g", space) ==
+          std::vector<Entry>{{"f(1,2)", positive_atom}, {"g", positive_atom}});
+    CHECK(split("f(1,2), g", comma_space) ==
+          std::vector<Entry>{{"f(1,2)", positive_atom}, {"g", positive_atom}});
 }
 
 TEST_CASE("a space inside a string does not split") {
-    CHECK(split("s(\"x y\") t", space) == std::vector<Entry>{{"s(\"x y\")", atom}, {"t", atom}});
+    CHECK(split("s(\"x y\") t", space) ==
+          std::vector<Entry>{{"s(\"x y\")", positive_atom}, {"t", positive_atom}});
 }
 
 TEST_CASE("an escaped quote does not end a string") {
-    CHECK(split("f(g(1),\"q\\\"z\")", space) == std::vector<Entry>{{"f(g(1),\"q\\\"z\")", atom}});
+    CHECK(split("f(g(1),\"q\\\"z\")", space) ==
+          std::vector<Entry>{{"f(g(1),\"q\\\"z\")", positive_atom}});
     CHECK(split("f(\"q\\\" z\") t", space) ==
-          std::vector<Entry>{{"f(\"q\\\" z\")", atom}, {"t", atom}});
+          std::vector<Entry>{{"f(\"q\\\" z\")", positive_atom}, {"t", positive_atom}});
 }
 
 TEST_CASE("a strongly negated atom is a negated atom") {
@@ -91,17 +97,17 @@ TEST_CASE("deep nesting is scanned without recursion") {
     const std::string line = (std::views::repeat(std::string_view{"f("}, depth) | std::views::join |
                               std::ranges::to<std::string>()) +
                              "a" + std::string(depth, ')');
-    CHECK(split(line, space) == std::vector<Entry>{{line, atom}});
+    CHECK(split(line, space) == std::vector<Entry>{{line, positive_atom}});
 }
 
 TEST_CASE("splitting replaces the entries held before") {
-    std::vector<Entry> entries{{"stale", atom}};
+    std::vector<Entry> entries{{"stale", positive_atom}};
     CHECK(mkatoms::split_entries("a", space, entries).has_value());
-    CHECK(entries == std::vector<Entry>{{"a", atom}});
+    CHECK(entries == std::vector<Entry>{{"a", positive_atom}});
 }
 
 TEST_CASE("a refused line leaves no entries") {
-    std::vector<Entry> entries{{"stale", atom}};
+    std::vector<Entry> entries{{"stale", positive_atom}};
     CHECK_FALSE(mkatoms::split_entries("a b(", space, entries).has_value());
     CHECK(entries.empty());
 }

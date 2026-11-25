@@ -75,10 +75,10 @@ rc::Gen<std::string> quoted() {
         });
 }
 
-// Generates atoms that are symbolic constants.
+// Generates positive atoms that are symbolic constants.
 rc::Gen<GeneratedEntry> constant() {
-    return rc::gen::map(symbol(),
-                        [](std::string text) { return GeneratedEntry{std::move(text), atom}; });
+    return rc::gen::map(
+        symbol(), [](std::string text) { return GeneratedEntry{std::move(text), positive_atom}; });
 }
 
 // Generates strongly negated symbolic constants.

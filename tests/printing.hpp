@@ -12,8 +12,8 @@
 #include <expected>
 #include <string>
 
-CATCH_REGISTER_ENUM(mkatoms::EntryKind, mkatoms::EntryKind::atom, mkatoms::EntryKind::negated_atom,
-                    mkatoms::EntryKind::shown_term)
+CATCH_REGISTER_ENUM(mkatoms::EntryKind, mkatoms::EntryKind::positive_atom,
+                    mkatoms::EntryKind::negated_atom, mkatoms::EntryKind::shown_term)
 CATCH_REGISTER_ENUM(mkatoms::Separator, mkatoms::Separator::space, mkatoms::Separator::comma_space)
 
 namespace Catch {
