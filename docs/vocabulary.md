@@ -6,6 +6,8 @@ The registry of the names mkatoms uses: one concept, one name.
 - **line**: one line of the transcript, with its terminator (`\n` or `\r\n`) removed.
 - **clingo family**: clingo, clingcon and zetesis, which begin each answer set with an answer
   header and state their conclusion with a status word.
+- **DLV family**: DLV 2 and WASP, which print each answer set as a brace line and state a
+  conclusion only for an optimum or for a program without answer sets.
 - **banner**: the line that opens a solver's preamble and names the solver and its version, such
   as `clingo version 5.8.2` or `DLV 2.1.2`.
 - **preamble**: the lines before the protocol region: the banner and the lines that follow it,
@@ -16,7 +18,10 @@ The registry of the names mkatoms uses: one concept, one name.
 - **answer header**: the line that begins an answer set in the clingo family, `Answer: N`, which
   clasp follows with the time it was found, as in `Answer: 1 (Time: 0.000s)`.
 - **status word**: the line that states a solver's conclusion, such as `SATISFIABLE`,
-  `UNSATISFIABLE`, `OPTIMUM FOUND`, clasp's `UNKNOWN` or zetesis's `INCOMPLETE: …`.
+  `UNSATISFIABLE`, `OPTIMUM FOUND`, clasp's `UNKNOWN`, zetesis's `INCOMPLETE: …`, or the DLV
+  family's `OPTIMUM` and `INCOHERENT`.
+- **bound line**: a line that reports a bound of the optimum, such as WASP's `COST LB: 1` under
+  `--printbounds`.
 - **postamble**: the lines after the conclusion, such as the statistics.
 - **statistic**: a line of the postamble that names a key and its value, such as clasp's
   `Models       : 2`, whose key is padded with spaces, or zetesis's `Models: 2`.
@@ -65,6 +70,7 @@ The registry of the names mkatoms uses: one concept, one name.
 - **entry line**: the line that lists an answer set's entries. In the clingo family it is the line
   after the answer header, even when empty; the DLV family prints it between braces, as in
   `{a, b}`.
+- **brace line**: an entry line between braces, as the DLV family prints it, such as `{a, b}`.
 - **assignment line**: the line that lists an answer set's clingcon assignments, after the header
   `Assignment:`, even when empty.
 - **element**: one of the entries or assignments that a line lists, joined by its separator.
