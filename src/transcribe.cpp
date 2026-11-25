@@ -15,14 +15,12 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 
 namespace mkatoms {
 
 namespace {
-
-// Returns a refusal kind as the failure that stops assembly.
-AssemblyFailure as_assembly_failure(RefusalKind kind) { return AssemblyFailure{kind}; }
 
 // Returns the solver whose classifier reads a transcript that a first non-blank line begins: the
 // named solver unless the line is another solver's banner, or else the solver recognised; none if
@@ -56,7 +54,8 @@ class RenderingSink final : public AnswerSink {
     accept(const AnswerSet &answer_set) override {
         return render(answer_set, rendered_ + 1, view_, gathered_)
             .transform([this] { ++rendered_; })
-            .transform_error(as_assembly_failure)
+            .transform_error(
+                [](TermRefusal refusal) { return AssemblyFailure{std::move(refusal)}; })
             .and_then([this] { return write_full_chunk(); });
     }
 
@@ -137,7 +136,7 @@ class Transcription {
     std::expected<void, Failure> pick_classifier(std::string_view first_line) {
         const std::optional<Solver> solver = solver_for(first_line, named_);
         if (!solver) {
-            return std::unexpected(refusal(RefusalKind::unrecognised_input));
+            return std::unexpected(refusal(RefusalKind::unrecognised_input, excerpt_));
         }
         classifier_.emplace(*solver);
         return {};
@@ -146,7 +145,7 @@ class Transcription {
     // Classifies a line and has the assembler consume its event.
     std::expected<void, Failure> classify(std::string_view line) {
         return classifier_->classify(line)
-            .transform_error(as_assembly_failure)
+            .transform_error([](RefusalKind kind) { return AssemblyFailure{kind}; })
             .and_then([this](const Event &event) { return assembler_->consume(event); })
             .transform_error(
                 [this](const AssemblyFailure &failure) { return at_last_line(failure); });
@@ -171,17 +170,20 @@ class Transcription {
     }
 
     // Returns a failure of assembly as a failure of transcription: a refusal at the last line
-    // read, or the I/O failure.
+    // read, quoting that line or the term refused, or the I/O failure.
     [[nodiscard]] Failure at_last_line(const AssemblyFailure &failure) const {
         if (const auto *kind = std::get_if<RefusalKind>(&failure)) {
-            return refusal(*kind);
+            return refusal(*kind, excerpt_);
+        }
+        if (const auto *term_refusal = std::get_if<TermRefusal>(&failure)) {
+            return refusal(term_refusal->kind, term_refusal->term);
         }
         return std::get<IoFailure>(failure);
     }
 
-    // Returns a refusal of the transcript at the last line read.
-    [[nodiscard]] Failure refusal(RefusalKind kind) const {
-        return Refusal{reader_.line_number(), kind, excerpt_};
+    // Returns a refusal of the transcript at the last line read, quoting the start of a text.
+    [[nodiscard]] Failure refusal(RefusalKind kind, std::string_view quoted) const {
+        return Refusal{reader_.line_number(), kind, std::string{quoted.substr(0, excerpt_bytes)}};
     }
 
     LineReader reader_;

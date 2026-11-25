@@ -23,6 +23,7 @@ using mkatoms::AnswerSet;
 using mkatoms::Form;
 using mkatoms::Marker;
 using mkatoms::RefusalKind;
+using mkatoms::TermRefusal;
 using mkatoms::ViewOptions;
 using mkatoms::Wrapping;
 
@@ -39,7 +40,7 @@ AnswerSet answer_set_of(std::string_view entries, std::string_view assignments =
 }
 
 // Returns the text that rendering an answer set, the k-th emitted, appends to an empty one.
-std::expected<std::string, RefusalKind> rendered(const AnswerSet &answer_set, std::uint64_t k,
+std::expected<std::string, TermRefusal> rendered(const AnswerSet &answer_set, std::uint64_t k,
                                                  const ViewOptions &options) {
     std::string out;
     return mkatoms::render(answer_set, k, options, out).transform([&out] { return out; });
@@ -120,7 +121,7 @@ std::vector<std::string> lines_of(std::string_view text) {
 
 // Returns the lines of an answer set's plain view before its marker.
 std::vector<std::string> plain_entry_lines(const AnswerSet &answer_set) {
-    const std::expected<std::string, RefusalKind> plain = rendered(answer_set, 1, {});
+    const std::expected<std::string, TermRefusal> plain = rendered(answer_set, 1, {});
     RC_ASSERT(plain.has_value());
     std::vector<std::string> lines = lines_of(*plain);
     RC_ASSERT(lines.back() == "::endmodel");
@@ -202,7 +203,12 @@ TEST_CASE("a shown term is written as it is in the plain view") {
 
 TEST_CASE("a shown term cannot be written as a fact") {
     CHECK(rendered(answer_set_of("3"), 1, {.form = Form::facts}) ==
-          std::unexpected(RefusalKind::shown_term_as_fact));
+          std::unexpected(TermRefusal{RefusalKind::shown_term_as_fact, "3"}));
+}
+
+TEST_CASE("the first shown term is the one refused as a fact") {
+    CHECK(rendered(answer_set_of("a 3 \"s\""), 1, {.form = Form::facts}) ==
+          std::unexpected(TermRefusal{RefusalKind::shown_term_as_fact, "3"}));
 }
 
 TEST_CASE("an answer set refused as facts appends nothing") {

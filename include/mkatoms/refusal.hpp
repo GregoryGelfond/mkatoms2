@@ -26,14 +26,22 @@ enum class RefusalKind : std::uint8_t {
 // Returns the phrase that describes a refusal kind.
 [[nodiscard]] std::string_view describe(RefusalKind kind) noexcept;
 
-// The most bytes of a refused line that a refusal's excerpt holds.
+// A refusal of one term of an emitted answer set that its view cannot write: the kind and the term.
+struct TermRefusal {
+    RefusalKind kind;
+    std::string term;
+
+    friend bool operator==(const TermRefusal &, const TermRefusal &) = default;
+};
+
+// The most bytes of a refused line or term that a refusal's excerpt holds.
 inline constexpr std::size_t excerpt_bytes = 80;
 
 // A statement that the transcript cannot be read, at the line where reading stopped.
 struct Refusal {
     std::uint64_t line;
     RefusalKind kind;
-    std::string excerpt; // the refused line, cut to its first excerpt_bytes bytes
+    std::string excerpt; // the refused line or term, cut to its first excerpt_bytes bytes
 
     friend bool operator==(const Refusal &, const Refusal &) = default;
 };

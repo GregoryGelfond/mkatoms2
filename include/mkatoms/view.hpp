@@ -26,9 +26,9 @@ struct ViewOptions {
     Marker marker = Marker::written;
 };
 
-// Appends the lines of an answer set, the k-th emitted, as a view writes them; refuses a shown
-// term that the view would write as a fact, appending nothing.
-[[nodiscard]] std::expected<void, RefusalKind> render(const AnswerSet &answer_set, std::uint64_t k,
+// Appends the lines of an answer set, the k-th emitted, as a view writes them; refuses the first
+// shown term that the view would write as a fact, appending nothing.
+[[nodiscard]] std::expected<void, TermRefusal> render(const AnswerSet &answer_set, std::uint64_t k,
                                                       const ViewOptions &options, std::string &out);
 
 // Appends the line that states, in the form of a view, that a run has no answer sets.

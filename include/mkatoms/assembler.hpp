@@ -36,8 +36,9 @@ struct Outcome {
     friend bool operator==(const Outcome &, const Outcome &) = default;
 };
 
-// Why assembly stopped: a refusal of the transcript, or a failure to write what was emitted.
-using AssemblyFailure = std::variant<RefusalKind, IoFailure>;
+// Why assembly stopped: a refusal of the transcript, a refusal of a term that an emitted answer
+// set's view cannot write, or a failure to write what was emitted.
+using AssemblyFailure = std::variant<RefusalKind, TermRefusal, IoFailure>;
 
 // Takes each answer set that an assembler emits.
 class AnswerSink {

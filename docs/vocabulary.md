@@ -190,8 +190,11 @@ The registry of the names mkatoms uses: one concept, one name.
   A run is **conclusive** with `Status::conclusive`, and **inconclusive** otherwise.
 - **outcome** (`Outcome`): a run's status and the number of answer sets emitted from it.
 - **I/O failure** (`IoFailure`): a failure to read or write a stream, stating what failed.
-- **assembly failure** (`AssemblyFailure`): why assembly stopped: a refusal kind, or an I/O failure
-  of the answer sink.
+- **assembly failure** (`AssemblyFailure`): why assembly stopped: a refusal kind, or a term
+  refusal or an I/O failure of the answer sink.
+- **term refusal** (`TermRefusal`): a refusal of one term of an emitted answer set that its view
+  cannot write, with its kind and the term: the first shown term of an answer set that the facts
+  view writes.
 - **view**: a function from an emitted answer set to bytes: *plain*, *facts* or *meta-model*. It
   writes each entry on its own line, in the order reported, then each assignment as the atom
   `clingcon_assignment(V,N)`, then the marker. Its **view options** (`ViewOptions`) are:
@@ -206,7 +209,7 @@ The registry of the names mkatoms uses: one concept, one name.
     meta-model without facts writes none.
 - **K**: the number of an emitted answer set, counting from 1.
 - **render** (`render`): to append an emitted answer set's lines as a view writes them. An answer
-  set that its view refuses appends nothing.
+  set that its view refuses appends nothing, and the term refusal names the term.
 - **no-models line**: `*** no models found.`, or `%*** no models found.` for facts, which
   `render_no_models` appends for a conclusive run that emitted no answer set.
 - **transcribe** (`transcribe`): to read a transcript from a byte source and write to a byte sink
@@ -227,7 +230,8 @@ The registry of the names mkatoms uses: one concept, one name.
 - **refusal** (`Refusal`): a typed statement that the input cannot be read, with line number, kind
   and excerpt. It is at the last line read, so a refusal raised at the end of the transcript, by
   its classifier's last event, the assembler's finish or an answer set emitted there, is at its
-  last line. Its **excerpt** is the first 80 bytes (`excerpt_bytes`) of that line. Its kinds
+  last line. Its **excerpt** is the first 80 bytes (`excerpt_bytes`) of that line, or, for a
+  shown term that cannot be written as a fact, of the term. Its kinds
   (`RefusalKind`):
   - `unrecognised_input`: the transcript is not the output of a supported solver, or, when the
     options name a solver, its first non-blank line is another solver's banner.
@@ -246,4 +250,6 @@ The registry of the names mkatoms uses: one concept, one name.
     that cannot be ranked: an optimum proven as the conclusion, or an optimisation statistic, in a
     run that reported no cost, a second cost for one answer set, and a run that did not optimise
     its costs.
-  - `shown_term_as_fact`: a shown term under the facts view, which cannot write it as a fact.
+  - `shown_term_as_fact`: a shown term under the facts view, which cannot write it as a fact. It
+    is refused when its answer set is emitted, so an answer set never emitted is never refused
+    for it.

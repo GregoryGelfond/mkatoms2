@@ -11,6 +11,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace mkatoms {
 
@@ -28,15 +29,32 @@ constexpr std::string_view plain_no_models = "*** no models found.\n";
 // The line that states that a run has no answer sets, in the facts form.
 constexpr std::string_view facts_no_models = "%*** no models found.\n";
 
-// Whether an answer set holds a shown term.
-bool holds_shown_term(const AnswerSet &answer_set) {
-    return std::ranges::any_of(answer_set.entries(),
-                               [](Entry entry) { return entry.kind == EntryKind::shown_term; });
+// Returns the first shown term of an answer set, if it holds one.
+std::optional<std::string_view> first_shown_term(const AnswerSet &answer_set) {
+    const auto entries = answer_set.entries();
+    const auto shown_term = std::ranges::find_if(
+        entries, [](Entry entry) { return entry.kind == EntryKind::shown_term; });
+    if (shown_term == entries.end()) {
+        return std::nullopt;
+    }
+    return (*shown_term).text;
 }
 
 // Whether a view writes the entries themselves as facts, which a shown term cannot be.
 bool writes_entries_as_facts(const ViewOptions &options) noexcept {
     return options.form == Form::facts && options.wrapping == Wrapping::none;
+}
+
+// Returns the refusal of the first term of an answer set that a view cannot write, if there is
+// one: a shown term, when the view writes entries as facts.
+std::optional<TermRefusal> unwritable_term(const AnswerSet &answer_set,
+                                           const ViewOptions &options) {
+    if (!writes_entries_as_facts(options)) {
+        return std::nullopt;
+    }
+    return first_shown_term(answer_set).transform([](std::string_view term) {
+        return TermRefusal{RefusalKind::shown_term_as_fact, std::string{term}};
+    });
 }
 
 // Returns what a view writes before each entry of an answer set: the opening of holds_in(E,K)
@@ -95,10 +113,10 @@ void append_assignment(Assignment assignment, std::string &out) {
 
 } // namespace
 
-std::expected<void, RefusalKind> render(const AnswerSet &answer_set, std::uint64_t k,
+std::expected<void, TermRefusal> render(const AnswerSet &answer_set, std::uint64_t k,
                                         const ViewOptions &options, std::string &out) {
-    if (writes_entries_as_facts(options) && holds_shown_term(answer_set)) {
-        return std::unexpected(RefusalKind::shown_term_as_fact);
+    if (std::optional<TermRefusal> refusal = unwritable_term(answer_set, options)) {
+        return std::unexpected(*std::move(refusal));
     }
     const std::string_view opening = opening_of(options);
     const std::string closing = closing_of(k, options);

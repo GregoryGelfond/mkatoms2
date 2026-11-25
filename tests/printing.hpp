@@ -45,7 +45,14 @@ template <> struct StringMaker<mkatoms::IoFailure> {
     }
 };
 
-// Prints an assembly failure as the refusal kind or the I/O failure it holds.
+// Prints the refusal of a term as the description of its kind and the term.
+template <> struct StringMaker<mkatoms::TermRefusal> {
+    static std::string convert(const mkatoms::TermRefusal &refusal) {
+        return Detail::stringify(refusal.kind) + ": " + Detail::stringify(refusal.term);
+    }
+};
+
+// Prints an assembly failure as the refusal or the I/O failure it holds.
 template <> struct StringMaker<mkatoms::AssemblyFailure> {
     static std::string convert(const mkatoms::AssemblyFailure &failure) {
         return std::visit([](const auto &held) { return Detail::stringify(held); }, failure);

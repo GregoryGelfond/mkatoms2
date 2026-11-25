@@ -146,7 +146,7 @@ TEST_CASE("a refusal at the end of input is reported at its last line") {
             {"clingo version 5.8.2\nReading from program.lp\nSolving...\n"
              "Answer: 1 (Time: 0.000s)\n3\nOptimization: 1\n",
              {.form = mkatoms::Form::facts},
-             refused(6, RefusalKind::shown_term_as_fact, "Optimization: 1")},
+             refused(6, RefusalKind::shown_term_as_fact, "3")},
         }));
     CAPTURE(transcript);
     CHECK(transcribed(std::string{transcript}, {.view = view}).result == failure);
@@ -176,7 +176,28 @@ TEST_CASE("the first non-blank line picks the classifier") {
 TEST_CASE("a shown term written as a fact is refused at the line that emits it") {
     CHECK(transcribed(std::string{clingo_preamble} + "Answer: 1 (Time: 0.000s)\n3\nSATISFIABLE\n",
                       {.view = {.form = mkatoms::Form::facts}})
-              .result == refused(6, RefusalKind::shown_term_as_fact, "SATISFIABLE"));
+              .result == refused(6, RefusalKind::shown_term_as_fact, "3"));
+}
+
+TEST_CASE("the excerpt of a shown term refused as a fact is the term's first 80 bytes") {
+    const std::string term = "\"" + std::string(mkatoms::excerpt_bytes, 'x') + "\"";
+    CHECK(transcribed(std::string{clingo_preamble} + "Answer: 1 (Time: 0.000s)\na " + term +
+                          "\nSATISFIABLE\n",
+                      {.view = {.form = mkatoms::Form::facts}})
+              .result ==
+          refused(6, RefusalKind::shown_term_as_fact, term.substr(0, mkatoms::excerpt_bytes)));
+}
+
+TEST_CASE("an answer set never emitted is never refused for its shown term") {
+    CHECK(transcribed(std::string{clingo_preamble} + "Answer: 1 (Time: 0.000s)\n"
+                                                     "3\n"
+                                                     "Optimization: 2\n"
+                                                     "Answer: 2 (Time: 0.000s)\n"
+                                                     "a\n"
+                                                     "Optimization: 1\n"
+                                                     "OPTIMUM FOUND\n",
+                      {.view = {.form = mkatoms::Form::facts}})
+              .output == "a.\n%%endmodel\n");
 }
 
 TEST_CASE("emitted answer sets are numbered from 1") {
