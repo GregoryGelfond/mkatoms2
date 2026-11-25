@@ -38,8 +38,14 @@ struct Run {
     std::string diagnostics;
 };
 
+// Writes bytes to a new file.
+void write_file(const std::filesystem::path &path, std::string_view bytes);
+
 // Returns a path quoted for the shell.
 std::string shell_quoted(const std::filesystem::path &path);
+
+// Returns the status that a process exited with, as its wait status states it.
+int exit_status_in(int wait_status);
 
 // Runs a shell command, and returns the status it exits with.
 int exit_status_of(const std::string &command);

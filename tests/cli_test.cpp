@@ -18,15 +18,6 @@
 
 namespace {
 
-// Writes bytes to a new file.
-void write_file(const std::filesystem::path &path, std::string_view bytes) {
-    std::ofstream file{path, std::ios::binary};
-    REQUIRE(file.is_open());
-    file << bytes;
-    file.close();
-    REQUIRE_FALSE(file.fail());
-}
-
 // Returns the shell command that runs mkatoms with arguments.
 std::string mkatoms_with(std::string_view arguments) {
     return shell_quoted(MKATOMS_BINARY) + " " + std::string{arguments};

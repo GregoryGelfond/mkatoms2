@@ -6,6 +6,8 @@
 
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
+#include <ios>
 #include <ranges>
 #include <string>
 #include <string_view>
@@ -26,12 +28,6 @@ std::filesystem::path new_temporary_directory() {
     return path;
 }
 
-// Returns the status that a process exited with, as its wait status states it.
-int exit_status_in(int wait_status) {
-    REQUIRE(WIFEXITED(wait_status));
-    return WEXITSTATUS(wait_status);
-}
-
 } // namespace
 
 TemporaryDirectory::TemporaryDirectory() : path_{new_temporary_directory()} {}
@@ -45,11 +41,24 @@ std::filesystem::path TemporaryDirectory::file(std::string_view name) const { re
 
 const std::filesystem::path &TemporaryDirectory::path() const noexcept { return path_; }
 
+void write_file(const std::filesystem::path &path, std::string_view bytes) {
+    std::ofstream file{path, std::ios::binary};
+    REQUIRE(file.is_open());
+    file << bytes;
+    file.close();
+    REQUIRE_FALSE(file.fail());
+}
+
 std::string shell_quoted(const std::filesystem::path &path) {
     return "'" +
            (path.string() | std::views::split('\'') |
             std::views::join_with(std::string_view{"'\\''"}) | std::ranges::to<std::string>()) +
            "'";
+}
+
+int exit_status_in(int wait_status) {
+    REQUIRE(WIFEXITED(wait_status));
+    return WEXITSTATUS(wait_status);
 }
 
 int exit_status_of(const std::string &command) {

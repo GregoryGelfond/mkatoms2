@@ -318,6 +318,13 @@ The registry of the names mkatoms uses: one concept, one name.
   measures the time and peak memory of mkatoms and of mkatoms 2.20 on a generated transcript of
   each shape that both write alike. For any other command line, it writes its usage and fails
   before it creates anything.
+- **transcript recorder** (`tools/record-transcripts.sh`): records the transcript of every case
+  under `tests/transcripts` that has a command. It runs the command in the case's directory and
+  keeps what the command prints on standard output, whatever status it exits with, as the case's
+  `output.txt`, and discards what it writes to standard error. A recording that is interrupted, or
+  whose command prints nothing, fails and leaves the case's transcript as it was. Where it finds no
+  case with a command, as when it is run through a link from outside its tree, it fails with a
+  message.
 - **input header** (`input_header`): the bytes that begin each input of the fuzz target,
   `input_header_bytes` of them, before its transcript: the options byte, then the read-size byte.
 - **options byte** (`options_selected_by`): the input header's first byte. Its four low bits select

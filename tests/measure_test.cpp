@@ -8,7 +8,6 @@
 #include <array>
 #include <cstdlib>
 #include <filesystem>
-#include <fstream>
 #include <ranges>
 #include <string>
 #include <string_view>
@@ -32,7 +31,7 @@ Run run_measurement_script(const std::string &arguments) {
 // Places at a path an executable file that fails when it runs, making the directories it lies in.
 void place_failing_program(const std::filesystem::path &path) {
     std::filesystem::create_directories(path.parent_path());
-    std::ofstream{path} << "exit 1\n";
+    write_file(path, "exit 1\n");
     std::filesystem::permissions(path, std::filesystem::perms::owner_exec,
                                  std::filesystem::perm_options::add);
 }
