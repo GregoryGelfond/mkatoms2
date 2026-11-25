@@ -130,19 +130,20 @@ bool Assembler::awaits_line() const noexcept {
 }
 
 std::expected<void, AssemblyFailure> Assembler::begin_answer() {
-    return complete_open().transform([this] { open(Position::entry_line); });
+    return complete_open().transform([this] { open(Opened::by_header); });
 }
 
 std::expected<void, AssemblyFailure> Assembler::begin_settled_answers() {
     return complete_open().transform([this] {
         settling_ = Settling::begun;
-        open(Position::entry_line);
+        open(Opened::by_header);
     });
 }
 
-void Assembler::open(Position position) noexcept {
+void Assembler::open(Opened opened) noexcept {
     open_answer_.clear();
-    position_ = position;
+    position_ = Position::entry_line;
+    opened_ = opened;
     reported_ = Reported::answer_sets;
 }
 
@@ -153,7 +154,7 @@ std::expected<void, AssemblyFailure> Assembler::take_entry_line(const event::Ent
     return validate_entries(entries)
         .and_then([this] { return complete_open(); })
         .and_then([this, &entries] {
-            open(Position::entry_line);
+            open(Opened::by_entry_line);
             return keep_entries(entries);
         });
 }
@@ -194,7 +195,7 @@ std::expected<void, AssemblyFailure> Assembler::prove_optimum() {
     return complete_open()
         .and_then(
             [this] { return conclusion_ == Conclusion::none ? conclude_with_optimum() : Step{}; })
-        .and_then([this] { return release_candidate(); });
+        .and_then([this] { return prove(); });
 }
 
 std::expected<void, AssemblyFailure> Assembler::conclude_with_optimum() {
@@ -203,7 +204,7 @@ std::expected<void, AssemblyFailure> Assembler::conclude_with_optimum() {
 
 std::expected<void, AssemblyFailure> Assembler::exhaust_search() {
     return complete_open().and_then(
-        [this] { return conclusion_ == Conclusion::satisfiable ? release_candidate() : Step{}; });
+        [this] { return conclusion_ == Conclusion::satisfiable ? prove() : Step{}; });
 }
 
 std::expected<void, AssemblyFailure> Assembler::require_costs() const {
@@ -218,12 +219,10 @@ std::expected<void, AssemblyFailure> Assembler::complete_open() {
         return {};
     }
     position_ = Position::none;
-    const Standing standing = standing_of(open_answer_);
-    track_proof(standing);
     if (selection_ == Selection::every_reported) {
         return emit(open_answer_);
     }
-    return select(standing);
+    return select(standing_of(open_answer_));
 }
 
 Assembler::Standing Assembler::standing_of(const AnswerSet &answer_set) const noexcept {
@@ -232,20 +231,6 @@ Assembler::Standing Assembler::standing_of(const AnswerSet &answer_set) const no
         return Standing::settled;
     }
     return costed ? Standing::with_cost : Standing::without_cost;
-}
-
-void Assembler::track_proof(Standing standing) noexcept {
-    switch (standing) {
-    case Standing::without_cost:
-        return;
-    case Standing::settled:
-        proof_ = Proof::not_awaited;
-        return;
-    case Standing::with_cost:
-        proof_ = Proof::awaited;
-        return;
-    }
-    std::unreachable();
 }
 
 std::expected<void, AssemblyFailure> Assembler::select(Standing standing) {
@@ -262,6 +247,7 @@ std::expected<void, AssemblyFailure> Assembler::select(Standing standing) {
 
 std::expected<void, AssemblyFailure> Assembler::emit_settled() {
     return admit_settled_cost().and_then([this] {
+        candidacy_ = Candidacy::none;
         settled_ = Settled::emitted;
         return emit(open_answer_);
     });
@@ -279,13 +265,20 @@ std::expected<void, AssemblyFailure> Assembler::admit_settled_cost() {
 std::expected<void, AssemblyFailure> Assembler::take_candidate() {
     const Cost &cost = *open_answer_.cost();
     return compare_with_best(cost).and_then([this, &cost](Comparison comparison) -> Step {
-        if (comparison == Comparison::worse) {
-            return refused(RefusalKind::cost_worsened);
+        if (comparison == Comparison::equal && opened_ == Opened::by_header) {
+            return emit_another_optimum();
         }
         keep_if_best(cost, comparison);
         std::swap(open_answer_, candidate_);
+        candidacy_ = Candidacy::pending;
         return {};
     });
+}
+
+std::expected<void, AssemblyFailure> Assembler::emit_another_optimum() {
+    settling_ = Settling::begun;
+    settled_ = Settled::emitted;
+    return release_candidate().and_then([this] { return emit(open_answer_); });
 }
 
 std::expected<Assembler::Comparison, AssemblyFailure>
@@ -298,7 +291,7 @@ Assembler::compare_with_best(const Cost &cost) const {
     }
     const std::partial_ordering order = cost <=> *best_cost_;
     if (std::is_gt(order)) {
-        return Comparison::worse;
+        return refused(RefusalKind::cost_worsened);
     }
     if (std::is_eq(order)) {
         return Comparison::equal;
@@ -315,14 +308,16 @@ void Assembler::keep_if_best(const Cost &cost, Comparison comparison) {
     }
 }
 
+std::expected<void, AssemblyFailure> Assembler::prove() {
+    optimality_ = Optimality::proven;
+    return release_candidate();
+}
+
 std::expected<void, AssemblyFailure> Assembler::release_candidate() {
-    if (proof_ == Proof::not_awaited) {
+    if (candidacy_ == Candidacy::none) {
         return {};
     }
-    proof_ = Proof::not_awaited;
-    if (selection_ == Selection::every_reported) {
-        return {};
-    }
+    candidacy_ = Candidacy::none;
     return emit(candidate_);
 }
 
@@ -343,7 +338,7 @@ Status Assembler::status() const noexcept {
     if (conclusion_ == Conclusion::none) {
         return Status::no_conclusion;
     }
-    if (proof_ == Proof::awaited) {
+    if (costs_ == Costs::reported && optimality_ == Optimality::unproven) {
         return Status::optimality_unproven;
     }
     return Status::conclusive;

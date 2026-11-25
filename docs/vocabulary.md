@@ -128,16 +128,21 @@ The registry of the names mkatoms uses: one concept, one name.
 - **candidate**: the costed answer set with the best cost so far, not yet emitted.
 - **best cost**: the best cost of the answer sets completed so far: the candidate's while one is
   pending, and then that of the settled answer sets.
-- **restatement**: an answer set, not settled, reported with a cost equal to the best cost, as WASP
-  prints its optimum again. It replaces the candidate, so equal-cost reports are never emitted
-  twice.
+- **restatement**: an answer set that no header announced, not settled, reported with a cost equal
+  to the best cost, as WASP prints its optimum again. It replaces the candidate, so equal-cost
+  reports are never emitted twice.
+- **another optimum**: a numbered answer set, not settled, reported with a cost equal to the
+  candidate's. A numbered protocol shows a repeat by restarting its numbering, so this is a
+  different answer set. The candidate and it are emitted, in that order, and settled answer sets
+  begin, as `clingo --opt-mode=optN --quiet=1` lists its optima.
 - **settled answer set**: a reported answer set that the solver will neither supersede nor restate,
   so it is emitted as reported. Settled answer sets begin where clingo restarts its answer numbering
   to list every optimum, where an answer set of the DLV family completes without a cost after costs
-  were reported, and at zetesis's first answer set, since zetesis reports no answer set that it
-  later supersedes.
-- **proof of optimality**: what proves the candidate optimal: `event::OptimumProven`, or
-  `event::Satisfiable` followed by `event::SearchExhausted`, as clingcon proves its optimum.
+  were reported, at zetesis's first answer set, since zetesis reports no answer set that it later
+  supersedes, and at another optimum.
+- **proof of optimality**: the solver's proof of the run's optimum: `event::OptimumProven`, or
+  `event::Satisfiable` followed by `event::SearchExhausted`, as clingcon proves its optimum. Settled
+  answer sets and another optimum prove nothing.
 - **selection** (`Selection`): which answer sets are emitted: *optimal* (`Selection::optimal`, the
   default) or *every reported* (`Selection::every_reported`, `-x`). The selection rules, and the
   refusals that protect them, apply only to the optimal selection.
@@ -153,9 +158,10 @@ The registry of the names mkatoms uses: one concept, one name.
   - `Status::unknown`: the solver stated that it reached no conclusion;
   - `Status::cut_short`: a statistic shows that the search was cut short;
   - `Status::no_conclusion`: the transcript ends without a conclusion;
-  - `Status::optimality_unproven`: a candidate still awaits its proof of optimality, so it is
-    emitted as the best found;
-  - `Status::conclusive`: the solver stated its conclusion and no candidate awaits its proof.
+  - `Status::optimality_unproven`: the run reported costs, and no proof of optimality came; a
+    candidate still pending is emitted as the best found;
+  - `Status::conclusive`: the solver stated its conclusion, and proved the optimum of a run that
+    reported costs.
 
   A run is **conclusive** with `Status::conclusive`, and **inconclusive** otherwise.
 - **outcome** (`Outcome`): a run's status and the number of answer sets emitted from it.
@@ -173,7 +179,7 @@ The registry of the names mkatoms uses: one concept, one name.
   - `malformed_cost`: a cost whose weights or levels are not integers, or that repeats a level.
   - `cost_out_of_range`: a cost whose weight or level does not fit in 64 bits.
   - `cost_shape_changed`: a cost whose shape differs from that of the run's earlier costs.
-  - `cost_worsened`: a cost worse than the best cost, of an answer set that is not settled.
+  - `cost_worsened`: a cost worse than the best cost.
   - `better_after_settled`: a cost better than that of settled answer sets already emitted.
   - `unsupported_mode`: output of a solver mode that mkatoms does not read, such as multi-shot
     solving, consequence enumeration, or a quiet level that withholds clasp's cost line or entry

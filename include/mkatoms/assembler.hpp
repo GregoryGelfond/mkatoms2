@@ -20,12 +20,12 @@ enum class Selection : std::uint8_t { optimal, every_reported };
 
 // What a transcript establishes about its run.
 enum class Status : std::uint8_t {
-    conclusive,          // the solver stated its conclusion, and no candidate awaits its proof
+    conclusive,          // the solver stated its conclusion, and proved any optimum it reported
     no_conclusion,       // the transcript ends without a conclusion
     unknown,             // the solver stated that it reached no conclusion
     truncated,           // the transcript ends inside an answer set's lines
     cut_short,           // the search stopped before completing, short of any requested limit
-    optimality_unproven, // the best answer set found was not proven optimal
+    optimality_unproven, // costs were reported, and no proof of optimality came
 };
 
 // A run's status and the number of answer sets emitted from it.
@@ -78,8 +78,11 @@ class Assembler {
         with_cost,    // not settled, with a cost
     };
 
-    // How a cost compares with the best cost so far.
-    enum class Comparison : std::uint8_t { first, better, equal, worse };
+    // How the open answer set began: with an answer header, or with its entry line alone.
+    enum class Opened : std::uint8_t { by_header, by_entry_line };
+
+    // How an admitted cost compares with the best cost so far.
+    enum class Comparison : std::uint8_t { first, better, equal };
 
     // What the solver concluded, if it concluded.
     enum class Conclusion : std::uint8_t {
@@ -102,8 +105,11 @@ class Assembler {
     // Whether a settled answer set has been emitted.
     enum class Settled : std::uint8_t { none_emitted, emitted };
 
-    // Whether the best answer set found awaits its proof of optimality.
-    enum class Proof : std::uint8_t { not_awaited, awaited };
+    // Whether a candidate is pending: held, and not yet emitted.
+    enum class Candidacy : std::uint8_t { none, pending };
+
+    // Whether a proof of optimality has come.
+    enum class Optimality : std::uint8_t { unproven, proven };
 
     // Whether the statistics show that the search was cut short.
     enum class Search : std::uint8_t { not_cut_short, cut_short };
@@ -120,8 +126,8 @@ class Assembler {
     // Completes the open answer set, then opens the first settled one.
     std::expected<void, AssemblyFailure> begin_settled_answers();
 
-    // Opens an answer set at a position in its lines.
-    void open(Position position) noexcept;
+    // Opens an answer set, begun by a header or by its entry line, whose entry line comes next.
+    void open(Opened opened) noexcept;
 
     // Copies an entry line into the answer set it belongs to, opening one if no header did.
     std::expected<void, AssemblyFailure> take_entry_line(const event::Entries &entries);
@@ -139,7 +145,7 @@ class Assembler {
     // Records the solver's conclusion, refusing a satisfiable one that no answer set preceded.
     std::expected<void, AssemblyFailure> conclude(Conclusion conclusion);
 
-    // Takes in the solver's statement that it proved the optimum, which proves the candidate.
+    // Takes in the solver's statement that it proved the optimum.
     std::expected<void, AssemblyFailure> prove_optimum();
 
     // Concludes the run with its optimum proven; the optimal selection refuses it without a cost.
@@ -157,30 +163,35 @@ class Assembler {
     // Returns the rules that a completed answer set falls under.
     [[nodiscard]] Standing standing_of(const AnswerSet &answer_set) const noexcept;
 
-    // Records, from a completed answer set's standing, whether a proof of optimality is awaited.
-    void track_proof(Standing standing) noexcept;
-
     // Applies the optimal selection's rules to the completed answer set.
     std::expected<void, AssemblyFailure> select(Standing standing);
 
     // Emits the completed answer set, which is settled, once its cost is admitted.
     std::expected<void, AssemblyFailure> emit_settled();
 
-    // Admits the settled answer set's cost, if it has one, keeping it if it is the best so far.
+    // Admits the settled answer set's cost, if it has one, unless the best so far rules it out.
     std::expected<void, AssemblyFailure> admit_settled_cost();
 
-    // Makes the completed answer set the candidate, unless its cost is refused.
+    // Makes the completed answer set the candidate, unless its cost is refused or it is another
+    // optimum.
     std::expected<void, AssemblyFailure> take_candidate();
 
-    // Returns how a cost compares with the best so far, refusing one of another shape, or one
-    // better than settled answer sets already emitted.
+    // Emits the pending candidate, then the completed answer set, another optimum; settled answer
+    // sets begin.
+    std::expected<void, AssemblyFailure> emit_another_optimum();
+
+    // Returns how a cost compares with the best so far, refusing one of another shape, a worse one,
+    // or one better than settled answer sets already emitted.
     [[nodiscard]] std::expected<Comparison, AssemblyFailure>
     compare_with_best(const Cost &cost) const;
 
     // Keeps a cost as the best so far if it is the first or better.
     void keep_if_best(const Cost &cost, Comparison comparison);
 
-    // Ends the wait for a proof of optimality, emitting the candidate the optimal selection holds.
+    // Records a proof of optimality, which emits the pending candidate.
+    std::expected<void, AssemblyFailure> prove();
+
+    // Emits the pending candidate, if there is one.
     std::expected<void, AssemblyFailure> release_candidate();
 
     // Emits an answer set to the sink.
@@ -194,14 +205,16 @@ class Assembler {
 
     AnswerSet open_answer_;
     Position position_ = Position::none;
+    Opened opened_ = Opened::by_header;
     AnswerSet candidate_;
+    Candidacy candidacy_ = Candidacy::none;
     std::optional<Cost> best_cost_;
 
     Costs costs_ = Costs::unreported;
     Reported reported_ = Reported::no_answer_set;
     Settling settling_ = Settling::not_begun;
     Settled settled_ = Settled::none_emitted;
-    Proof proof_ = Proof::not_awaited;
+    Optimality optimality_ = Optimality::unproven;
     Conclusion conclusion_ = Conclusion::none;
     Search search_ = Search::not_cut_short;
     std::uint64_t emitted_ = 0;

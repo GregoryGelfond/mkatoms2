@@ -111,12 +111,20 @@ TEST_CASE("rule 2: zetesis's tied optima are settled and each emitted once") {
     CHECK(assembled.outcome == Outcome{Status::conclusive, 2});
 }
 
-TEST_CASE("rule 2: every answer set after the settled ones begin is settled") {
+TEST_CASE("settled answer sets without a proof leave optimality unproven") {
     const Assembled assembled =
         run(Selection::optimal, {settled("a", "1"), answer("b", "1"), ev(event::Satisfiable{}),
                                  ev(event::SearchStoppedAtLimit{})});
     CHECK(assembled.texts == Texts{"a", "b"});
-    CHECK(assembled.outcome == Outcome{Status::conclusive, 2});
+    CHECK(assembled.outcome == Outcome{Status::optimality_unproven, 2});
+}
+
+TEST_CASE("another optimum without a proof leaves optimality unproven") {
+    const Assembled assembled =
+        run(Selection::optimal, {answer("a", "2"), answer("b", "2"), ev(event::Satisfiable{}),
+                                 ev(event::SearchStoppedAtLimit{})});
+    CHECK(assembled.texts == Texts{"a", "b"});
+    CHECK(assembled.outcome == Outcome{Status::optimality_unproven, 2});
 }
 
 TEST_CASE("rule 3: a strictly better cost replaces the candidate") {
@@ -126,12 +134,40 @@ TEST_CASE("rule 3: a strictly better cost replaces the candidate") {
     CHECK(assembled.outcome == Outcome{Status::conclusive, 1});
 }
 
-TEST_CASE("rule 4: an equal cost restates the candidate and is emitted once") {
+TEST_CASE("rule 4: an equal cost without an answer header restates the candidate") {
     const Assembled assembled =
         run(Selection::optimal,
             {brace("a", "0@2 2@1"), brace("a", "0@2 2@1"), ev(event::OptimumProven{})});
     CHECK(assembled.texts == Texts{"a"});
     CHECK(assembled.outcome == Outcome{Status::conclusive, 1});
+}
+
+TEST_CASE("rule 4: an equal cost under a new answer number is another optimum") {
+    const Assembled assembled =
+        run(Selection::optimal,
+            {answer("a", "2"), answer("b", "1"), answer("c", "1"), ev(event::OptimumProven{})});
+    CHECK(assembled.texts == Texts{"b", "c"});
+    CHECK(assembled.outcome == Outcome{Status::conclusive, 2});
+}
+
+TEST_CASE("optima under new answer numbers are each emitted once") {
+    const Assembled assembled =
+        run(Selection::optimal,
+            {answer("a", "1"), answer("b", "1"), answer("c", "1"), ev(event::OptimumProven{})});
+    CHECK(assembled.texts == Texts{"a", "b", "c"});
+    CHECK(assembled.outcome == Outcome{Status::conclusive, 3});
+}
+
+TEST_CASE("a worse cost on a settled answer set is refused") {
+    const Assembled after_restart =
+        run(Selection::optimal, {settled("a", "1"), answer("b", "2"), ev(event::OptimumProven{})});
+    CHECK(after_restart.texts == Texts{"a"});
+    CHECK(after_restart.outcome == refused(RefusalKind::cost_worsened));
+    const Assembled after_tie =
+        run(Selection::optimal,
+            {answer("a", "1"), answer("b", "1"), answer("c", "2"), ev(event::OptimumProven{})});
+    CHECK(after_tie.texts == Texts{"a", "b"});
+    CHECK(after_tie.outcome == refused(RefusalKind::cost_worsened));
 }
 
 TEST_CASE("rule 5: a worse cost is refused") {
@@ -171,6 +207,11 @@ TEST_CASE("a better cost after a settled answer set is refused") {
         run(Selection::optimal, {settled("a", "2"), answer("b", "1"), ev(event::OptimumProven{})});
     CHECK(from_headers.texts == Texts{"a"});
     CHECK(from_headers.outcome == refused(RefusalKind::better_after_settled));
+    const Assembled after_tie =
+        run(Selection::optimal,
+            {answer("a", "2"), answer("b", "2"), answer("c", "1"), ev(event::OptimumProven{})});
+    CHECK(after_tie.texts == Texts{"a", "b"});
+    CHECK(after_tie.outcome == refused(RefusalKind::better_after_settled));
 }
 
 TEST_CASE("a second cost for one answer set is refused as unsupported") {

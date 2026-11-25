@@ -33,13 +33,13 @@ using Weights = std::vector<std::int64_t>;
 
 // The protocols by which a generated run reports its answer sets.
 enum class Protocol : std::uint8_t {
-    clingo,  // a cost with each answer set; the settled ones begin where the numbering restarts
-    dlv,     // a cost with each improving answer set; the settled ones are brace lines without one
+    clingo,  // a cost with each numbered answer set; other optima follow a restart or the candidate
+    dlv,     // a cost with each improving answer set, perhaps restated; settled ones come without
     zetesis, // every answer set settled, each with the optimal cost
 };
 
 // What a reported answer set is in its run.
-enum class Role : std::uint8_t { improving, restatement, settled };
+enum class Role : std::uint8_t { improving, restatement, another_optimum, settled };
 
 // An answer set that a generated run reports: its entry, its cost's weights, and its role.
 struct Report {
@@ -54,8 +54,9 @@ struct GeneratedRun {
     std::vector<Report> reports;
 };
 
-// How a generated run of improving answer sets ends: with the proof, or first with settled ones.
-enum class Ending : std::uint8_t { proof, settled_answer_sets };
+// How a generated run of improving answer sets ends: with the proof, or first with settled answer
+// sets, or first with other optima under new numbers.
+enum class Ending : std::uint8_t { proof, settled_answer_sets, other_optima };
 
 // The most priorities a generated cost has.
 constexpr std::size_t max_priorities = 3;
@@ -67,13 +68,13 @@ constexpr std::int64_t highest_weight = 3;
 // The most restatements of one improving answer set.
 constexpr std::size_t max_restatements = 2;
 
-// The most settled answer sets besides the candidate's.
+// The most optima, besides the candidate, that a generated run lists.
 constexpr std::size_t max_other_optima = 3;
 
 // Shows a generated run in a counterexample.
 void showValue(const GeneratedRun &run, std::ostream &out) {
     constexpr std::array protocol_names{"clingo", "dlv", "zetesis"};
-    constexpr std::array role_marks{"", " restated", " settled"};
+    constexpr std::array role_marks{"", " restated", " another optimum", " settled"};
     out << protocol_names.at(static_cast<std::size_t>(run.protocol)) << ':';
     for (const Report &report : run.reports) {
         out << ' ' << report.text << '[';
@@ -95,10 +96,11 @@ rc::Gen<std::vector<Weights>> improving_costs(std::size_t priorities) {
         });
 }
 
-// Returns the texts of the optima other than the candidate: s0, s1, and so on.
-std::vector<std::string> other_optima(std::size_t count) {
+// Returns texts made of a prefix and the numbers from 0, such as s0 and s1.
+std::vector<std::string> numbered_texts(const std::string &prefix, std::size_t count) {
     return std::views::iota(std::size_t{0}, count) |
-           std::views::transform([](std::size_t index) { return "s" + std::to_string(index); }) |
+           std::views::transform(
+               [&prefix](std::size_t index) { return prefix + std::to_string(index); }) |
            std::ranges::to<std::vector>();
 }
 
@@ -115,12 +117,53 @@ std::vector<Report> improving_reports(const std::vector<Weights> &costs,
     return reports;
 }
 
-// Returns settled reports of answer sets with the optimal weights, in order.
-std::vector<Report> settled_reports(const std::vector<std::string> &texts, const Weights &optimum) {
-    return texts | std::views::transform([&optimum](const std::string &text) {
-               return Report{text, optimum, Role::settled};
+// Returns reports of answer sets in a role with the optimal weights, in order.
+std::vector<Report> optimal_reports(const std::vector<std::string> &texts, const Weights &optimum,
+                                    Role role) {
+    return texts | std::views::transform([&optimum, role](const std::string &text) {
+               return Report{text, optimum, role};
            }) |
            std::ranges::to<std::vector>();
+}
+
+// Generates how often each improving answer set is restated, which only the DLV family does.
+std::vector<std::size_t> restatement_counts(Protocol protocol, std::size_t improving) {
+    if (protocol != Protocol::dlv) {
+        return std::vector<std::size_t>(improving, 0);
+    }
+    return *rc::gen::container<std::vector<std::size_t>>(
+        improving, rc::gen::inRange<std::size_t>(0, max_restatements + 1));
+}
+
+// Generates the texts of settled optima, s0, s1 and so on, with the candidate's among them.
+std::vector<std::string> settled_texts(const std::string &candidate) {
+    std::vector<std::string> texts =
+        numbered_texts("s", *rc::gen::inRange<std::size_t>(0, max_other_optima + 1));
+    const auto position =
+        *rc::gen::inRange<std::ptrdiff_t>(0, static_cast<std::ptrdiff_t>(texts.size()) + 1);
+    texts.insert(std::next(texts.begin(), position), candidate);
+    return texts;
+}
+
+// Generates the reports that follow a run's candidate before its proof: none, settled answer sets,
+// or, in the clingo protocol, other optima under new numbers.
+std::vector<Report> ending_reports(Protocol protocol, const std::string &candidate,
+                                   const Weights &optimum) {
+    const Ending ending =
+        protocol == Protocol::clingo
+            ? *rc::gen::element(Ending::proof, Ending::settled_answer_sets, Ending::other_optima)
+            : *rc::gen::element(Ending::proof, Ending::settled_answer_sets);
+    switch (ending) {
+    case Ending::proof:
+        return {};
+    case Ending::settled_answer_sets:
+        return optimal_reports(settled_texts(candidate), optimum, Role::settled);
+    case Ending::other_optima:
+        return optimal_reports(
+            numbered_texts("o", *rc::gen::inRange<std::size_t>(1, max_other_optima + 1)), optimum,
+            Role::another_optimum);
+    }
+    std::unreachable();
 }
 
 // Generates an optimisation run of one protocol, whose optimum is then proven.
@@ -132,21 +175,14 @@ rc::Gen<GeneratedRun> optimisation_run() {
         const std::vector<Weights> costs = *improving_costs(priorities);
         if (protocol == Protocol::zetesis) {
             const std::size_t optima = *rc::gen::inRange<std::size_t>(1, max_other_optima + 1);
-            return GeneratedRun{protocol, settled_reports(other_optima(optima), costs.back())};
+            return GeneratedRun{protocol, optimal_reports(numbered_texts("s", optima), costs.back(),
+                                                          Role::settled)};
         }
-        const auto restatements = *rc::gen::container<std::vector<std::size_t>>(
-            costs.size(), rc::gen::inRange<std::size_t>(0, max_restatements + 1));
-        std::vector<Report> reports = improving_reports(costs, restatements);
-        if (*rc::gen::element(Ending::proof, Ending::settled_answer_sets) == Ending::proof) {
-            return GeneratedRun{protocol, std::move(reports)};
-        }
-        std::vector<std::string> texts =
-            other_optima(*rc::gen::inRange<std::size_t>(0, max_other_optima + 1));
-        const auto position =
-            *rc::gen::inRange<std::ptrdiff_t>(0, static_cast<std::ptrdiff_t>(texts.size()) + 1);
-        texts.insert(std::next(texts.begin(), position), reports.back().text);
-        const std::vector<Report> settled = settled_reports(texts, costs.back());
-        reports.insert(reports.end(), settled.begin(), settled.end());
+        std::vector<Report> reports =
+            improving_reports(costs, restatement_counts(protocol, costs.size()));
+        const std::vector<Report> ending =
+            ending_reports(protocol, reports.back().text, costs.back());
+        reports.insert(reports.end(), ending.begin(), ending.end());
         return GeneratedRun{protocol, std::move(reports)};
     });
 }
