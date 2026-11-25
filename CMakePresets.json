@@ -37,6 +37,13 @@
             }
         },
         {
+            "name": "clang-libcxx-release",
+            "inherits": "clang-libcxx",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            }
+        },
+        {
             "name": "clang-libcxx-asan",
             "inherits": "clang-libcxx",
             "cacheVariables": {
@@ -60,6 +67,13 @@
             }
         },
         {
+            "name": "gcc-libstdcxx-release",
+            "inherits": "gcc-libstdcxx",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            }
+        },
+        {
             "name": "gcc-libstdcxx-asan",
             "inherits": "gcc-libstdcxx",
             "cacheVariables": {
@@ -72,6 +86,16 @@
         {
             "name": "clang-libcxx-debug",
             "configurePreset": "clang-libcxx-debug"
+        },
+        {
+            "name": "clang-libcxx-release",
+            "configurePreset": "clang-libcxx-release",
+            "targets": [
+                "mkatoms_command",
+                "mkatoms220",
+                "generate_transcript",
+                "stages_bench"
+            ]
         },
         {
             "name": "clang-libcxx-asan",
@@ -87,6 +111,16 @@
         {
             "name": "gcc-libstdcxx-debug",
             "configurePreset": "gcc-libstdcxx-debug"
+        },
+        {
+            "name": "gcc-libstdcxx-release",
+            "configurePreset": "gcc-libstdcxx-release",
+            "targets": [
+                "mkatoms_command",
+                "mkatoms220",
+                "generate_transcript",
+                "stages_bench"
+            ]
         },
         {
             "name": "gcc-libstdcxx-asan",

@@ -1,0 +1,34 @@
+#!/bin/sh
+# Measures mkatoms's stages, and its time and peak memory against mkatoms 2.20's, in a release build.
+# Usage: sh bench/measure.sh BUILD-DIRECTORY
+set -eu
+
+build=$1
+mkatoms=$build/mkatoms
+original=$build/tests/oracle/mkatoms220
+transcripts=$build/bench/transcripts
+mkdir -p "$transcripts"
+
+# Prints the peak resident memory of a program that reads a transcript.
+peak_memory() {
+    if [ "$(uname)" = Darwin ]; then
+        /usr/bin/time -l "$1" < "$2" 2>&1 > /dev/null | grep 'maximum resident set size'
+    else
+        /usr/bin/time -v "$1" < "$2" 2>&1 > /dev/null | grep 'Maximum resident set size'
+    fi
+}
+
+"$build/bench/stages_bench"
+
+for measured in "many-small 1000000" "one-huge 1000000" "strings 100000" "optimisation 100000"; do
+    set -- $measured
+    transcript=$transcripts/$1-$2.txt
+    "$build/bench/generate_transcript" "$1" "$2" > "$transcript"
+    echo "$1 $2: $(wc -c < "$transcript") bytes"
+    hyperfine --shell=none --warmup 1 --min-runs 3 --input "$transcript" \
+        --export-json "$transcripts/$1-$2.json" \
+        --command-name "mkatoms $1" "$mkatoms" \
+        --command-name "mkatoms 2.20 $1" "$original"
+    echo "mkatoms: $(peak_memory "$mkatoms" "$transcript")"
+    echo "mkatoms 2.20: $(peak_memory "$original" "$transcript")"
+done

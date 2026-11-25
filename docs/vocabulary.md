@@ -305,3 +305,7 @@ The registry of the names mkatoms uses: one concept, one name.
   says that any output written before the refusal must not be trusted; and `4`
   (`ExitStatus::resource_failure`) for a **resource failure**: a stream that cannot be read or
   written, or exhausted memory.
+- **transcript shape** (`TranscriptShape`): the form of the clingo transcripts that the benchmarks
+  generate to measure mkatoms: many answer sets of five atoms (`many-small`), one answer set of many
+  atoms (`one-huge`), answer sets of long, escape-heavy strings (`strings`), or the improving answer
+  sets of an optimisation (`optimisation`).

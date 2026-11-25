@@ -28,6 +28,7 @@ add_executable(mkatoms_tests
     io_test.cpp
     refusal_test.cpp
     running.cpp
+    scaling_test.cpp
     separated_test.cpp
     solver_test.cpp
     transcribe_test.cpp
@@ -44,9 +45,12 @@ target_compile_definitions(mkatoms_tests PRIVATE
     MKATOMS220_BINARY="$<TARGET_FILE:mkatoms220>")
 add_dependencies(mkatoms_tests mkatoms_command mkatoms220)
 target_link_libraries(mkatoms_tests PRIVATE
-    mkatoms mkatoms_cli streaming mkatoms_warnings Catch2::Catch2WithMain rapidcheck)
-# A test that runs for a minute fails, rather than stalling the suite.
-catch_discover_tests(mkatoms_tests PROPERTIES TIMEOUT 60)
+    mkatoms mkatoms_cli streaming transcript_shapes mkatoms_warnings Catch2::Catch2WithMain
+    rapidcheck)
+# A test that runs for a minute fails, rather than stalling the suite, except the scaling tripwire,
+# which has five minutes. A test's tags are its labels.
+catch_discover_tests(mkatoms_tests TEST_SPEC "~[scaling]" ADD_TAGS_AS_LABELS PROPERTIES TIMEOUT 60)
+catch_discover_tests(mkatoms_tests TEST_SPEC "[scaling]" ADD_TAGS_AS_LABELS PROPERTIES TIMEOUT 300)
 
 # clang verifies that views outliving an answer set or a cost are diagnosed; g++ has no such check.
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")

@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstring>
 #include <expected>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -83,7 +84,7 @@ std::expected<std::optional<std::string_view>, IoFailure> LineReader::next() {
 std::uint64_t LineReader::line_number() const noexcept { return line_number_; }
 
 std::optional<std::size_t> LineReader::next_newline() noexcept {
-    const std::string_view unsearched{std::span{buffer_}.subspan(searched_, filled_ - searched_)};
+    const std::string_view unsearched{buffer().subspan(searched_, filled_ - searched_)};
     const std::size_t found = unsearched.find('\n');
     if (found == std::string_view::npos) {
         searched_ = filled_;
@@ -108,7 +109,7 @@ std::optional<std::string_view> LineReader::take_last_line() noexcept {
 }
 
 std::string_view LineReader::take_line(std::size_t end, std::size_t resume) noexcept {
-    const std::string_view line{std::span{buffer_}.subspan(unread_, end - unread_)};
+    const std::string_view line{buffer().subspan(unread_, end - unread_)};
     unread_ = resume;
     searched_ = resume;
     ++line_number_;
@@ -117,7 +118,7 @@ std::string_view LineReader::take_line(std::size_t end, std::size_t resume) noex
 
 std::expected<void, IoFailure> LineReader::fill() {
     make_room();
-    return source_->read(std::span{buffer_}.subspan(filled_, io_chunk_bytes))
+    return source_->read(buffer().subspan(filled_, io_chunk_bytes))
         .transform([this](std::size_t count) {
             filled_ += count;
             if (count == 0) {
@@ -127,17 +128,32 @@ std::expected<void, IoFailure> LineReader::fill() {
 }
 
 void LineReader::make_room() {
-    if (unread_ > 0) {
-        const auto unread = std::span{buffer_}.subspan(unread_, filled_ - unread_);
-        std::ranges::copy(unread, buffer_.begin());
-        filled_ -= unread_;
-        searched_ -= unread_;
-        unread_ = 0;
+    const std::span<const char> unread = buffer().subspan(unread_, filled_ - unread_);
+    const std::size_t needed = unread.size() + io_chunk_bytes;
+    if (buffer_bytes_ < needed) {
+        const std::size_t grown_bytes = std::max(needed, 2 * buffer_bytes_);
+        std::unique_ptr<char[]> grown = std::make_unique_for_overwrite<char[]>(grown_bytes);
+        std::ranges::copy(unread, grown.get());
+        buffer_ = std::move(grown);
+        buffer_bytes_ = grown_bytes;
+    } else if (unread_ > 0) {
+        std::ranges::copy(unread, buffer().begin());
     }
-    const std::size_t needed = filled_ + io_chunk_bytes;
-    if (buffer_.size() < needed) {
-        buffer_.resize(std::max(needed, 2 * buffer_.size()));
-    }
+    filled_ -= unread_;
+    searched_ -= unread_;
+    unread_ = 0;
 }
+
+#if defined(__clang__)
+#pragma clang diagnostic push
+// The buffer is buffer_bytes_ long.
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-container"
+#endif
+
+std::span<char> LineReader::buffer() noexcept { return {buffer_.get(), buffer_bytes_}; }
+
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 
 } // namespace mkatoms
