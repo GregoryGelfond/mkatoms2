@@ -20,7 +20,7 @@ std::string_view describe(RefusalKind kind) noexcept {
     case RefusalKind::cost_out_of_range:
         return "cost weight out of range";
     case RefusalKind::cost_shape_changed:
-        return "cost with a different number of priorities";
+        return "cost with different priorities from earlier costs";
     case RefusalKind::cost_worsened:
         return "cost worse than the best so far";
     case RefusalKind::better_after_tie:

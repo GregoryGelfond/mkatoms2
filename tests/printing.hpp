@@ -8,6 +8,7 @@
 
 #include <catch2/catch_tostring.hpp>
 
+#include <compare>
 #include <expected>
 #include <string>
 
@@ -42,6 +43,19 @@ template <> struct StringMaker<mkatoms::Assignment> {
 template <> struct StringMaker<mkatoms::Cost> {
     static std::string convert(const mkatoms::Cost &cost) {
         return Detail::stringify(cost.weights());
+    }
+};
+
+// Prints an ordering as its outcome.
+template <> struct StringMaker<std::partial_ordering> {
+    static std::string convert(std::partial_ordering ordering) {
+        if (std::is_lt(ordering)) {
+            return "less";
+        }
+        if (std::is_gt(ordering)) {
+            return "greater";
+        }
+        return std::is_eq(ordering) ? "equivalent" : "unordered";
     }
 };
 

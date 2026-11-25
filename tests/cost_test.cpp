@@ -6,6 +6,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
+#include <compare>
 #include <cstdint>
 #include <expected>
 #include <limits>
@@ -32,6 +33,13 @@ Cost positional(std::string_view weights) {
     return *std::move(cost);
 }
 
+// Returns the levelled cost that pairs spell, which must be well formed.
+Cost levelled(std::string_view pairs) {
+    std::expected<Cost, RefusalKind> cost = Cost::levelled(pairs);
+    REQUIRE(cost.has_value());
+    return *std::move(cost);
+}
+
 } // namespace
 
 TEST_CASE("a positional cost keeps its weights in the order printed") {
@@ -44,17 +52,51 @@ TEST_CASE("a levelled cost orders its weights from the highest level down") {
     CHECK(weights(Cost::levelled("0@1 1@2")) == std::vector<std::int64_t>{1, 0});
 }
 
-TEST_CASE("a higher-priority weight decides the comparison") {
+TEST_CASE("costs of one shape compare by their highest priority first") {
     CHECK(positional("1 1") > positional("1 0"));
     CHECK(positional("0 9") < positional("1 0"));
+    CHECK(levelled("0@2 9@1") < levelled("1@2 0@1"));
+}
+
+TEST_CASE("costs of one shape with the same weights are equal") {
+    CHECK(positional("1 0") == positional("1 0"));
+    CHECK(levelled("1@2 0@1") == levelled("0@1 1@2"));
 }
 
 TEST_CASE("costs of different length differ in shape") {
     CHECK_FALSE(positional("1 0").same_shape(positional("2")));
 }
 
-TEST_CASE("costs of equal length have the same shape") {
+TEST_CASE("positional costs of equal length have the same shape") {
     CHECK(positional("1 0").same_shape(positional("5 7")));
+}
+
+TEST_CASE("levelled costs at the same levels have the same shape") {
+    CHECK(levelled("1@2 0@1").same_shape(levelled("5@2 7@1")));
+}
+
+TEST_CASE("costs with different levels differ in shape") {
+    CHECK_FALSE(levelled("1@2").same_shape(levelled("1@1")));
+}
+
+TEST_CASE("a positional and a levelled cost differ in shape") {
+    CHECK_FALSE(positional("1").same_shape(levelled("1@1")));
+    CHECK_FALSE(levelled("1@1").same_shape(positional("1")));
+}
+
+TEST_CASE("costs with different levels are unordered") {
+    CHECK((levelled("1@2") <=> levelled("1@1")) == std::partial_ordering::unordered);
+    CHECK(levelled("1@2") != levelled("1@1"));
+}
+
+TEST_CASE("costs of different length are unordered") {
+    CHECK((positional("1 0") <=> positional("2")) == std::partial_ordering::unordered);
+    CHECK(positional("1 0") != positional("1"));
+}
+
+TEST_CASE("a positional and a levelled cost are unordered") {
+    CHECK((positional("1") <=> levelled("1@1")) == std::partial_ordering::unordered);
+    CHECK(positional("1") != levelled("1@1"));
 }
 
 TEST_CASE("a negative weight is a weight") {

@@ -78,36 +78,42 @@ read_fields(std::string_view text,
     return fields;
 }
 
-// Returns the weights from the highest level down, refusing a level given twice.
-std::expected<std::vector<std::int64_t>, RefusalKind>
-weights_by_level(std::vector<LevelledWeight> pairs) {
+// Returns levelled weights from the highest level down, refusing a level given twice.
+std::expected<std::vector<LevelledWeight>, RefusalKind>
+highest_level_first(std::vector<LevelledWeight> pairs) {
     std::ranges::sort(pairs, std::ranges::greater{}, &LevelledWeight::level);
     if (std::ranges::adjacent_find(pairs, {}, &LevelledWeight::level) != pairs.end()) {
         return std::unexpected(RefusalKind::malformed_cost);
     }
-    return pairs | std::views::transform(&LevelledWeight::weight) | std::ranges::to<std::vector>();
+    return pairs;
 }
 
 } // namespace
 
-Cost::Cost(std::vector<std::int64_t> weights) noexcept : weights_{std::move(weights)} {}
+Cost::Cost(std::vector<std::int64_t> weights, std::vector<std::int64_t> levels) noexcept
+    : weights_{std::move(weights)}, levels_{std::move(levels)} {}
 
 std::expected<Cost, RefusalKind> Cost::positional(std::string_view weights) {
     return read_fields(weights, integer).transform([](std::vector<std::int64_t> read) {
-        return Cost{std::move(read)};
+        return Cost{std::move(read), {}};
     });
 }
 
 std::expected<Cost, RefusalKind> Cost::levelled(std::string_view pairs) {
     return read_fields(pairs, levelled_weight)
-        .and_then(weights_by_level)
-        .transform([](std::vector<std::int64_t> read) { return Cost{std::move(read)}; });
+        .and_then(highest_level_first)
+        .transform([](const std::vector<LevelledWeight> &ordered) {
+            return Cost{ordered | std::views::transform(&LevelledWeight::weight) |
+                            std::ranges::to<std::vector>(),
+                        ordered | std::views::transform(&LevelledWeight::level) |
+                            std::ranges::to<std::vector>()};
+        });
 }
 
 std::span<const std::int64_t> Cost::weights() const noexcept { return weights_; }
 
 bool Cost::same_shape(const Cost &other) const noexcept {
-    return weights_.size() == other.weights_.size();
+    return levels_ == other.levels_ && weights_.size() == other.weights_.size();
 }
 
 } // namespace mkatoms

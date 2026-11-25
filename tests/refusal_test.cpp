@@ -15,7 +15,7 @@ TEST_CASE("each refusal kind is described by its own phrase") {
         {RefusalKind::malformed_assignment, "malformed assignment"},
         {RefusalKind::malformed_cost, "malformed cost"},
         {RefusalKind::cost_out_of_range, "cost weight out of range"},
-        {RefusalKind::cost_shape_changed, "cost with a different number of priorities"},
+        {RefusalKind::cost_shape_changed, "cost with different priorities from earlier costs"},
         {RefusalKind::cost_worsened, "cost worse than the best so far"},
         {RefusalKind::better_after_tie, "better cost after tied optima were written"},
         {RefusalKind::unsupported_mode, "unsupported solver mode"},

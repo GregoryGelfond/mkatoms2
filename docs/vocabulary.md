@@ -47,7 +47,9 @@ The registry of the names mkatoms uses: one concept, one name.
 - **cost** (`Cost`): weights by priority, compared from the highest priority down, a lower cost
   being better. clingo's is positional, as in `Optimization: 1 0`, highest priority first; the
   DLV family's tags each weight with its level, as in `COST 1@2 0@1`, a higher level being a
-  higher priority. A cost's **shape** is its number of priorities.
+  higher priority. A cost's **shape** is its levels, if it is levelled, or its number of weights,
+  if it is positional. Costs of one shape compare by their weights; costs of different shapes are
+  unordered.
 - **answer set** (`AnswerSet`): entries, plus assignments where the solver prints them, plus a cost
   where reported. It owns the text its entries and assignments view, so it can be copied, moved
   and reused.
@@ -64,8 +66,7 @@ The registry of the names mkatoms uses: one concept, one name.
   - `malformed_assignment`: an assignments line that is not variables paired with integers.
   - `malformed_cost`: a cost whose weights or levels are not integers, or that repeats a level.
   - `cost_out_of_range`: a cost whose weight or level does not fit in 64 bits.
-  - `cost_shape_changed`: a cost with a different number of priorities from the run's earlier
-    costs.
+  - `cost_shape_changed`: a cost whose shape differs from that of the run's earlier costs.
   - `cost_worsened`: a cost worse than the candidate's.
   - `better_after_tie`: a cost better than that of tied optima already emitted.
   - `unsupported_mode`: output of a solver mode that mkatoms does not read, such as multi-shot
