@@ -56,8 +56,10 @@ The registry of the names mkatoms uses: one concept, one name.
   - `event::Unsatisfiable`: the conclusion that the program has no answer set.
   - `event::Unknown`: the solver's statement that it reached no conclusion.
   - `event::SearchExhausted`: a statistic showing that the search completed.
-  - `event::SearchStoppedAtLimit`: a statistic showing that the search stopped at the requested
-    number of answer sets.
+  - `event::SearchStoppedAtLimit`: a statistic showing that the search stopped before completing
+    at a limit set on it, other than time: the requested number of answer sets, or another of
+    clasp's search limits, such as `--solve-limit`. A clasp `+` after a statistic or conclusion
+    that already shows the run incomplete adds nothing.
   - `event::SearchCutShort`: a statistic showing that the search stopped before completing, short
     of any requested limit.
   - `event::OptimisationReported`: a cost statistic in the postamble.

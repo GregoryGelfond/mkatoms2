@@ -33,12 +33,13 @@ class ClaspLines {
   private:
     // Where the classifier stands in clasp's output.
     enum class Stage : std::uint8_t {
-        preamble,            // before the solving starts
-        protocol,            // solving, before the first answer set or between answer sets
-        entry_line,          // after an answer header, whose entry line comes next
-        answer,              // after an answer set's entry line, which its cost may follow
-        postamble,           // after the conclusion, in the summary's statistics
-        detailed_statistics, // after the summary, in the sections of detailed statistics
+        preamble,                 // before the solving starts
+        protocol,                 // solving, before the first answer set or between answer sets
+        entry_line,               // after an answer header, whose entry line comes next
+        answer,                   // after an answer set's entry line, which its cost may follow
+        postamble,                // after the conclusion, in the summary's statistics
+        incomplete_run_postamble, // the same, once the run is shown incomplete
+        detailed_statistics,      // after the summary, in the sections of detailed statistics
     };
 
     // Classifies a line of the preamble.
@@ -58,6 +59,13 @@ class ClaspLines {
 
     // Classifies a line of the summary's statistics.
     std::expected<Event, RefusalKind> postamble_line(std::string_view line);
+
+    // Returns the event a statistic of the summary gives, by its key and value.
+    std::expected<Event, RefusalKind> summary_statistic(std::string_view key,
+                                                        std::string_view value);
+
+    // Returns a model count's event: N exhausted, N+ stopped at a limit, or nothing if incomplete.
+    [[nodiscard]] std::expected<Event, RefusalKind> model_count(std::string_view count) const;
 
     // Classifies a line of the detailed statistics.
     [[nodiscard]] std::expected<Event, RefusalKind>

@@ -13,6 +13,7 @@
 #include <optional>
 #include <string_view>
 #include <utility>
+#include <variant>
 
 namespace mkatoms {
 
@@ -46,7 +47,7 @@ constexpr std::string_view consequences_prefix = "Consequences: ";
 constexpr std::string_view statistic_separator = ": ";
 
 // The mark after a model count when more models may exist.
-constexpr char more_models_mark = '+';
+constexpr std::string_view more_models_mark = "+";
 
 // A statistic: its key, without the spaces that pad it, and its value.
 struct Statistic {
@@ -105,37 +106,6 @@ std::optional<Meaning> meaning_of(std::string_view key) {
         return std::nullopt;
     }
     return found->meaning;
-}
-
-// Returns the event a model count gives: N exhausted the search, and N+ stopped at its limit.
-std::expected<Event, RefusalKind> model_count(std::string_view count) {
-    if (clingo_family::decimal(count)) {
-        return event::SearchExhausted{};
-    }
-    if (count.ends_with(more_models_mark) &&
-        clingo_family::decimal(count.substr(0, count.size() - 1))) {
-        return event::SearchStoppedAtLimit{};
-    }
-    return std::unexpected(RefusalKind::unrecognised_line);
-}
-
-// Returns the event a statistic of the summary gives.
-std::expected<Event, RefusalKind> summary_statistic(const Statistic &statistic) {
-    const std::optional<Meaning> meaning = meaning_of(statistic.key);
-    if (!meaning) {
-        return event::Postamble{};
-    }
-    switch (*meaning) {
-    case Meaning::search_cut_short:
-        return event::SearchCutShort{};
-    case Meaning::model_count:
-        return model_count(statistic.value);
-    case Meaning::optimisation:
-        return event::OptimisationReported{};
-    case Meaning::consequence_mode:
-        return std::unexpected(RefusalKind::unsupported_mode);
-    }
-    std::unreachable();
 }
 
 // Returns the conclusion that a status word states, if the line is one.
@@ -197,6 +167,7 @@ std::expected<Event, RefusalKind> ClaspLines::classify(std::string_view line) {
     case Stage::answer:
         return answer_line(line);
     case Stage::postamble:
+    case Stage::incomplete_run_postamble:
         return postamble_line(line);
     case Stage::detailed_statistics:
         return detailed_statistics_line(line);
@@ -251,7 +222,8 @@ std::expected<Event, RefusalKind> ClaspLines::opening_line(std::string_view line
     if (!conclusion) {
         return std::unexpected(RefusalKind::unrecognised_line);
     }
-    stage_ = Stage::postamble;
+    stage_ = std::holds_alternative<event::Unknown>(*conclusion) ? Stage::incomplete_run_postamble
+                                                                 : Stage::postamble;
     return *std::move(conclusion);
 }
 
@@ -263,10 +235,44 @@ std::expected<Event, RefusalKind> ClaspLines::postamble_line(std::string_view li
         return std::unexpected(RefusalKind::unsupported_mode);
     }
     if (const std::optional<Statistic> statistic = statistic_of(line)) {
-        return summary_statistic(*statistic);
+        return summary_statistic(statistic->key, statistic->value);
     }
     stage_ = Stage::detailed_statistics;
     return event::Postamble{};
+}
+
+std::expected<Event, RefusalKind> ClaspLines::summary_statistic(std::string_view key,
+                                                                std::string_view value) {
+    const std::optional<Meaning> meaning = meaning_of(key);
+    if (!meaning) {
+        return event::Postamble{};
+    }
+    switch (*meaning) {
+    case Meaning::search_cut_short:
+        stage_ = Stage::incomplete_run_postamble;
+        return event::SearchCutShort{};
+    case Meaning::model_count:
+        return model_count(value);
+    case Meaning::optimisation:
+        return event::OptimisationReported{};
+    case Meaning::consequence_mode:
+        return std::unexpected(RefusalKind::unsupported_mode);
+    }
+    std::unreachable();
+}
+
+std::expected<Event, RefusalKind> ClaspLines::model_count(std::string_view count) const {
+    if (clingo_family::decimal(count)) {
+        return event::SearchExhausted{};
+    }
+    if (!count.ends_with(more_models_mark) ||
+        !clingo_family::decimal(count.substr(0, count.size() - more_models_mark.size()))) {
+        return std::unexpected(RefusalKind::unrecognised_line);
+    }
+    if (stage_ == Stage::incomplete_run_postamble) {
+        return event::Postamble{};
+    }
+    return event::SearchStoppedAtLimit{};
 }
 
 std::expected<Event, RefusalKind>

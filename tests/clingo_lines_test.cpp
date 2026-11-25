@@ -274,5 +274,23 @@ TEST_CASE("a conclusion may end the preamble before any solving") {
     CHECK(classify_lines(classifier, {"clingo version 5.8.2", "Reading from program.lp", "UNKNOWN",
                                       "", "Models       : 0+"}) ==
           std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Unknown{},
-                                  event::Postamble{}, event::SearchStoppedAtLimit{}});
+                                  event::Postamble{}, event::Postamble{}});
+}
+
+TEST_CASE("a plus after a time limit adds nothing") {
+    ClingoLines classifier = after_conclusion();
+    CHECK(classify_lines(classifier, {"TIME LIMIT   : 1", "Models       : 3+"}) ==
+          std::vector<Classified>{event::SearchCutShort{}, event::Postamble{}});
+}
+
+TEST_CASE("a plus after an interruption adds nothing") {
+    ClingoLines classifier = after_conclusion();
+    CHECK(classify_lines(classifier, {"INTERRUPTED  : 1", "Models       : 3+"}) ==
+          std::vector<Classified>{event::SearchCutShort{}, event::Postamble{}});
+}
+
+TEST_CASE("a plus after UNKNOWN adds nothing") {
+    ClingoLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {"UNKNOWN", "", "Models       : 0+"}) ==
+          std::vector<Classified>{event::Unknown{}, event::Postamble{}, event::Postamble{}});
 }
