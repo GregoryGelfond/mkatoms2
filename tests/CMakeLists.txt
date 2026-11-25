@@ -18,6 +18,9 @@ add_executable(mkatoms_tests
     separated_test.cpp
     solver_test.cpp
     streaming.cpp
+    transcribe_test.cpp
+    transcribing.cpp
+    transcripts_test.cpp
     version_test.cpp
     view_test.cpp
     zetesis_lines_test.cpp

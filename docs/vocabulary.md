@@ -59,7 +59,9 @@ The registry of the names mkatoms uses: one concept, one name.
   or, without a preamble, by its family's first protocol line. An answer header that states its
   time, as clasp prints it, is read as clingcon, whose lines include all of clingo's. One without
   a time, as zetesis prints it, is not recognised, since clasp and zetesis settle answer sets
-  differently. A brace line is read as DLV 2.
+  differently. A brace line is read as DLV 2. When the options name a solver, its classifier reads
+  the transcript instead, unless the first non-blank line is another solver's banner, which is
+  refused as `unrecognised_input`.
 - **classifier**: a solver's map from lines to events. A `Classifier` holds the classifier of the
   solver it was made for.
 - **event**: a classified line, one of:
@@ -207,9 +209,28 @@ The registry of the names mkatoms uses: one concept, one name.
   set that its view refuses appends nothing.
 - **no-models line**: `*** no models found.`, or `%*** no models found.` for facts, which
   `render_no_models` appends for a conclusive run that emitted no answer set.
+- **transcribe** (`transcribe`): to read a transcript from a byte source and write to a byte sink
+  the answer sets the selection emits, as the view writes them: the streaming entry point. The
+  first non-blank line picks the classifier, the blank lines before it are skipped, and every line
+  from it on is classified and consumed. A conclusive run that emitted no answer set gets the
+  no-models line. Transcription stops at the first failure, and the output rendered before a
+  refusal or a failure to read is still written.
+- **options** (`Options`): how to transcribe: the solver, if one is named, the selection, and the
+  view options.
+- **report** (`Report`): what a transcription establishes: the run's outcome, and the solver whose
+  classifier read the transcript, which none did if the transcript has no non-blank line.
+- **failure** (`Failure`): why transcription stopped: a refusal, or an I/O failure, which belongs
+  to no line.
+- **rendering sink**: the answer sink through which transcription renders each emitted answer set,
+  numbering them from 1, and writes the rendered bytes once an I/O chunk of them has gathered, and
+  at the end.
 - **refusal** (`Refusal`): a typed statement that the input cannot be read, with line number, kind
-  and excerpt. Its kinds (`RefusalKind`):
-  - `unrecognised_input`: the transcript is not the output of a supported solver.
+  and excerpt. It is at the last line read, so a refusal raised at the end of the transcript, by
+  its classifier's last event, the assembler's finish or an answer set emitted there, is at its
+  last line. Its **excerpt** is the first 80 bytes (`excerpt_bytes`) of that line. Its kinds
+  (`RefusalKind`):
+  - `unrecognised_input`: the transcript is not the output of a supported solver, or, when the
+    options name a solver, its first non-blank line is another solver's banner.
   - `unrecognised_line`: a line that the solver's protocol does not allow where it stands.
   - `malformed_entry`: an entry line that is not well-formed terms joined by the solver's
     separator.

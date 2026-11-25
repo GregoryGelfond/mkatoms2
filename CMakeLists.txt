@@ -31,6 +31,7 @@ add_library(mkatoms STATIC
     src/refusal.cpp
     src/solver.cpp
     src/term_scanner.cpp
+    src/transcribe.cpp
     src/version.cpp
     src/view.cpp
 )

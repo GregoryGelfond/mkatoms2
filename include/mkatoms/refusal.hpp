@@ -1,6 +1,7 @@
 #ifndef MKATOMS_REFUSAL_HPP
 #define MKATOMS_REFUSAL_HPP
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -25,11 +26,16 @@ enum class RefusalKind : std::uint8_t {
 // Returns the phrase that describes a refusal kind.
 [[nodiscard]] std::string_view describe(RefusalKind kind) noexcept;
 
+// The most bytes of a refused line that a refusal's excerpt holds.
+inline constexpr std::size_t excerpt_bytes = 80;
+
 // A statement that the transcript cannot be read, at the line where reading stopped.
 struct Refusal {
     std::uint64_t line;
     RefusalKind kind;
-    std::string excerpt; // at most 80 bytes of the refused line
+    std::string excerpt; // the refused line, cut to its first excerpt_bytes bytes
+
+    friend bool operator==(const Refusal &, const Refusal &) = default;
 };
 
 } // namespace mkatoms

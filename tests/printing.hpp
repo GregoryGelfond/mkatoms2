@@ -9,6 +9,7 @@
 #include "mkatoms/io.hpp"
 #include "mkatoms/refusal.hpp"
 #include "mkatoms/solver.hpp"
+#include "mkatoms/transcribe.hpp"
 
 #include <catch2/catch_tostring.hpp>
 
@@ -51,11 +52,35 @@ template <> struct StringMaker<mkatoms::AssemblyFailure> {
     }
 };
 
+// Prints a refusal as its line, the description of its kind, and its excerpt.
+template <> struct StringMaker<mkatoms::Refusal> {
+    static std::string convert(const mkatoms::Refusal &refusal) {
+        return "line " + Detail::stringify(refusal.line) + ": " + Detail::stringify(refusal.kind) +
+               ": " + Detail::stringify(refusal.excerpt);
+    }
+};
+
+// Prints a failure of transcription as the refusal or the I/O failure it holds.
+template <> struct StringMaker<mkatoms::Failure> {
+    static std::string convert(const mkatoms::Failure &failure) {
+        return std::visit([](const auto &held) { return Detail::stringify(held); }, failure);
+    }
+};
+
 // Prints an outcome as its status and the number of answer sets emitted.
 template <> struct StringMaker<mkatoms::Outcome> {
     static std::string convert(const mkatoms::Outcome &outcome) {
         return "{" + Detail::stringify(outcome.status) + ", " + Detail::stringify(outcome.emitted) +
                " emitted}";
+    }
+};
+
+// Prints a report as its outcome and the solver whose transcript was read, if any.
+template <> struct StringMaker<mkatoms::Report> {
+    static std::string convert(const mkatoms::Report &report) {
+        const std::string solver =
+            report.solver ? Detail::stringify(*report.solver) : std::string{"no solver"};
+        return "{" + Detail::stringify(report.outcome) + ", " + solver + "}";
     }
 };
 

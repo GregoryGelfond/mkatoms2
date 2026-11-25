@@ -1,0 +1,229 @@
+#include "mkatoms/transcribe.hpp"
+
+#include "mkatoms/assembler.hpp"
+#include "mkatoms/io.hpp"
+#include "mkatoms/refusal.hpp"
+#include "mkatoms/solver.hpp"
+#include "mkatoms/view.hpp"
+#include "printing.hpp" // IWYU pragma: keep
+#include "streaming.hpp"
+#include "transcribing.hpp"
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <optional>
+#include <ranges>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace {
+
+using mkatoms::Failure;
+using mkatoms::io_chunk_bytes;
+using mkatoms::IoFailure;
+using mkatoms::Refusal;
+using mkatoms::RefusalKind;
+using mkatoms::Report;
+using mkatoms::Solver;
+using mkatoms::Status;
+
+// The preamble of a clingo transcript.
+constexpr std::string_view clingo_preamble = "clingo version 5.8.2\n"
+                                             "Reading from program.lp\n"
+                                             "Solving...\n";
+
+// A clingo transcript of the answer sets {a} and {b}.
+constexpr std::string_view two_answer_sets = "clingo version 5.8.2\n"
+                                             "Reading from program.lp\n"
+                                             "Solving...\n"
+                                             "Answer: 1 (Time: 0.000s)\n"
+                                             "a\n"
+                                             "Answer: 2 (Time: 0.000s)\n"
+                                             "b\n"
+                                             "SATISFIABLE\n";
+
+// A DLV 2 transcript whose last answer set completes at the end of the input, with a cost worse
+// than the pending candidate's.
+constexpr std::string_view worse_cost_at_end = "DLV 2.1.2\n"
+                                               "\n"
+                                               "{a}\n"
+                                               "COST 1@1\n"
+                                               "{b}\n"
+                                               "COST 2@1\n";
+
+// What the plain view writes for an answer set of the atom a.
+constexpr std::string_view rendered_answer_set = "a\n::endmodel\n";
+
+// Returns the failure that refuses a transcript at a line, with the line's excerpt.
+std::unexpected<Failure> refused(std::uint64_t line, RefusalKind kind, std::string excerpt) {
+    return std::unexpected(Failure{Refusal{line, kind, std::move(excerpt)}});
+}
+
+// Returns the failure to read or write that states what failed.
+std::unexpected<Failure> failed(std::string what) {
+    return std::unexpected(Failure{IoFailure{std::move(what)}});
+}
+
+// Returns a text with each newline preceded by a carriage return.
+std::string with_crlf(std::string_view text) {
+    return text | std::views::split('\n') | std::views::join_with(std::string_view{"\r\n"}) |
+           std::ranges::to<std::string>();
+}
+
+// Returns a clingo transcript of answer sets of the atom a, enough for the plain view to write more
+// than a number of chunks.
+std::string answer_sets_filling(std::size_t chunks) {
+    const std::size_t count = chunks * io_chunk_bytes / rendered_answer_set.size() + 1;
+    return std::string{clingo_preamble} +
+           (std::views::iota(std::size_t{1}, count + 1) |
+            std::views::transform([](std::size_t number) {
+                return "Answer: " + std::to_string(number) + " (Time: 0.000s)\na\n";
+            }) |
+            std::views::join | std::ranges::to<std::string>()) +
+           "SATISFIABLE\n";
+}
+
+} // namespace
+
+TEST_CASE("empty input reaches no conclusion") {
+    const Transcribed empty = transcribed("");
+    CHECK(empty.result == Report{{Status::no_conclusion, 0}, std::nullopt});
+    CHECK(empty.output.empty());
+}
+
+TEST_CASE("text that is not solver output is refused at its first line") {
+    const auto [text, line] = GENERATE(table<std::string_view, std::uint64_t>({
+        {"a :- not b.\nb :- not a.\n", 1},
+        {"\n\na :- not b.\nb :- not a.\n", 3},
+    }));
+    CAPTURE(text);
+    CHECK(transcribed(std::string{text}).result ==
+          refused(line, RefusalKind::unrecognised_input, "a :- not b."));
+}
+
+TEST_CASE("a second transcript after the first is refused") {
+    CHECK(transcribed(std::string{two_answer_sets} + std::string{two_answer_sets}).result ==
+          refused(9, RefusalKind::unsupported_mode, "clingo version 5.8.2"));
+}
+
+TEST_CASE("crlf and lf transcripts give the same bytes") {
+    const Transcribed lf = transcribed(std::string{two_answer_sets});
+    REQUIRE(lf.result == Report{{Status::conclusive, 2}, Solver::clingo});
+    const Transcribed crlf = transcribed(with_crlf(two_answer_sets));
+    CHECK(crlf.output == lf.output);
+    CHECK(crlf.result == lf.result);
+}
+
+TEST_CASE("output before a refusal is written") {
+    const Transcribed refusal =
+        transcribed(std::string{clingo_preamble} + "Answer: 1 (Time: 0.000s)\n"
+                                                   "a\n"
+                                                   "Answer: 2 (Time: 0.000s)\n"
+                                                   "b\n"
+                                                   "not a line of clingo's\n"
+                                                   "Answer: 3 (Time: 0.000s)\n"
+                                                   "c\n"
+                                                   "SATISFIABLE\n");
+    REQUIRE(refusal.result == refused(8, RefusalKind::unrecognised_line, "not a line of clingo's"));
+    CHECK(refusal.output == "a\n::endmodel\n");
+}
+
+TEST_CASE("a refusal at the end of input is reported at its last line") {
+    const auto [transcript, view, failure] =
+        GENERATE(table<std::string_view, mkatoms::ViewOptions, std::unexpected<Failure>>({
+            {worse_cost_at_end, {}, refused(6, RefusalKind::cost_worsened, "COST 2@1")},
+            {"clingo version 5.8.2\nReading from program.lp\nSolving...\n"
+             "Answer: 1 (Time: 0.000s)\na\nOptimization: 1\n"
+             "Answer: 2 (Time: 0.000s)\nb\nOptimization: 2\n",
+             {},
+             refused(9, RefusalKind::cost_worsened, "Optimization: 2")},
+            {"clingo version 5.8.2\nReading from program.lp\nSolving...\n"
+             "Answer: 1 (Time: 0.000s)\n3\nOptimization: 1\n",
+             {.form = mkatoms::Form::facts},
+             refused(6, RefusalKind::shown_term_as_fact, "Optimization: 1")},
+        }));
+    CAPTURE(transcript);
+    CHECK(transcribed(std::string{transcript}, {.view = view}).result == failure);
+}
+
+TEST_CASE("a refusal leaves the pending candidate unwritten") {
+    const Transcribed refusal = transcribed(std::string{worse_cost_at_end});
+    REQUIRE_FALSE(refusal.result.has_value());
+    CHECK(refusal.output.empty());
+}
+
+TEST_CASE("a named solver that another solver's banner contradicts is refused") {
+    CHECK(transcribed(recorded_file("clingo/opt", "output.txt"), {.solver = Solver::wasp}).result ==
+          refused(1, RefusalKind::unrecognised_input, "clingo version 5.8.2"));
+}
+
+TEST_CASE("a named solver is not contradicted by a first line that is not a banner") {
+    CHECK(transcribed("Answer: 1 (Time: 0.000s)\na\nSATISFIABLE\n", {.solver = Solver::clingo})
+              .result == Report{{Status::conclusive, 1}, Solver::clingo});
+}
+
+TEST_CASE("the first non-blank line picks the classifier") {
+    CHECK(transcribed("\n\nWASP 2.0\n\n{a}\n").result ==
+          Report{{Status::conclusive, 1}, Solver::wasp});
+}
+
+TEST_CASE("a shown term written as a fact is refused at the line that emits it") {
+    CHECK(transcribed(std::string{clingo_preamble} + "Answer: 1 (Time: 0.000s)\n3\nSATISFIABLE\n",
+                      {.view = {.form = mkatoms::Form::facts}})
+              .result == refused(6, RefusalKind::shown_term_as_fact, "SATISFIABLE"));
+}
+
+TEST_CASE("emitted answer sets are numbered from 1") {
+    CHECK(transcribed(std::string{two_answer_sets},
+                      {.view = {.wrapping = mkatoms::Wrapping::meta_model}})
+              .output == "holds_in(a,1)\nholds_in(b,2)\n");
+}
+
+TEST_CASE("the no-models line is written in the form of the view") {
+    CHECK(transcribed(std::string{clingo_preamble} + "UNSATISFIABLE\n",
+                      {.view = {.form = mkatoms::Form::facts}})
+              .output == "%*** no models found.\n");
+}
+
+TEST_CASE("output is written a chunk at a time") {
+    constexpr std::size_t chunks = 3;
+    ChunkedSource input{answer_sets_filling(chunks), io_chunk_bytes};
+    CollectingSink output;
+    REQUIRE(mkatoms::transcribe(input, output, {}).has_value());
+    const std::vector<std::string> &writes = output.writes();
+    REQUIRE(writes.size() >= chunks);
+    CHECK(std::ranges::all_of(
+        writes | std::views::take(writes.size() - 1),
+        [](const std::string &write) { return write.size() >= io_chunk_bytes; }));
+    CHECK(std::ranges::all_of(writes, [](const std::string &write) {
+        return write.size() < io_chunk_bytes + rendered_answer_set.size();
+    }));
+}
+
+TEST_CASE("a failure to write the output is an I/O failure") {
+    const std::string transcript = GENERATE(std::string{two_answer_sets}, answer_sets_filling(1));
+    ChunkedSource input{transcript, io_chunk_bytes};
+    FailingSink output{IoFailure{"the disk is full"}};
+    CHECK(mkatoms::transcribe(input, output, {}) == failed("the disk is full"));
+}
+
+TEST_CASE("a failure to read the input is an I/O failure") {
+    FailingSource input{std::string{two_answer_sets}, IoFailure{"the pipe broke"}};
+    CollectingSink output;
+    CHECK(mkatoms::transcribe(input, output, {}) == failed("the pipe broke"));
+}
+
+TEST_CASE("output before a read failure is written") {
+    FailingSource input{std::string{clingo_preamble} + "Answer: 1 (Time: 0.000s)\na\n"
+                                                       "Answer: 2 (Time: 0.000s)\nb\n",
+                        IoFailure{"the pipe broke"}};
+    CollectingSink output;
+    REQUIRE_FALSE(mkatoms::transcribe(input, output, {}).has_value());
+    CHECK(output.bytes() == "a\n::endmodel\n");
+}

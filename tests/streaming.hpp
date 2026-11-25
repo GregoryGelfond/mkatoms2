@@ -2,11 +2,14 @@
 #define MKATOMS_TESTS_STREAMING_HPP
 
 #include "mkatoms/io.hpp"
+#include "mkatoms/lifetime.hpp"
 
 #include <cstddef>
 #include <expected>
 #include <span>
 #include <string>
+#include <string_view>
+#include <vector>
 
 // Serves a text in chunks of at most a given size, as a pipe may deliver it.
 class ChunkedSource final : public mkatoms::ByteSource {
@@ -36,6 +39,35 @@ class FailingSource final : public mkatoms::ByteSource {
 
   private:
     ChunkedSource text_;
+    mkatoms::IoFailure failure_;
+};
+
+// Keeps each write it takes, in order.
+class CollectingSink final : public mkatoms::ByteSink {
+  public:
+    // Keeps a copy of bytes as the next write.
+    [[nodiscard]] std::expected<void, mkatoms::IoFailure> write(std::string_view bytes) override;
+
+    // Returns each write taken, in order.
+    [[nodiscard]] const std::vector<std::string> &writes() const noexcept MKATOMS_LIFETIME_BOUND;
+
+    // Returns the bytes of every write taken, in order.
+    [[nodiscard]] std::string bytes() const;
+
+  private:
+    std::vector<std::string> writes_;
+};
+
+// Fails every write, as a full disk does.
+class FailingSink final : public mkatoms::ByteSink {
+  public:
+    // Fails every write with failure.
+    explicit FailingSink(mkatoms::IoFailure failure);
+
+    // Fails to write bytes.
+    [[nodiscard]] std::expected<void, mkatoms::IoFailure> write(std::string_view bytes) override;
+
+  private:
     mkatoms::IoFailure failure_;
 };
 
