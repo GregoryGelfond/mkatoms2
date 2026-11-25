@@ -21,11 +21,11 @@ std::expected<std::size_t, mkatoms::IoFailure> ChunkedSource::read(std::span<cha
         std::string_view{text_}.substr(served_, std::min(chunk_bytes_, buffer.size()));
     std::ranges::copy(chunk, buffer.begin());
     served_ += chunk.size();
-    ++reads_;
+    ++reads_served_;
     return chunk.size();
 }
 
-std::size_t ChunkedSource::reads() const noexcept { return reads_; }
+std::size_t ChunkedSource::reads_served() const noexcept { return reads_served_; }
 
 FailingSource::FailingSource(std::string text, mkatoms::IoFailure failure)
     : text_{std::move(text), mkatoms::io_chunk_bytes}, failure_{std::move(failure)} {}

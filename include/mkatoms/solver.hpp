@@ -16,7 +16,7 @@ enum class Solver : std::uint8_t { clingo, clingcon, zetesis, dlv, wasp };
 // Returns the solver that a name names, if it names one.
 [[nodiscard]] std::optional<Solver> solver_named(std::string_view name) noexcept;
 
-// Returns the solver whose transcript a first line begins, if it begins one.
+// Returns the solver whose transcript a first non-blank line begins, if it begins one.
 [[nodiscard]] std::optional<Solver> recognise(std::string_view line) noexcept;
 
 } // namespace mkatoms

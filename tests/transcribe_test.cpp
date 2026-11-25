@@ -57,6 +57,16 @@ constexpr std::string_view worse_cost_at_end = "DLV 2.1.2\n"
                                                "{b}\n"
                                                "COST 2@1\n";
 
+// A clingo transcript whose last line, line 8, is refused after the answer set {a} is emitted.
+constexpr std::string_view refused_after_output = "clingo version 5.8.2\n"
+                                                  "Reading from program.lp\n"
+                                                  "Solving...\n"
+                                                  "Answer: 1 (Time: 0.000s)\n"
+                                                  "a\n"
+                                                  "Answer: 2 (Time: 0.000s)\n"
+                                                  "b\n"
+                                                  "not a line of clingo's\n";
+
 // The two bytes of é in UTF-8.
 constexpr std::string_view e_acute = "\xC3\xA9";
 
@@ -85,11 +95,11 @@ constexpr std::string_view dlv_preamble = "DLV 2.1.2\n\n";
 // A DLV 2 answer set of the atom a, which the plain view writes in more bytes than it reads.
 constexpr std::string_view brace_answer_set = "{a}\n";
 
-// Returns a DLV 2 transcript of as many answer sets of the atom a as one read holds.
-std::string one_read_of_brace_answer_sets() {
-    const std::size_t count = (io_chunk_bytes - dlv_preamble.size()) / brace_answer_set.size();
-    return std::string{dlv_preamble} + (std::views::repeat(brace_answer_set, count) |
-                                        std::views::join | std::ranges::to<std::string>());
+// Returns a DLV 2 transcript of as many copies of a printed answer set as one read holds.
+std::string one_read_of_brace_answer_sets(std::string_view answer_set) {
+    const std::size_t count = (io_chunk_bytes - dlv_preamble.size()) / answer_set.size();
+    return std::string{dlv_preamble} + (std::views::repeat(answer_set, count) | std::views::join |
+                                        std::ranges::to<std::string>());
 }
 
 // Returns a DLV 2 transcript of one answer set of more atoms a than a chunk of output holds.
@@ -154,14 +164,9 @@ TEST_CASE("crlf and lf transcripts give the same bytes") {
 
 TEST_CASE("output before a refusal is written") {
     const Transcribed refusal =
-        transcribed(std::string{clingo_preamble} + "Answer: 1 (Time: 0.000s)\n"
-                                                   "a\n"
-                                                   "Answer: 2 (Time: 0.000s)\n"
-                                                   "b\n"
-                                                   "not a line of clingo's\n"
-                                                   "Answer: 3 (Time: 0.000s)\n"
-                                                   "c\n"
-                                                   "SATISFIABLE\n");
+        transcribed(std::string{refused_after_output} + "Answer: 3 (Time: 0.000s)\n"
+                                                        "c\n"
+                                                        "SATISFIABLE\n");
     REQUIRE(refusal.result == refused(8, RefusalKind::unrecognised_line, "not a line of clingo's"));
     CHECK(refusal.output == "a\n::endmodel\n");
 }
@@ -244,15 +249,20 @@ TEST_CASE("the no-models line is written in the form of the view") {
               .output == "%*** no models found.\n");
 }
 
-TEST_CASE("output gathers to at most a chunk before it is written") {
-    ChunkedSource input{one_read_of_brace_answer_sets(), io_chunk_bytes};
+TEST_CASE("gathered output is written at the answer set that fills a chunk") {
+    const auto [answer_set, rendering] = GENERATE(table<std::string_view, std::string_view>({
+        {brace_answer_set, rendered_answer_set}, // 13 bytes, which pass a chunk's end
+        {"{abcd}\n", "abcd\n::endmodel\n"},      // 16 bytes, which fill a chunk exactly
+    }));
+    CAPTURE(answer_set);
+    ChunkedSource input{one_read_of_brace_answer_sets(answer_set), io_chunk_bytes};
     CollectingSink output;
     REQUIRE(mkatoms::transcribe(input, output, {}).has_value());
     const std::vector<std::string> &writes = output.writes();
     REQUIRE(std::ranges::any_of(
         writes, [](const std::string &write) { return write.size() >= io_chunk_bytes; }));
-    CHECK(std::ranges::all_of(writes, [](const std::string &write) {
-        return write.size() < io_chunk_bytes + rendered_answer_set.size();
+    CHECK(std::ranges::all_of(writes, [rendering](const std::string &write) {
+        return write.size() < io_chunk_bytes + rendering.size();
     }));
 }
 
@@ -260,7 +270,7 @@ TEST_CASE("output that gathers slower than its input is written at most once a r
     ChunkedSource input{answer_sets_filling(3), io_chunk_bytes};
     CollectingSink output;
     REQUIRE(mkatoms::transcribe(input, output, {}).has_value());
-    CHECK(output.writes().size() <= input.reads());
+    CHECK(output.writes().size() <= input.reads_served());
 }
 
 TEST_CASE("an emitted answer set is written before the next read") {
@@ -279,7 +289,7 @@ TEST_CASE("a failure to write the output is an I/O failure") {
 }
 
 TEST_CASE("a failure to write a full chunk is an I/O failure") {
-    ChunkedSource input{one_read_of_brace_answer_sets(), io_chunk_bytes};
+    ChunkedSource input{one_read_of_brace_answer_sets(brace_answer_set), io_chunk_bytes};
     FailingSink output{IoFailure{"the disk is full"}};
     CHECK(mkatoms::transcribe(input, output, {}) == failed("the disk is full"));
 }
@@ -288,6 +298,19 @@ TEST_CASE("a failure to write an answer set emitted at the end is an I/O failure
     ChunkedSource input{one_answer_set_beyond_a_chunk(), io_chunk_bytes};
     FailingSink output{IoFailure{"the disk is full"}};
     CHECK(mkatoms::transcribe(input, output, {}) == failed("the disk is full"));
+}
+
+TEST_CASE("a failure to write the output still gathered at the end is an I/O failure") {
+    ChunkedSource input{std::string{dlv_preamble} + std::string{brace_answer_set}, io_chunk_bytes};
+    FailingSink output{IoFailure{"the disk is full"}};
+    CHECK(mkatoms::transcribe(input, output, {}) == failed("the disk is full"));
+}
+
+TEST_CASE("a refusal is reported rather than a later failure to write") {
+    ChunkedSource input{std::string{refused_after_output}, io_chunk_bytes};
+    FailingSink output{IoFailure{"the disk is full"}};
+    CHECK(mkatoms::transcribe(input, output, {}) ==
+          refused(8, RefusalKind::unrecognised_line, "not a line of clingo's"));
 }
 
 TEST_CASE("a failure to read the input is an I/O failure") {

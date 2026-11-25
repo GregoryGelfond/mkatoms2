@@ -199,7 +199,7 @@ TEST_CASE("an unrecognised line of the DLV family is refused") {
                                   std::unexpected(RefusalKind::unrecognised_line)});
 }
 
-TEST_CASE("another solver's banner as the first line is skipped") {
+TEST_CASE("another solver's banner as the first non-blank line is skipped") {
     DlvLines classifier;
     CHECK(classify_lines(classifier, {"WASP 2.0 [script: PYTHON]", "", "{a}"}) ==
           std::vector<Classified>{event::Preamble{}, event::Preamble{},

@@ -41,13 +41,13 @@ class Classifier {
     using Lines = std::variant<ClingoLines, ClingconLines, ZetesisLines, DlvLines, WaspLines>;
 
     // Whether the transcript's first non-blank line, the only one that may be a banner, was read.
-    enum class FirstLine : std::uint8_t { unread, read };
+    enum class FirstNonBlankLine : std::uint8_t { unread, read };
 
     // Returns the classifier of a solver's lines, before it has read any.
     static Lines lines_of(Solver solver) noexcept;
 
     Lines lines_;
-    FirstLine first_line_ = FirstLine::unread;
+    FirstNonBlankLine first_non_blank_line_ = FirstNonBlankLine::unread;
 };
 
 } // namespace mkatoms

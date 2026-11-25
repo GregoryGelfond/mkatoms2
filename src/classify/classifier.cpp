@@ -69,11 +69,11 @@ Solver Classifier::solver() const noexcept {
 }
 
 std::expected<Event, RefusalKind> Classifier::classify(std::string_view line) {
-    if (first_line_ == FirstLine::read && solver_of_banner(line)) {
+    if (first_non_blank_line_ == FirstNonBlankLine::read && solver_of_banner(line)) {
         return std::unexpected(RefusalKind::unsupported_mode);
     }
     if (!line.empty()) {
-        first_line_ = FirstLine::read;
+        first_non_blank_line_ = FirstNonBlankLine::read;
     }
     return std::visit([line](auto &lines) { return lines.classify(line); }, lines_);
 }

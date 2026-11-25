@@ -24,13 +24,13 @@ class ChunkedSource final : public mkatoms::ByteSource {
     read(std::span<char> buffer) override;
 
     // Returns how many reads it has served.
-    [[nodiscard]] std::size_t reads() const noexcept;
+    [[nodiscard]] std::size_t reads_served() const noexcept;
 
   private:
     std::string text_;
     std::size_t chunk_bytes_;
-    std::size_t served_ = 0; // how many bytes of the text have been served
-    std::size_t reads_ = 0;
+    std::size_t served_ = 0;       // how many bytes of the text have been served
+    std::size_t reads_served_ = 0; // how many reads have been served
 };
 
 // Serves a text, then fails to read where its end would be.

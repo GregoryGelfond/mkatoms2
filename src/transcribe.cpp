@@ -24,7 +24,7 @@ namespace mkatoms {
 
 namespace {
 
-// Returns the named solver unless a banner contradicts it, or else the one recognised, or refuses.
+// Returns the named solver, refusing a contradicting banner, else the one recognised, or refuses.
 std::expected<Solver, RefusalKind> solver_for(std::string_view first_non_blank_line,
                                               std::optional<Solver> named) {
     if (!named) {
@@ -151,8 +151,7 @@ class Transcription {
         }
     }
 
-    // Begins at the first non-blank line: picks the classifier, the named solver's unless the line
-    // is a contradicting banner, then transcribes the line.
+    // Picks the classifier at the first non-blank line, or refuses that line, then transcribes it.
     std::expected<void, Failure> begin_transcript(std::string_view line) {
         return solver_for(line, named_)
             .transform([this](Solver solver) { classifier_.emplace(solver); })
@@ -160,7 +159,7 @@ class Transcription {
             .and_then([this, line] { return transcribe_line(line); });
     }
 
-    // Transcribes every line after the first, then ends the transcript.
+    // Transcribes every line after the first non-blank line, then ends the transcript.
     std::expected<Report, Failure> transcribe_rest() {
         for (;;) {
             const std::expected<std::optional<std::string_view>, Failure> line = next_line();

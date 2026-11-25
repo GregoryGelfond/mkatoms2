@@ -153,7 +153,7 @@ TEST_CASE("a classifier reads the lines of the solver it was made for") {
     CHECK(classify_lines(classifier, {banner}) == std::vector<Classified>{event::Preamble{}});
 }
 
-TEST_CASE("a classifier skips another solver's banner as the first line") {
+TEST_CASE("a classifier skips another solver's banner as the first non-blank line") {
     Classifier classifier{Solver::dlv};
     CHECK(classify_lines(classifier, {"WASP 2.0"}) == std::vector<Classified>{event::Preamble{}});
 }
@@ -184,7 +184,7 @@ TEST_CASE("a banner in the detailed statistics is refused as unsupported") {
                                   std::unexpected(RefusalKind::unsupported_mode)});
 }
 
-TEST_CASE("a banner after the first line is refused wherever it stands") {
+TEST_CASE("a banner after the first non-blank line is refused wherever it stands") {
     Classifier in_preamble{Solver::wasp};
     CHECK(classify_lines(in_preamble, {"WASP 2.0", "", "DLV 2.1.2"}) ==
           std::vector<Classified>{event::Preamble{}, event::Preamble{},
@@ -227,7 +227,7 @@ TEST_CASE("an entry line that begins like a banner is read as entries") {
                                 event::Entries{entry_line, space}, event::Satisfiable{}});
 }
 
-TEST_CASE("a banner after blank lines is still the first line") {
+TEST_CASE("a banner after blank lines is still the first non-blank line") {
     Classifier classifier{Solver::clingo};
     CHECK(classify_lines(classifier, {"", "clingo version 5.8.2", "Solving..."}) ==
           std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Preamble{}});
