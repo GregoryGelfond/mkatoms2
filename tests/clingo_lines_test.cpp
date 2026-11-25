@@ -254,6 +254,45 @@ TEST_CASE("an optimization line follows only an entry line") {
                                   std::unexpected(RefusalKind::unrecognised_line)});
 }
 
+TEST_CASE("a protocol line ends the preamble wherever it stands") {
+    ClingoLines classifier;
+    CHECK(classify_lines(classifier,
+                         {"clingo version 5.8.2", "Progression : [     1;inf] (Time: 0.000s)",
+                          "Reading      : 0.000s"}) ==
+          std::vector<Classified>{event::Preamble{}, event::Ignorable{},
+                                  std::unexpected(RefusalKind::unrecognised_line)});
+}
+
+TEST_CASE("a protocol line in the preamble is classified as the protocol classifies it") {
+    const auto [line, classified] = GENERATE(table<std::string_view, Classified>({
+        {"Answer: 1 (Time: 0.000s)", event::AnswerBegins{}},
+        {"Answer: 1 (Time: 0.000s", std::unexpected(RefusalKind::unrecognised_line)},
+        {"Progression : [1;2] (Error: 1 Time: 0.000s)", event::Ignorable{}},
+        {"SATISFIABLE", event::Satisfiable{}},
+        {"Update: 1 (Time: 0.000s)", std::unexpected(RefusalKind::unsupported_mode)},
+        {"Consequences: [1;2]", std::unexpected(RefusalKind::unsupported_mode)},
+        {"Optimization: 1", std::unexpected(RefusalKind::unrecognised_line)},
+    }));
+    CAPTURE(line);
+    ClingoLines classifier;
+    CHECK(classify_lines(classifier, {"clingo version 5.8.2", "Reading from program.lp", line}) ==
+          std::vector<Classified>{event::Preamble{}, event::Preamble{}, classified});
+}
+
+TEST_CASE("an orphan optimization line before any answer set is refused") {
+    ClingoLines without_bound;
+    CHECK(classify_lines(without_bound,
+                         {"clingo version 5.8.2", "Reading from program.lp", "Optimization: 1"}) ==
+          std::vector<Classified>{event::Preamble{}, event::Preamble{},
+                                  std::unexpected(RefusalKind::unrecognised_line)});
+    ClingoLines after_bound;
+    CHECK(classify_lines(after_bound,
+                         {"clingo version 5.8.2", "Progression : [     1;inf] (Time: 0.000s)",
+                          "Optimization: 1"}) ==
+          std::vector<Classified>{event::Preamble{}, event::Ignorable{},
+                                  std::unexpected(RefusalKind::unrecognised_line)});
+}
+
 TEST_CASE("an unlisted preamble line is skipped") {
     ClingoLines classifier;
     CHECK(classify_lines(classifier, {"clingo version 5.8.2", "Reading from program.lp",

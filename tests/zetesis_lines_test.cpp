@@ -115,8 +115,16 @@ TEST_CASE("the line after a zetesis answer header is its entry line even when em
           std::vector<Classified>{event::SettledAnswersFollow{}, event::Entries{line, space}});
 }
 
+TEST_CASE("a zetesis cost or malformed header before any answer set is refused") {
+    const std::string_view line = GENERATE("Optimization: 1", "Answer: one");
+    CAPTURE(line);
+    ZetesisLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {line}) ==
+          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+}
+
 TEST_CASE("an unlisted zetesis preamble line is skipped") {
-    const std::string_view line = GENERATE("Solving...", "Optimization: 1", "Models: 1");
+    const std::string_view line = GENERATE("Solving...", "Models: 1");
     ZetesisLines classifier = after_preamble();
     CHECK(classify_lines(classifier, {line, "Answer: 1"}) ==
           std::vector<Classified>{event::Preamble{}, event::SettledAnswersFollow{}});

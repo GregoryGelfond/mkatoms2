@@ -21,6 +21,14 @@ constexpr std::string_view assignment_header = "Assignment:";
 // The start of an answer set's cost line.
 constexpr std::string_view cost_prefix = "Cost: ";
 
+// Whether an event of clasp's states its conclusion.
+bool states_conclusion(const Event &event) noexcept {
+    return std::holds_alternative<event::Satisfiable>(event) ||
+           std::holds_alternative<event::Unsatisfiable>(event) ||
+           std::holds_alternative<event::OptimumProven>(event) ||
+           std::holds_alternative<event::Unknown>(event);
+}
+
 } // namespace
 
 bool ClingconLines::is_banner(std::string_view line) noexcept {
@@ -30,24 +38,44 @@ bool ClingconLines::is_banner(std::string_view line) noexcept {
 std::expected<Event, RefusalKind> ClingconLines::classify(std::string_view line) {
     switch (block_) {
     case Block::outside:
-        return clasp_line(line);
+        return outside_line(line);
     case Block::after_entries:
         return after_entries_line(line);
     case Block::assignment_line:
         return assignment_line(line);
     case Block::after_assignments:
         return after_assignments_line(line);
+    case Block::concluded:
+        return clasp_.classify(line);
     }
     std::unreachable();
 }
 
 std::optional<Event> ClingconLines::finish() const noexcept { return clasp_.finish(); }
 
+std::expected<Event, RefusalKind> ClingconLines::outside_line(std::string_view line) {
+    if (line.starts_with(assignment_header) || line.starts_with(cost_prefix)) {
+        return std::unexpected(RefusalKind::unrecognised_line);
+    }
+    return clasp_line(line);
+}
+
 std::expected<Event, RefusalKind> ClingconLines::clasp_line(std::string_view line) {
     std::expected<Event, RefusalKind> classified = clasp_.classify(line);
-    const bool entry_line = classified && std::holds_alternative<event::Entries>(*classified);
-    block_ = entry_line ? Block::after_entries : Block::outside;
+    if (classified) {
+        block_ = block_after(*classified);
+    }
     return classified;
+}
+
+ClingconLines::Block ClingconLines::block_after(const Event &event) noexcept {
+    if (std::holds_alternative<event::Entries>(event)) {
+        return Block::after_entries;
+    }
+    if (states_conclusion(event)) {
+        return Block::concluded;
+    }
+    return Block::outside;
 }
 
 std::expected<Event, RefusalKind> ClingconLines::after_entries_line(std::string_view line) {

@@ -46,8 +46,9 @@ class ZetesisLines {
     // Classifies a protocol line between answer sets.
     std::expected<Event, RefusalKind> protocol_line(std::string_view line);
 
-    // Returns a line's event if it opens an answer set, as header_event, or states the conclusion.
-    std::optional<Event> opening_event(std::string_view line, Event header_event);
+    // Returns the event of a line the protocol lists, if it does, where no answer set is open.
+    std::optional<std::expected<Event, RefusalKind>> listed_event(std::string_view line,
+                                                                  Event header_event);
 
     // Classifies a line of the postamble.
     std::expected<Event, RefusalKind> postamble_line(std::string_view line);

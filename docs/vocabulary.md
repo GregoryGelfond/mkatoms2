@@ -12,11 +12,12 @@ The registry of the names mkatoms uses: one concept, one name.
   as `clingo version 5.8.2` or `DLV 2.1.2`. Any solver's banner after a transcript's first line
   begins another transcript, so it is refused wherever it stands.
 - **preamble**: the lines before the protocol region: the banner and the lines that follow it,
-  such as clasp's `Reading from program.lp`. clasp's preamble ends with `Solving...`. Its lines
-  are skipped, whatever they say, until one begins the protocol region.
-- **protocol region**: the lines of the search, from the end of the preamble to the conclusion:
-  the answer sets, their costs and the solver's informational lines. A transcript without a
-  preamble begins its protocol region at its first answer set or conclusion.
+  such as clasp's `Reading from program.lp`. It ends with clasp's `Solving...`, or before the
+  first protocol line, wherever that stands. Its lines are skipped, whatever they say.
+- **protocol region**: the lines of the search, from the end of the preamble to the conclusion.
+  Its **protocol lines** are those the solver's protocol lists: the answer sets and their costs,
+  the bound lines, clasp's `Progression` and the status words. Any other line there is refused.
+  A transcript without a preamble begins with it.
 - **answer header**: the line that begins an answer set in the clingo family, `Answer: N`, which
   clasp follows with the time it was found, as in `Answer: 1 (Time: 0.000s)`.
 - **status word**: the line that states a solver's conclusion, such as `SATISFIABLE`,

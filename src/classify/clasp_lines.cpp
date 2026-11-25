@@ -180,17 +180,14 @@ std::expected<Event, RefusalKind> ClaspLines::preamble_line(std::string_view lin
         stage_ = Stage::protocol;
         return event::Preamble{};
     }
-    return opening_event(line).value_or(event::Preamble{});
+    return listed_event(line).value_or(event::Preamble{});
 }
 
 std::expected<Event, RefusalKind> ClaspLines::protocol_line(std::string_view line) {
-    if (line.starts_with(progression_prefix)) {
-        return event::Ignorable{};
-    }
-    if (line == solving_line || line.starts_with(consequences_prefix)) {
+    if (line == solving_line) {
         return std::unexpected(RefusalKind::unsupported_mode);
     }
-    return opening_event(line).value_or(std::unexpected(RefusalKind::unrecognised_line));
+    return listed_event(line).value_or(std::unexpected(RefusalKind::unrecognised_line));
 }
 
 Event ClaspLines::entry_line(std::string_view line) noexcept {
@@ -206,12 +203,20 @@ std::expected<Event, RefusalKind> ClaspLines::after_entries_line(std::string_vie
     return clingo_family::reported_cost(line.substr(clingo_family::cost_prefix.size()));
 }
 
-std::optional<std::expected<Event, RefusalKind>> ClaspLines::opening_event(std::string_view line) {
+std::optional<std::expected<Event, RefusalKind>> ClaspLines::listed_event(std::string_view line) {
+    if (line.starts_with(progression_prefix)) {
+        stage_ = Stage::protocol;
+        return event::Ignorable{};
+    }
+    if (line.starts_with(update_prefix) || line.starts_with(consequences_prefix)) {
+        return std::unexpected(RefusalKind::unsupported_mode);
+    }
     if (const std::optional<AnswerHeader> header = answer_header_of(line)) {
         return begin_answer(header->number);
     }
-    if (line.starts_with(update_prefix)) {
-        return std::unexpected(RefusalKind::unsupported_mode);
+    if (line.starts_with(clingo_family::answer_prefix) ||
+        line.starts_with(clingo_family::cost_prefix)) {
+        return std::unexpected(RefusalKind::unrecognised_line);
     }
     std::optional<Event> conclusion = conclusion_of(line);
     if (!conclusion) {

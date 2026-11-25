@@ -135,18 +135,38 @@ TEST_CASE("a bound line may come before any answer set") {
 }
 
 TEST_CASE("an unlisted preamble line of the DLV family is skipped") {
-    const std::string_view line = GENERATE("COST 1@1", "OPTIMUM", "Answer: 1 (Time: 0.000s)");
+    const std::string_view line = GENERATE("Answer: 1 (Time: 0.000s)", "Solving...");
     DlvLines classifier = after_banner();
     CHECK(classify_lines(classifier, {line, "{a}"}) ==
           std::vector<Classified>{event::Preamble{}, event::Entries{"a", comma_space}});
 }
 
-TEST_CASE("a cost or an optimum before any answer set is refused") {
-    const std::string_view line = GENERATE("COST 1@1", "OPTIMUM");
-    WaspLines classifier;
-    CHECK(classify_lines(classifier, {"WASP 2.0", "", "COST LB: 1", line}) ==
+TEST_CASE("an orphan COST line before any answer set is refused") {
+    DlvLines without_bound = after_banner();
+    CHECK(classify_lines(without_bound, {"COST 1@1"}) ==
+          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+    WaspLines after_bound;
+    CHECK(classify_lines(after_bound, {"WASP 2.0", "", "COST LB: 1", "COST 1@1"}) ==
           std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Ignorable{},
                                   std::unexpected(RefusalKind::unrecognised_line)});
+}
+
+TEST_CASE("a malformed brace line before any answer set is refused") {
+    DlvLines classifier = after_banner();
+    CHECK(classify_lines(classifier, {"{a, b", "{c}"}) ==
+          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+}
+
+TEST_CASE("OPTIMUM before any answer set is a conclusion") {
+    DlvLines without_bound = after_banner();
+    CHECK(classify_lines(without_bound, {"OPTIMUM", "{a}"}) ==
+          std::vector<Classified>{event::OptimumProven{},
+                                  std::unexpected(RefusalKind::unsupported_mode)});
+    WaspLines after_bound;
+    CHECK(classify_lines(after_bound, {"WASP 2.0", "", "COST LB: 1", "OPTIMUM"}) ==
+          std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Ignorable{},
+                                  event::OptimumProven{}});
+    CHECK_FALSE(after_bound.finish().has_value());
 }
 
 TEST_CASE("a malformed COST line is refused") {

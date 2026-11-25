@@ -31,10 +31,17 @@ class ClingconLines {
         after_entries,     // after an entry line, which Assignment: may follow
         assignment_line,   // after Assignment:, whose assignment line comes next
         after_assignments, // after an assignment line, which a cost line may follow
+        concluded,         // after the conclusion, where every line is clasp's
     };
 
-    // Classifies a line as clasp does, noting where an answer set's entry line was read.
+    // Classifies a line where none of clingcon's own lines may follow.
+    std::expected<Event, RefusalKind> outside_line(std::string_view line);
+
+    // Classifies a line as clasp does, noting the block that its event begins.
     std::expected<Event, RefusalKind> clasp_line(std::string_view line);
+
+    // Returns the block that an event of clasp's begins.
+    static Block block_after(const Event &event) noexcept;
 
     // Classifies the line after an answer set's entry line.
     std::expected<Event, RefusalKind> after_entries_line(std::string_view line);

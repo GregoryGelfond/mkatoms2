@@ -50,8 +50,8 @@ class ClaspLines {
     // Classifies the line after an answer set's entry line.
     std::expected<Event, RefusalKind> after_entries_line(std::string_view line);
 
-    // Returns the event of a line that begins an answer set or states the conclusion, if it is one.
-    std::optional<std::expected<Event, RefusalKind>> opening_event(std::string_view line);
+    // Returns the event of a line the protocol lists, if it does, where no answer set is open.
+    std::optional<std::expected<Event, RefusalKind>> listed_event(std::string_view line);
 
     // Classifies a line of the summary.
     std::expected<Event, RefusalKind> summary_line(std::string_view line);

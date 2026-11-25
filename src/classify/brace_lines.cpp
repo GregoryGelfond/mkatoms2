@@ -80,18 +80,14 @@ std::optional<Event> BraceLines::finish() const noexcept {
 }
 
 std::expected<Event, RefusalKind> BraceLines::preamble_line(std::string_view line) {
-    return opening_event(line).value_or(event::Preamble{});
+    return listed_event(line).value_or(event::Preamble{});
 }
 
 std::expected<Event, RefusalKind> BraceLines::searching_line(std::string_view line) {
-    std::optional<Event> opened = opening_event(line);
-    if (!opened) {
-        return std::unexpected(RefusalKind::unrecognised_line);
-    }
-    return *std::move(opened);
+    return listed_event(line).value_or(std::unexpected(RefusalKind::unrecognised_line));
 }
 
-std::optional<Event> BraceLines::opening_event(std::string_view line) {
+std::optional<std::expected<Event, RefusalKind>> BraceLines::listed_event(std::string_view line) {
     if (const std::optional<event::Entries> entries = entries_of(line)) {
         stage_ = Stage::listing;
         return *entries;
@@ -99,6 +95,13 @@ std::optional<Event> BraceLines::opening_event(std::string_view line) {
     if (is_bound(line)) {
         stage_ = Stage::searching;
         return event::Ignorable{};
+    }
+    if (line.starts_with(opening_brace) || line.starts_with(cost_prefix)) {
+        return std::unexpected(RefusalKind::unrecognised_line);
+    }
+    if (line == optimum_word) {
+        stage_ = Stage::concluded;
+        return event::OptimumProven{};
     }
     if (line == incoherent_word) {
         stage_ = Stage::concluded;

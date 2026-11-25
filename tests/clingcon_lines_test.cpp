@@ -68,6 +68,24 @@ TEST_CASE("clingo lines are classified as clingo classifies them") {
     CHECK(classify_lines(clingcon, clingcon_transcript) == by_clingo);
 }
 
+TEST_CASE("a clingcon assignment or cost line in the preamble is refused") {
+    const std::string_view line = GENERATE("Assignment:", "Assignment: x=1", "Cost: 2");
+    CAPTURE(line);
+    ClingconLines classifier;
+    CHECK(classify_lines(classifier, {"clingcon version 5.2.1", "Reading from program.lp", line}) ==
+          std::vector<Classified>{event::Preamble{}, event::Preamble{},
+                                  std::unexpected(RefusalKind::unrecognised_line)});
+}
+
+TEST_CASE("a clingcon cost line after the conclusion is a summary statistic") {
+    ClingconLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "a", "Assignment:", "x=1",
+                                      "SATISFIABLE", "", "Cost: 2"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
+                                  event::AssignmentsFollow{}, event::Assignments{"x=1"},
+                                  event::Satisfiable{}, event::Postamble{}, event::Postamble{}});
+}
+
 TEST_CASE("an assignment header follows only an entry line") {
     ClingconLines before_answers = after_preamble();
     CHECK(classify_lines(before_answers, {"Assignment:"}) ==
