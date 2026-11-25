@@ -4,10 +4,23 @@ The registry of the names mkatoms uses: one concept, one name.
 
 - **transcript**: the solver output read on standard input.
 - **line**: one line of the transcript, with its terminator (`\n` or `\r\n`) removed.
+- **banner**: the line that opens a solver's preamble and names the solver and its version, such
+  as `clingo version 5.8.2` or `DLV 2.1.2`.
+- **preamble**: the lines before the protocol region: the banner and the lines that follow it,
+  such as clasp's `Reading from program.lp`. clasp's preamble ends with `Solving...`.
+- **protocol region**: the lines of the search, from the end of the preamble to the conclusion:
+  the answer sets, their costs and the solver's informational lines. A transcript without a
+  preamble begins its protocol region at its first answer set or conclusion.
+- **postamble**: the lines after the conclusion, such as the statistics.
+- **statistic**: a line of the postamble that names a key and its value, such as clasp's
+  `Models       : 2`, whose key is padded with spaces, or zetesis's `Models: 2`.
+- **detailed statistics**: the lines of clasp's postamble from the first that is neither blank nor
+  a statistic, such as clingcon's `Clingcon` or `============ Thread Stats ============`, to the
+  end. They are skipped, except a line that starts a run, a solve call or an answer set, or states
+  a conclusion, which is refused.
 - **classifier**: a solver's map from lines to events.
 - **event**: a classified line, one of:
-  - `event::Preamble`: a line before the first answer set or conclusion, such as the solver's
-    banner.
+  - `event::Preamble`: a line of the preamble, such as the solver's banner.
   - `event::Ignorable`: an informational protocol line, such as clasp's `Progression` or WASP's
     bound lines.
   - `event::AnswerBegins`: the start of the next answer set the solver reports.
@@ -22,11 +35,11 @@ The registry of the names mkatoms uses: one concept, one name.
   - `event::Satisfiable`: the conclusion that the program has an answer set.
   - `event::Unsatisfiable`: the conclusion that the program has no answer set.
   - `event::Unknown`: the solver's statement that it reached no conclusion.
-  - `event::SearchExhausted`: a statistic showing that the search ran to completion.
+  - `event::SearchExhausted`: a statistic showing that the search completed.
   - `event::SearchStoppedAtLimit`: a statistic showing that the search stopped at the requested
     number of answer sets.
-  - `event::SearchCutShort`: a statistic showing that the search was interrupted or ran out of
-    time.
+  - `event::SearchCutShort`: a statistic showing that the search stopped before completing, short
+    of any requested limit.
   - `event::OptimisationReported`: a cost statistic in the postamble.
   - `event::Postamble`: a line after the conclusion that does not change the run's meaning.
 - **term**: a ground term as a solver prints it: a symbol, such as `a` or `_b'`, with optional

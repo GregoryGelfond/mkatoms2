@@ -15,6 +15,8 @@ include(cmake/warnings.cmake)
 add_library(mkatoms STATIC
     src/answer_set.cpp
     src/assignment.cpp
+    src/classify/clasp_lines.cpp
+    src/classify/clingo_lines.cpp
     src/cost.cpp
     src/entry.cpp
     src/refusal.cpp

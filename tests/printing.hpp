@@ -4,6 +4,7 @@
 #include "mkatoms/assignment.hpp"
 #include "mkatoms/cost.hpp"
 #include "mkatoms/entry.hpp"
+#include "mkatoms/event.hpp"
 #include "mkatoms/refusal.hpp"
 
 #include <catch2/catch_tostring.hpp>
@@ -11,6 +12,7 @@
 #include <compare>
 #include <expected>
 #include <string>
+#include <variant>
 
 CATCH_REGISTER_ENUM(mkatoms::EntryKind, mkatoms::EntryKind::positive_atom,
                     mkatoms::EntryKind::negated_atom, mkatoms::EntryKind::shown_term)
@@ -44,6 +46,57 @@ template <> struct StringMaker<mkatoms::Cost> {
     static std::string convert(const mkatoms::Cost &cost) {
         return Detail::stringify(cost.weights());
     }
+};
+
+// Prints an event as its kind, with the line or cost it carries.
+template <> struct StringMaker<mkatoms::Event> {
+    // Prints each kind of event.
+    struct Printer {
+        std::string operator()(const mkatoms::event::Preamble &) const { return "Preamble"; }
+        std::string operator()(const mkatoms::event::Ignorable &) const { return "Ignorable"; }
+        std::string operator()(const mkatoms::event::AnswerBegins &) const {
+            return "AnswerBegins";
+        }
+        std::string operator()(const mkatoms::event::SettledAnswersFollow &) const {
+            return "SettledAnswersFollow";
+        }
+        std::string operator()(const mkatoms::event::Entries &entries) const {
+            return "Entries{" + Detail::stringify(entries.line) + ", " +
+                   Detail::stringify(entries.separator) + "}";
+        }
+        std::string operator()(const mkatoms::event::AssignmentsFollow &) const {
+            return "AssignmentsFollow";
+        }
+        std::string operator()(const mkatoms::event::Assignments &assignments) const {
+            return "Assignments{" + Detail::stringify(assignments.line) + "}";
+        }
+        std::string operator()(const mkatoms::event::CostReported &reported) const {
+            return "CostReported{" + Detail::stringify(reported.cost) + "}";
+        }
+        std::string operator()(const mkatoms::event::OptimumProven &) const {
+            return "OptimumProven";
+        }
+        std::string operator()(const mkatoms::event::Satisfiable &) const { return "Satisfiable"; }
+        std::string operator()(const mkatoms::event::Unsatisfiable &) const {
+            return "Unsatisfiable";
+        }
+        std::string operator()(const mkatoms::event::Unknown &) const { return "Unknown"; }
+        std::string operator()(const mkatoms::event::SearchExhausted &) const {
+            return "SearchExhausted";
+        }
+        std::string operator()(const mkatoms::event::SearchStoppedAtLimit &) const {
+            return "SearchStoppedAtLimit";
+        }
+        std::string operator()(const mkatoms::event::SearchCutShort &) const {
+            return "SearchCutShort";
+        }
+        std::string operator()(const mkatoms::event::OptimisationReported &) const {
+            return "OptimisationReported";
+        }
+        std::string operator()(const mkatoms::event::Postamble &) const { return "Postamble"; }
+    };
+
+    static std::string convert(const mkatoms::Event &event) { return std::visit(Printer{}, event); }
 };
 
 // Prints an ordering as its outcome.

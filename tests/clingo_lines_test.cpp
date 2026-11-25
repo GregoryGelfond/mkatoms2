@@ -1,0 +1,264 @@
+// clingo's lines, as clasp/src/clasp_output.cpp of potassco/clingo v5.8.2 prints them.
+#include "classify/clingo_lines.hpp"
+
+#include "classifying.hpp"
+#include "mkatoms/cost.hpp"
+#include "mkatoms/entry.hpp"
+#include "mkatoms/event.hpp"
+#include "mkatoms/refusal.hpp"
+#include "printing.hpp"
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+
+#include <expected>
+#include <string_view>
+#include <vector>
+
+namespace {
+
+namespace event = mkatoms::event;
+using mkatoms::ClingoLines;
+using mkatoms::Cost;
+using mkatoms::Event;
+using mkatoms::RefusalKind;
+using enum mkatoms::Separator;
+
+// Returns a clingo classifier that has read clingo's preamble.
+ClingoLines after_preamble() {
+    ClingoLines classifier;
+    REQUIRE(classify_lines(classifier,
+                           {"clingo version 5.8.2", "Reading from program.lp", "Solving..."}) ==
+            std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Preamble{}});
+    return classifier;
+}
+
+// Returns a clingo classifier that has read a satisfiable run up to its statistics.
+ClingoLines after_conclusion() {
+    ClingoLines classifier = after_preamble();
+    REQUIRE(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "a", "SATISFIABLE", ""}) ==
+            std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
+                                    event::Satisfiable{}, event::Postamble{}});
+    return classifier;
+}
+
+} // namespace
+
+TEST_CASE("an answer header begins an answer set") {
+    const std::string_view header = GENERATE("Answer: 1 (Time: 0.000s)", "Answer: 1");
+    ClingoLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {header}) == std::vector<Classified>{event::AnswerBegins{}});
+}
+
+TEST_CASE("the line after an answer header is its entry line even when empty") {
+    const std::string_view line = GENERATE("", "SATISFIABLE", "Answer: 2 (Time: 0.000s)");
+    ClingoLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", line}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{line, space}});
+}
+
+TEST_CASE("an optimization line reports its cost") {
+    ClingoLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "in(2)", "Optimization: 1 0"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"in(2)", space},
+                                  event::CostReported{Cost::positional("1 0").value()}});
+}
+
+TEST_CASE("a restarted answer number settles the answer sets that follow") {
+    ClingoLines classifier = after_preamble();
+    CHECK(classify_lines(classifier,
+                         {"Answer: 1 (Time: 0.000s)", "in(3)", "Answer: 2 (Time: 0.000s)", "in(1)",
+                          "Answer: 1 (Time: 0.000s)", "in(1)", "Answer: 2 (Time: 0.000s)"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"in(3)", space},
+                                  event::AnswerBegins{}, event::Entries{"in(1)", space},
+                                  event::SettledAnswersFollow{}, event::Entries{"in(1)", space},
+                                  event::AnswerBegins{}});
+}
+
+TEST_CASE("each status word maps to its conclusion") {
+    const auto [word, conclusion] = GENERATE(table<std::string_view, Event>({
+        {"SATISFIABLE", event::Satisfiable{}},
+        {"UNSATISFIABLE", event::Unsatisfiable{}},
+        {"OPTIMUM FOUND", event::OptimumProven{}},
+        {"UNKNOWN", event::Unknown{}},
+    }));
+    CAPTURE(word);
+    ClingoLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {word, ""}) ==
+          std::vector<Classified>{conclusion, event::Postamble{}});
+}
+
+TEST_CASE("a model count with a plus stopped at its limit") {
+    ClingoLines classifier = after_conclusion();
+    CHECK(classify_lines(classifier, {"Models       : 1+"}) ==
+          std::vector<Classified>{event::SearchStoppedAtLimit{}});
+}
+
+TEST_CASE("a model count without a plus exhausted the search") {
+    ClingoLines classifier = after_conclusion();
+    CHECK(classify_lines(classifier, {"Models       : 2"}) ==
+          std::vector<Classified>{event::SearchExhausted{}});
+}
+
+TEST_CASE("an interruption statistic cuts the search short") {
+    ClingoLines classifier = after_conclusion();
+    CHECK(classify_lines(classifier, {"INTERRUPTED  : 1"}) ==
+          std::vector<Classified>{event::SearchCutShort{}});
+}
+
+TEST_CASE("a time-limit statistic cuts the search short") {
+    ClingoLines classifier = after_conclusion();
+    CHECK(classify_lines(classifier, {"TIME LIMIT   : 1"}) ==
+          std::vector<Classified>{event::SearchCutShort{}});
+}
+
+TEST_CASE("optimum and optimization statistics report optimisation") {
+    ClingoLines classifier = after_conclusion();
+    CHECK(classify_lines(classifier,
+                         {"  Optimum    : yes", "  Optimal    : 2", "Optimization : 1 0"}) ==
+          std::vector<Classified>{event::OptimisationReported{}, event::OptimisationReported{},
+                                  event::OptimisationReported{}});
+}
+
+TEST_CASE("a second Solving... is refused as unsupported") {
+    ClingoLines after_answer = after_preamble();
+    CHECK(classify_lines(after_answer, {"Answer: 1 (Time: 0.021s)", "", "Solving..."}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"", space},
+                                  std::unexpected(RefusalKind::unsupported_mode)});
+    ClingoLines before_answers = after_preamble();
+    CHECK(classify_lines(before_answers, {"Solving..."}) ==
+          std::vector<Classified>{std::unexpected(RefusalKind::unsupported_mode)});
+}
+
+TEST_CASE("a consequences line is refused as unsupported") {
+    ClingoLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "a", "Consequences: [6;7]"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
+                                  std::unexpected(RefusalKind::unsupported_mode)});
+}
+
+TEST_CASE("a consequence statistic is refused as unsupported") {
+    const std::string_view statistic =
+        GENERATE("  Brave      : yes", "  Cautious   : yes", "Consequences : 7");
+    ClingoLines classifier = after_conclusion();
+    CHECK(classify_lines(classifier, {"Models       : 2", statistic}) ==
+          std::vector<Classified>{event::SearchExhausted{},
+                                  std::unexpected(RefusalKind::unsupported_mode)});
+}
+
+TEST_CASE("a statistics section title begins the detailed statistics") {
+    ClingoLines classifier = after_conclusion();
+    CHECK(
+        classify_lines(classifier, {"Models       : 2", "Clingcon", "Models       : 0"}) ==
+        std::vector<Classified>{event::SearchExhausted{}, event::Postamble{}, event::Postamble{}});
+}
+
+TEST_CASE("a models line in the detailed statistics is skipped") {
+    ClingoLines classifier = after_conclusion();
+    CHECK(classify_lines(classifier,
+                         {"Models       : 1+", "", "============ Thread Stats ============", "",
+                          "[Thread 0]", "", "Models       : 0"}) ==
+          std::vector<Classified>{event::SearchStoppedAtLimit{}, event::Postamble{},
+                                  event::Postamble{}, event::Postamble{}, event::Postamble{},
+                                  event::Postamble{}, event::Postamble{}});
+}
+
+TEST_CASE("a banner in the detailed statistics is refused as unsupported") {
+    ClingoLines classifier = after_conclusion();
+    CHECK(classify_lines(classifier,
+                         {"============ Thread Stats ============", "clingo version 5.8.2"}) ==
+          std::vector<Classified>{event::Postamble{},
+                                  std::unexpected(RefusalKind::unsupported_mode)});
+}
+
+TEST_CASE("a protocol line after the conclusion is refused") {
+    const std::string_view line =
+        GENERATE("clingo version 5.8.2", "Reading from program.lp", "Solving...",
+                 "Answer: 1 (Time: 0.000s)", "Update: 1 (Time: 0.000s)", "SATISFIABLE");
+    ClingoLines classifier = after_conclusion();
+    CHECK(classify_lines(classifier, {line}) ==
+          std::vector<Classified>{std::unexpected(RefusalKind::unsupported_mode)});
+}
+
+TEST_CASE("an unrecognised protocol line is refused") {
+    const std::string_view line = GENERATE("b", "", "Answer: one", "Optimization : 1");
+    ClingoLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "a", line}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
+                                  std::unexpected(RefusalKind::unrecognised_line)});
+}
+
+TEST_CASE("a progression line is ignorable") {
+    ClingoLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {"Progression : [     1;inf] (Time: 0.000s)",
+                                      "Answer: 1 (Time: 0.000s)", "in(3)", "Optimization: 1 1",
+                                      "Progression : [1;1] (Error: 0 Time: 0.000s)"}) ==
+          std::vector<Classified>{
+              event::Ignorable{}, event::AnswerBegins{}, event::Entries{"in(3)", space},
+              event::CostReported{Cost::positional("1 1").value()}, event::Ignorable{}});
+}
+
+TEST_CASE("an update header is refused as unsupported") {
+    ClingoLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {"Update: 1 (Time: 0.000s)"}) ==
+          std::vector<Classified>{std::unexpected(RefusalKind::unsupported_mode)});
+}
+
+TEST_CASE("a model count that is not a number is refused") {
+    const std::string_view count =
+        GENERATE("Models       : ", "Models       : x", "Models       : 1++", "Models       : +");
+    ClingoLines classifier = after_conclusion();
+    CHECK(classify_lines(classifier, {count}) ==
+          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+}
+
+TEST_CASE("other statistics are postamble") {
+    ClingoLines classifier = after_conclusion();
+    CHECK(classify_lines(classifier,
+                         {"Models       : 2", "Calls        : 1",
+                          "Time         : 0.000s (Solving: 0.00s 1st Model: 0.00s Unsat: 0.00s)",
+                          "CPU Time     : 0.000s", "Threads      : 2        (Winner: 1)"}) ==
+          std::vector<Classified>{event::SearchExhausted{}, event::Postamble{}, event::Postamble{},
+                                  event::Postamble{}, event::Postamble{}});
+}
+
+TEST_CASE("a malformed optimization line is refused") {
+    ClingoLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "in(2)", "Optimization: 1 x"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"in(2)", space},
+                                  std::unexpected(RefusalKind::malformed_cost)});
+}
+
+TEST_CASE("an optimization line follows only an entry line") {
+    ClingoLines before_answers = after_preamble();
+    CHECK(classify_lines(before_answers, {"Optimization: 1"}) ==
+          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+    ClingoLines after_cost = after_preamble();
+    CHECK(classify_lines(after_cost, {"Answer: 1 (Time: 0.000s)", "in(2)", "Optimization: 2",
+                                      "Optimization: 1"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"in(2)", space},
+                                  event::CostReported{Cost::positional("2").value()},
+                                  std::unexpected(RefusalKind::unrecognised_line)});
+    ClingoLines after_progression = after_preamble();
+    CHECK(classify_lines(after_progression,
+                         {"Answer: 1 (Time: 0.000s)", "in(2)",
+                          "Progression : [1;2] (Error: 1 Time: 0.000s)", "Optimization: 1"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"in(2)", space},
+                                  event::Ignorable{},
+                                  std::unexpected(RefusalKind::unrecognised_line)});
+}
+
+TEST_CASE("a transcript without a preamble may begin with an answer header") {
+    ClingoLines classifier;
+    CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "a", "SATISFIABLE"}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
+                                  event::Satisfiable{}});
+}
+
+TEST_CASE("a conclusion may end the preamble before any solving") {
+    ClingoLines classifier;
+    CHECK(classify_lines(classifier, {"clingo version 5.8.2", "Reading from program.lp", "UNKNOWN",
+                                      "", "Models       : 0+"}) ==
+          std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Unknown{},
+                                  event::Postamble{}, event::SearchStoppedAtLimit{}});
+}

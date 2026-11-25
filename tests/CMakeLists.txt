@@ -4,6 +4,7 @@ include(Catch)
 add_executable(mkatoms_tests
     answer_set_test.cpp
     assignment_test.cpp
+    clingo_lines_test.cpp
     cost_test.cpp
     entry_property_test.cpp
     entry_test.cpp
