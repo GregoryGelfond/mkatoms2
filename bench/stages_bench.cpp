@@ -10,6 +10,7 @@
 #include <benchmark/benchmark.h>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <ranges>
@@ -28,6 +29,21 @@ constexpr std::size_t atoms_per_entry_line = 1'000;
 // The number of answer sets in the transcript whose lines are classified.
 constexpr std::size_t classified_answer_sets = 10'000;
 
+// A benchmark of transcribe in memory: its name, and the shape and count of its transcript.
+struct TranscribeBenchmark {
+    std::string_view name;
+    TranscriptShape shape;
+    std::size_t count;
+};
+
+// The benchmarks of transcribe in memory, one of each transcript shape.
+constexpr std::array transcribe_benchmarks{
+    TranscribeBenchmark{"transcribe/many-small", TranscriptShape::many_small, 100'000},
+    TranscribeBenchmark{"transcribe/one-huge", TranscriptShape::one_huge, 100'000},
+    TranscribeBenchmark{"transcribe/strings", TranscriptShape::strings, 10'000},
+    TranscribeBenchmark{"transcribe/optimisation", TranscriptShape::optimisation, 10'000},
+};
+
 // Returns the lines of a text, without their newlines.
 std::vector<std::string_view> lines_of(std::string_view text) {
     return text | std::views::split('\n') |
@@ -35,20 +51,13 @@ std::vector<std::string_view> lines_of(std::string_view text) {
            std::ranges::to<std::vector>();
 }
 
-// The line of a generated one-huge transcript that holds its entries: the one after the preamble's
-// three lines and the answer header, counting from 0.
-constexpr std::size_t one_huge_entry_line_index = 4;
-
 // Returns an entry line of atoms_per_entry_line atoms, from p(1), with a separator.
 std::string entry_line(Separator separator) {
-    const std::string transcript =
-        generated_transcript(TranscriptShape::one_huge, atoms_per_entry_line);
-    const std::string_view spaced = lines_of(transcript).at(one_huge_entry_line_index);
     if (separator == Separator::space) {
-        return std::string{spaced};
+        return generated_entry_line(atoms_per_entry_line);
     }
-    return spaced | std::views::split(' ') | std::views::join_with(std::string_view{", "}) |
-           std::ranges::to<std::string>();
+    return generated_entry_line(atoms_per_entry_line) | std::views::split(' ') |
+           std::views::join_with(std::string_view{", "}) | std::ranges::to<std::string>();
 }
 
 // Returns a count of bytes as Google Benchmark counts them.
@@ -118,14 +127,10 @@ int main(int argc, char **argv) {
     benchmark::RegisterBenchmark("ClingoLines::classify", classify_stage);
     benchmark::RegisterBenchmark("render/plain", render_stage, Form::plain);
     benchmark::RegisterBenchmark("render/facts", render_stage, Form::facts);
-    benchmark::RegisterBenchmark("transcribe/many-small", transcribe_stage,
-                                 TranscriptShape::many_small, 100'000);
-    benchmark::RegisterBenchmark("transcribe/one-huge", transcribe_stage, TranscriptShape::one_huge,
-                                 100'000);
-    benchmark::RegisterBenchmark("transcribe/strings", transcribe_stage, TranscriptShape::strings,
-                                 10'000);
-    benchmark::RegisterBenchmark("transcribe/optimisation", transcribe_stage,
-                                 TranscriptShape::optimisation, 10'000);
+    std::ranges::for_each(transcribe_benchmarks, [](const TranscribeBenchmark &measured) {
+        benchmark::RegisterBenchmark(std::string{measured.name}, transcribe_stage, measured.shape,
+                                     measured.count);
+    });
     benchmark::RunSpecifiedBenchmarks();
     benchmark::Shutdown();
 }

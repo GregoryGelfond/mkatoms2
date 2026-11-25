@@ -52,66 +52,26 @@ constexpr std::size_t strings_per_answer_set = 2;
 // Returns the numbers from 1 to last.
 auto from_one_to(std::size_t last) { return std::views::iota(std::size_t{1}, last + 1); }
 
-// Appends the space that separates an entry from the one before it, if there is one before it.
-void append_separator(std::string &transcript, std::size_t entry_number) {
-    if (entry_number > 1) {
-        transcript += ' ';
-    }
+// Returns the entries that entry_of makes from the numbers from 1 to count, joined by spaces.
+template <typename EntryOf> std::string entries_of(std::size_t count, EntryOf entry_of) {
+    return from_one_to(count) | std::views::transform(entry_of) | std::views::join_with(' ') |
+           std::ranges::to<std::string>();
 }
 
-// Appends the header of the answer set numbered number.
-void append_answer_header(std::string &transcript, std::size_t number) {
-    transcript += "Answer: ";
-    transcript += std::to_string(number);
-    transcript += " (Time: 0.001s)\n";
+// Returns the header of the answer set numbered number.
+std::string answer_header(std::size_t number) {
+    return "Answer: " + std::to_string(number) + " (Time: 0.001s)\n";
 }
 
-// Appends the entry line of the answer set numbered number: p(number,1) to p(number,5).
-void append_small_entry_line(std::string &transcript, std::size_t number) {
+// Returns the lines of the answer set numbered number of five atoms, p(number,1) to p(number,5).
+std::string small_answer_set(std::size_t number) {
     const std::string number_text = std::to_string(number);
-    std::ranges::for_each(from_one_to(small_answer_set_atoms), [&](std::size_t argument) {
-        append_separator(transcript, argument);
-        transcript += "p(";
-        transcript += number_text;
-        transcript += ',';
-        transcript += std::to_string(argument);
-        transcript += ')';
-    });
-    transcript += '\n';
-}
-
-// Appends the conclusion SATISFIABLE and the statistics of a run of count answer sets.
-void append_satisfiable_end(std::string &transcript, std::size_t count) {
-    transcript += "SATISFIABLE\n\nModels       : ";
-    transcript += std::to_string(count);
-    transcript += '\n';
-    transcript += statistics_after_models;
-}
-
-// Returns a transcript of count answer sets of five atoms each.
-std::string many_small_transcript(std::size_t count) {
-    std::string transcript{preamble};
-    std::ranges::for_each(from_one_to(count), [&transcript](std::size_t number) {
-        append_answer_header(transcript, number);
-        append_small_entry_line(transcript, number);
-    });
-    append_satisfiable_end(transcript, count);
-    return transcript;
-}
-
-// Returns a transcript of one answer set of count atoms, p(1) to p(count).
-std::string one_huge_transcript(std::size_t count) {
-    std::string transcript{preamble};
-    append_answer_header(transcript, 1);
-    std::ranges::for_each(from_one_to(count), [&transcript](std::size_t argument) {
-        append_separator(transcript, argument);
-        transcript += "p(";
-        transcript += std::to_string(argument);
-        transcript += ')';
-    });
-    transcript += '\n';
-    append_satisfiable_end(transcript, 1);
-    return transcript;
+    return answer_header(number) +
+           entries_of(small_answer_set_atoms,
+                      [&number_text](std::size_t argument) {
+                          return "p(" + number_text + "," + std::to_string(argument) + ")";
+                      }) +
+           "\n";
 }
 
 // Returns the long, escape-heavy text of each string of the strings shape.
@@ -120,45 +80,45 @@ std::string escape_heavy_string() {
            std::ranges::to<std::string>();
 }
 
-// Returns a transcript of count answer sets of two atoms, each with a long, escape-heavy string.
-std::string strings_transcript(std::size_t count) {
-    const std::string text = escape_heavy_string();
-    std::string transcript{preamble};
-    std::ranges::for_each(from_one_to(count), [&transcript, &text](std::size_t number) {
-        append_answer_header(transcript, number);
-        const std::string number_text = std::to_string(number);
-        std::ranges::for_each(from_one_to(strings_per_answer_set), [&](std::size_t argument) {
-            append_separator(transcript, argument);
-            transcript += "s(";
-            transcript += number_text;
-            transcript += ',';
-            transcript += std::to_string(argument);
-            transcript += ",\"";
-            transcript += text;
-            transcript += "\")";
-        });
-        transcript += '\n';
-    });
-    append_satisfiable_end(transcript, count);
-    return transcript;
+// Returns the lines of the answer set numbered number of two atoms with a string, s(number,i,"…").
+std::string strings_answer_set(std::size_t number, const std::string &text) {
+    const std::string number_text = std::to_string(number);
+    return answer_header(number) +
+           entries_of(strings_per_answer_set,
+                      [&number_text, &text](std::size_t argument) {
+                          return "s(" + number_text + "," + std::to_string(argument) + ",\"" +
+                                 text + "\")";
+                      }) +
+           "\n";
 }
 
-// Returns a transcript of an optimisation's count improving answer sets, with costs from count
-// down to 1, the last proven optimal.
-std::string optimisation_transcript(std::size_t count) {
-    std::string transcript{preamble};
-    std::ranges::for_each(from_one_to(count), [&transcript, count](std::size_t number) {
-        append_answer_header(transcript, number);
-        append_small_entry_line(transcript, number);
-        transcript += "Optimization: ";
-        transcript += std::to_string(count - number + 1);
-        transcript += '\n';
-    });
-    transcript += "OPTIMUM FOUND\n\nModels       : ";
-    transcript += std::to_string(count);
-    transcript += "\n  Optimum    : yes\nOptimization : 1\n";
-    transcript += statistics_after_models;
-    return transcript;
+// Returns the lines of the improving answer set numbered number of count, whose cost is count down
+// to 1 for the last.
+std::string improving_answer_set(std::size_t number, std::size_t count) {
+    return small_answer_set(number) + "Optimization: " + std::to_string(count - number + 1) + "\n";
+}
+
+// Returns the conclusion and the statistics of a satisfiable run of count answer sets.
+std::string satisfiable_end(std::size_t count) {
+    return "SATISFIABLE\n\nModels       : " + std::to_string(count) + "\n" +
+           std::string{statistics_after_models};
+}
+
+// Returns the conclusion and the statistics of an optimisation of count answer sets whose last is
+// proven optimal.
+std::string optimum_end(std::size_t count) {
+    return "OPTIMUM FOUND\n\nModels       : " + std::to_string(count) +
+           "\n  Optimum    : yes\nOptimization : 1\n" + std::string{statistics_after_models};
+}
+
+// Returns a transcript of the answer sets that answer_set_of makes from the numbers from 1 to
+// count, ending with end.
+template <typename AnswerSetOf>
+std::string transcript_of(std::size_t count, AnswerSetOf answer_set_of, std::string_view end) {
+    return std::string{preamble} +
+           (from_one_to(count) | std::views::transform(answer_set_of) | std::views::join |
+            std::ranges::to<std::string>()) +
+           std::string{end};
 }
 
 } // namespace
@@ -171,16 +131,29 @@ std::optional<TranscriptShape> transcript_shape_named(std::string_view name) {
     return found->shape;
 }
 
+std::string generated_entry_line(std::size_t atoms) {
+    return entries_of(atoms,
+                      [](std::size_t argument) { return "p(" + std::to_string(argument) + ")"; });
+}
+
 std::string generated_transcript(TranscriptShape shape, std::size_t count) {
     switch (shape) {
     case TranscriptShape::many_small:
-        return many_small_transcript(count);
+        return transcript_of(count, small_answer_set, satisfiable_end(count));
     case TranscriptShape::one_huge:
-        return one_huge_transcript(count);
+        return std::string{preamble} + answer_header(1) + generated_entry_line(count) + "\n" +
+               satisfiable_end(1);
     case TranscriptShape::strings:
-        return strings_transcript(count);
+        return transcript_of(
+            count,
+            [text = escape_heavy_string()](std::size_t number) {
+                return strings_answer_set(number, text);
+            },
+            satisfiable_end(count));
     case TranscriptShape::optimisation:
-        return optimisation_transcript(count);
+        return transcript_of(
+            count, [count](std::size_t number) { return improving_answer_set(number, count); },
+            optimum_end(count));
     }
     std::unreachable();
 }

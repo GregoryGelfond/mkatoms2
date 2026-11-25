@@ -15,6 +15,9 @@ enum class TranscriptShape : std::uint8_t { many_small, one_huge, strings, optim
 // Returns the transcript shape that a name names, such as many-small, if it names one.
 [[nodiscard]] std::optional<TranscriptShape> transcript_shape_named(std::string_view name);
 
+// Returns the entry line of an answer set of a number of atoms, p(1) onwards, without its newline.
+[[nodiscard]] std::string generated_entry_line(std::size_t atoms);
+
 // Returns a clingo transcript of a shape: count answer sets, or one answer set of count atoms, for
 // a positive count.
 [[nodiscard]] std::string generated_transcript(TranscriptShape shape, std::size_t count);

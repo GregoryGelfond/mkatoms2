@@ -1,5 +1,6 @@
 #!/bin/sh
-# Measures mkatoms's stages, and its time and peak memory against mkatoms 2.20's, in a release build.
+# Measures mkatoms's stages, then its time and peak memory against mkatoms 2.20's on transcripts that
+# both write alike, in a release build.
 # Usage: sh bench/measure.sh BUILD-DIRECTORY
 set -eu
 
@@ -25,6 +26,13 @@ for measured in "many-small 1000000" "one-huge 1000000" "strings 100000" "optimi
     transcript=$transcripts/$1-$2.txt
     "$build/bench/generate_transcript" "$1" "$2" > "$transcript"
     echo "$1 $2: $(wc -c < "$transcript") bytes"
+    "$mkatoms" < "$transcript" > "$transcripts/$1-mkatoms.out"
+    "$original" < "$transcript" > "$transcripts/$1-2.20.out"
+    if ! cmp -s "$transcripts/$1-mkatoms.out" "$transcripts/$1-2.20.out"; then
+        echo "mkatoms and mkatoms 2.20 write different output for $1 $2" >&2
+        exit 1
+    fi
+    rm "$transcripts/$1-mkatoms.out" "$transcripts/$1-2.20.out"
     hyperfine --shell=none --warmup 1 --min-runs 3 --input "$transcript" \
         --export-json "$transcripts/$1-$2.json" \
         --command-name "mkatoms $1" "$mkatoms" \
