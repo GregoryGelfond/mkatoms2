@@ -18,7 +18,7 @@ class ClingoLines {
     [[nodiscard]] static bool is_banner(std::string_view line) noexcept;
 
     // Returns a line's event or refuses a misplaced line; an Entries event views the line.
-    [[nodiscard]] std::expected<Event, RefusalKind> classify(std::string_view line);
+    [[nodiscard]] std::expected<Event, LineRefusalKind> classify(std::string_view line);
 
     // Returns the event the end of the transcript gives, which is none.
     [[nodiscard]] std::optional<Event> finish() const noexcept;

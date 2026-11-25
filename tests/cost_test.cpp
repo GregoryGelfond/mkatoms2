@@ -18,24 +18,24 @@
 namespace {
 
 using mkatoms::Cost;
-using mkatoms::RefusalKind;
+using mkatoms::LineRefusalKind;
 
 // Returns the weights of a cost that was read, highest priority first.
-std::vector<std::int64_t> weights(const std::expected<Cost, RefusalKind> &cost) {
+std::vector<std::int64_t> weights(const std::expected<Cost, LineRefusalKind> &cost) {
     REQUIRE(cost.has_value());
     return cost->weights() | std::ranges::to<std::vector>();
 }
 
 // Returns the positional cost that weights spell, which must be well formed.
 Cost positional(std::string_view weights) {
-    std::expected<Cost, RefusalKind> cost = Cost::positional(weights);
+    std::expected<Cost, LineRefusalKind> cost = Cost::positional(weights);
     REQUIRE(cost.has_value());
     return *std::move(cost);
 }
 
 // Returns the levelled cost that pairs spell, which must be well formed.
 Cost levelled(std::string_view pairs) {
-    std::expected<Cost, RefusalKind> cost = Cost::levelled(pairs);
+    std::expected<Cost, LineRefusalKind> cost = Cost::levelled(pairs);
     REQUIRE(cost.has_value());
     return *std::move(cost);
 }
@@ -110,7 +110,7 @@ TEST_CASE("the extreme 64-bit weights are weights") {
 }
 
 TEST_CASE("a weight beyond 64 bits is refused") {
-    const auto out_of_range = std::unexpected(RefusalKind::cost_out_of_range);
+    const auto out_of_range = std::unexpected(LineRefusalKind::cost_out_of_range);
     SECTION("positional") {
         const std::string_view weights =
             GENERATE("9223372036854775808", "-9223372036854775809", "1 9223372036854775808");
@@ -122,11 +122,11 @@ TEST_CASE("a weight beyond 64 bits is refused") {
 
 TEST_CASE("a level beyond 64 bits is refused") {
     CHECK(Cost::levelled("1@9223372036854775808") ==
-          std::unexpected(RefusalKind::cost_out_of_range));
+          std::unexpected(LineRefusalKind::cost_out_of_range));
 }
 
 TEST_CASE("malformed costs are refused") {
-    const auto malformed = std::unexpected(RefusalKind::malformed_cost);
+    const auto malformed = std::unexpected(LineRefusalKind::malformed_cost);
     SECTION("positional") {
         const std::string_view weights = GENERATE("x", "", "1  0", " 1", "1 ", "+1", "1.5", "1@1",
                                                   "0x1", "1,0", "1x", "99999999999999999999x");

@@ -25,13 +25,14 @@ inline constexpr std::string_view assignment_separator = " ";
 
 // Reads the assignments of a line in order, passing each to keep; refuses a malformed line.
 template <ElementKeeper<Assignment> Keep>
-[[nodiscard]] std::expected<void, RefusalKind> read_assignments(std::string_view line, Keep keep) {
+[[nodiscard]] std::expected<void, LineRefusalKind> read_assignments(std::string_view line,
+                                                                    Keep keep) {
     TermScanner scanner;
     const auto read_assignment = [&scanner](std::string_view rest) {
         return leading_assignment(scanner, rest);
     };
-    return read_separated<Assignment>(line, assignment_separator, RefusalKind::malformed_assignment,
-                                      read_assignment, keep);
+    return read_separated<Assignment>(line, assignment_separator,
+                                      LineRefusalKind::malformed_assignment, read_assignment, keep);
 }
 
 } // namespace mkatoms

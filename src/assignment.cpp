@@ -38,14 +38,14 @@ std::size_t extent(const Assignment &assignment) noexcept {
     return assignment.variable.size() + equals_sign.size() + assignment.value.size();
 }
 
-std::expected<void, RefusalKind> split_assignments(std::string_view line,
-                                                   std::vector<Assignment> &assignments) {
+std::expected<void, LineRefusalKind> split_assignments(std::string_view line,
+                                                       std::vector<Assignment> &assignments) {
     assignments.clear();
     const auto keep = [&assignments](const Assignment &assignment) {
         assignments.push_back(assignment);
     };
     return read_assignments(line, keep)
-        .or_else([&assignments](RefusalKind refusal) -> std::expected<void, RefusalKind> {
+        .or_else([&assignments](LineRefusalKind refusal) -> std::expected<void, LineRefusalKind> {
             assignments.clear();
             return std::unexpected(refusal);
         });

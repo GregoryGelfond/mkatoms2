@@ -35,7 +35,7 @@ bool ClingconLines::is_banner(std::string_view line) noexcept {
     return is_clasp_banner(line, banner_name);
 }
 
-std::expected<Event, RefusalKind> ClingconLines::classify(std::string_view line) {
+std::expected<Event, LineRefusalKind> ClingconLines::classify(std::string_view line) {
     switch (block_) {
     case Block::outside:
         return outside_line(line);
@@ -55,15 +55,15 @@ std::expected<Event, RefusalKind> ClingconLines::classify(std::string_view line)
 
 std::optional<Event> ClingconLines::finish() const noexcept { return clasp_.finish(); }
 
-std::expected<Event, RefusalKind> ClingconLines::outside_line(std::string_view line) {
+std::expected<Event, LineRefusalKind> ClingconLines::outside_line(std::string_view line) {
     if (line.starts_with(assignment_header) || line.starts_with(cost_prefix)) {
-        return std::unexpected(RefusalKind::unrecognised_line);
+        return std::unexpected(LineRefusalKind::unrecognised_line);
     }
     return clasp_line(line);
 }
 
-std::expected<Event, RefusalKind> ClingconLines::clasp_line(std::string_view line) {
-    std::expected<Event, RefusalKind> classified = clasp_.classify(line);
+std::expected<Event, LineRefusalKind> ClingconLines::clasp_line(std::string_view line) {
+    std::expected<Event, LineRefusalKind> classified = clasp_.classify(line);
     if (classified) {
         block_ = block_after(*classified);
     }
@@ -84,7 +84,7 @@ ClingconLines::Block ClingconLines::block_after(const Event &event) noexcept {
     return Block::outside;
 }
 
-std::expected<Event, RefusalKind> ClingconLines::after_entries_line(std::string_view line) {
+std::expected<Event, LineRefusalKind> ClingconLines::after_entries_line(std::string_view line) {
     if (line != assignment_header) {
         return clasp_line(line);
     }
@@ -97,7 +97,7 @@ Event ClingconLines::assignment_line(std::string_view line) noexcept {
     return event::Assignments{line};
 }
 
-std::expected<Event, RefusalKind> ClingconLines::after_assignments_line(std::string_view line) {
+std::expected<Event, LineRefusalKind> ClingconLines::after_assignments_line(std::string_view line) {
     if (!line.starts_with(cost_prefix)) {
         return clasp_line(line);
     }

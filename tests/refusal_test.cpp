@@ -1,5 +1,7 @@
 #include "mkatoms/refusal.hpp"
 
+#include "printing.hpp" // IWYU pragma: keep
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/generators/catch_generators_range.hpp>
@@ -11,6 +13,7 @@
 namespace {
 
 using mkatoms::excerpt_bytes;
+using mkatoms::LineRefusalKind;
 using mkatoms::RefusalKind;
 
 // Characters of two, three and four bytes in UTF-8: é, € and an emoji.
@@ -36,6 +39,23 @@ TEST_CASE("each refusal kind is described by its own phrase") {
         {RefusalKind::shown_term_as_fact, "shown term cannot be written as a fact"},
     }));
     CHECK(mkatoms::describe(kind) == phrase);
+}
+
+TEST_CASE("each line refusal kind is the refusal kind of its name") {
+    const auto [line_kind, kind] = GENERATE(table<LineRefusalKind, RefusalKind>({
+        {LineRefusalKind::unrecognised_input, RefusalKind::unrecognised_input},
+        {LineRefusalKind::contradicting_banner, RefusalKind::contradicting_banner},
+        {LineRefusalKind::unrecognised_line, RefusalKind::unrecognised_line},
+        {LineRefusalKind::malformed_entry, RefusalKind::malformed_entry},
+        {LineRefusalKind::malformed_assignment, RefusalKind::malformed_assignment},
+        {LineRefusalKind::malformed_cost, RefusalKind::malformed_cost},
+        {LineRefusalKind::cost_out_of_range, RefusalKind::cost_out_of_range},
+        {LineRefusalKind::cost_shape_changed, RefusalKind::cost_shape_changed},
+        {LineRefusalKind::cost_worsened, RefusalKind::cost_worsened},
+        {LineRefusalKind::better_after_settled, RefusalKind::better_after_settled},
+        {LineRefusalKind::unsupported_mode, RefusalKind::unsupported_mode},
+    }));
+    CHECK(mkatoms::refusal_kind(line_kind) == kind);
 }
 
 TEST_CASE("an excerpt holds the whole of a text of at most 80 bytes") {

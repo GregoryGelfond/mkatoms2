@@ -27,12 +27,12 @@ template <typename... Callables> struct Overloaded : Callables... {
 template <typename... Callables> Overloaded(Callables...) -> Overloaded<Callables...>;
 
 // Returns the failure that refuses a transcript for a kind.
-std::unexpected<AssemblyFailure> refused(RefusalKind kind) {
+std::unexpected<AssemblyFailure> refused(LineRefusalKind kind) {
     return std::unexpected<AssemblyFailure>{kind};
 }
 
 // Returns a refusal of the transcript as the failure that stops assembly.
-AssemblyFailure as_failure(RefusalKind kind) { return AssemblyFailure{kind}; }
+AssemblyFailure as_failure(LineRefusalKind kind) { return AssemblyFailure{kind}; }
 
 // Whether an event extends an answer set whose entry line was read.
 bool extends_answer(const Event &event) noexcept {
@@ -50,7 +50,7 @@ Assembler::Assembler(Selection selection, AnswerSink &sink) noexcept
 
 std::expected<void, AssemblyFailure> Assembler::consume(const Event &event) {
     if (!in_place(event)) {
-        return refused(RefusalKind::unrecognised_line);
+        return refused(LineRefusalKind::unrecognised_line);
     }
     return std::visit(
         Overloaded{
@@ -163,7 +163,7 @@ Assembler::take_assignment_line(const event::Assignments &assignments) {
 
 std::expected<void, AssemblyFailure> Assembler::take_cost(const Cost &cost) {
     if (selection_ == Selection::optimal && open_answer_.cost().has_value()) {
-        return refused(RefusalKind::unsupported_mode);
+        return refused(LineRefusalKind::unsupported_mode);
     }
     open_answer_.assign_cost(cost);
     costs_ = Costs::reported;
@@ -174,7 +174,7 @@ std::expected<void, AssemblyFailure> Assembler::conclude(Conclusion conclusion) 
     const bool satisfiable =
         conclusion == Conclusion::satisfiable || conclusion == Conclusion::optimum_proven;
     if (satisfiable && reported_ == Reported::no_answer_set) {
-        return refused(RefusalKind::unsupported_mode);
+        return refused(LineRefusalKind::unsupported_mode);
     }
     conclusion_ = conclusion;
     return {};
@@ -198,14 +198,14 @@ std::expected<void, AssemblyFailure> Assembler::exhaust_search() {
 
 std::expected<void, AssemblyFailure> Assembler::require_costs() const {
     if (selection_ == Selection::optimal && costs_ == Costs::unreported) {
-        return refused(RefusalKind::unsupported_mode);
+        return refused(LineRefusalKind::unsupported_mode);
     }
     return {};
 }
 
 std::expected<void, AssemblyFailure> Assembler::refuse_unoptimised_costs() const {
     if (selection_ == Selection::optimal) {
-        return refused(RefusalKind::unsupported_mode);
+        return refused(LineRefusalKind::unsupported_mode);
     }
     return {};
 }
@@ -282,17 +282,17 @@ Assembler::compare_with_best(const Cost &cost) const {
         return Comparison::first;
     }
     if (!cost.same_shape(*best_cost_)) {
-        return refused(RefusalKind::cost_shape_changed);
+        return refused(LineRefusalKind::cost_shape_changed);
     }
     const std::partial_ordering order = cost <=> *best_cost_;
     if (std::is_gt(order)) {
-        return refused(RefusalKind::cost_worsened);
+        return refused(LineRefusalKind::cost_worsened);
     }
     if (std::is_eq(order)) {
         return Comparison::equal;
     }
     if (settled_ == Settled::emitted) {
-        return refused(RefusalKind::better_after_settled);
+        return refused(LineRefusalKind::better_after_settled);
     }
     return Comparison::better;
 }

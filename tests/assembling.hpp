@@ -24,7 +24,7 @@ using Texts = std::vector<std::string>;
 Events ev(mkatoms::Event event);
 
 // Returns the event reporting a cost that was read, which must be well formed.
-mkatoms::Event cost_reported(std::expected<mkatoms::Cost, mkatoms::RefusalKind> cost);
+mkatoms::Event cost_reported(std::expected<mkatoms::Cost, mkatoms::LineRefusalKind> cost);
 
 // Returns a clingo family answer set without a cost: its answer header and its entry line.
 Events answer(std::string_view entries);
@@ -48,7 +48,7 @@ std::string entry_text(const mkatoms::AnswerSet &answer_set);
 std::string assignment_text(const mkatoms::AnswerSet &answer_set);
 
 // Returns the failure that refuses a transcript for a kind.
-std::unexpected<mkatoms::AssemblyFailure> refused(mkatoms::RefusalKind kind);
+std::unexpected<mkatoms::AssemblyFailure> refused(mkatoms::LineRefusalKind kind);
 
 // Records the entries and the assignments of each answer set it accepts.
 class RecordingSink final : public mkatoms::AnswerSink {

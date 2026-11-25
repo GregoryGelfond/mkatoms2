@@ -24,7 +24,7 @@ namespace event = mkatoms::event;
 using mkatoms::ClingconLines;
 using mkatoms::ClingoLines;
 using mkatoms::Cost;
-using mkatoms::RefusalKind;
+using mkatoms::LineRefusalKind;
 using enum mkatoms::Separator;
 
 // Returns a clingcon classifier that has read clingcon's preamble.
@@ -87,7 +87,7 @@ TEST_CASE("a clingcon assignment or cost line in the preamble is refused") {
     ClingconLines classifier;
     CHECK(classify_lines(classifier, {"clingcon version 5.2.1", "Reading from program.lp", line}) ==
           std::vector<Classified>{event::Preamble{}, event::Preamble{},
-                                  std::unexpected(RefusalKind::unrecognised_line)});
+                                  std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("a clingcon cost line after the conclusion is a summary statistic") {
@@ -102,27 +102,27 @@ TEST_CASE("a clingcon cost line after the conclusion is a summary statistic") {
 TEST_CASE("an assignment header follows only an entry line") {
     ClingconLines before_answers = after_preamble();
     CHECK(classify_lines(before_answers, {"Assignment:"}) ==
-          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+          std::vector<Classified>{std::unexpected(LineRefusalKind::unrecognised_line)});
     ClingconLines after_assignments = after_preamble();
     CHECK(classify_lines(after_assignments,
                          {"Answer: 1 (Time: 0.000s)", "a", "Assignment:", "x=1", "Assignment:"}) ==
           std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
                                   event::AssignmentsFollow{}, event::Assignments{"x=1"},
-                                  std::unexpected(RefusalKind::unrecognised_line)});
+                                  std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("a cost line follows only an assignment line") {
     ClingconLines after_entries = after_preamble();
     CHECK(classify_lines(after_entries, {"Answer: 1 (Time: 0.000s)", "a", "Cost: 2"}) ==
           std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
-                                  std::unexpected(RefusalKind::unrecognised_line)});
+                                  std::unexpected(LineRefusalKind::unrecognised_line)});
     ClingconLines after_cost = after_preamble();
     CHECK(classify_lines(after_cost, {"Answer: 1 (Time: 0.000s)", "a", "Assignment:", "x=1",
                                       "Cost: 2", "Cost: 1"}) ==
           std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
                                   event::AssignmentsFollow{}, event::Assignments{"x=1"},
                                   event::CostReported{Cost::positional("2").value()},
-                                  std::unexpected(RefusalKind::unrecognised_line)});
+                                  std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("a malformed cost line is refused") {
@@ -131,7 +131,7 @@ TEST_CASE("a malformed cost line is refused") {
                          {"Answer: 1 (Time: 0.000s)", "a", "Assignment:", "x=1", "Cost: two"}) ==
           std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
                                   event::AssignmentsFollow{}, event::Assignments{"x=1"},
-                                  std::unexpected(RefusalKind::malformed_cost)});
+                                  std::unexpected(LineRefusalKind::malformed_cost)});
 }
 
 TEST_CASE("clasp's optimization line is read after the assignment block") {
@@ -174,7 +174,7 @@ TEST_CASE("clasp's cost line after an answer set printed without one is refused 
               event::Assignments{"x=1"}, event::AnswerBegins{}, event::Entries{"in(1)", space},
               event::AssignmentsFollow{}, event::Assignments{"x=1"}, event::SettledAnswersFollow{},
               event::Entries{"in(1)", space}, event::AssignmentsFollow{}, event::Assignments{"x=1"},
-              std::unexpected(RefusalKind::unsupported_mode)});
+              std::unexpected(LineRefusalKind::unsupported_mode)});
 }
 
 TEST_CASE("the next answer header follows an assignment block") {

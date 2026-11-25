@@ -18,7 +18,7 @@
 
 Events ev(mkatoms::Event event) { return Events{std::move(event)}; }
 
-mkatoms::Event cost_reported(std::expected<mkatoms::Cost, mkatoms::RefusalKind> cost) {
+mkatoms::Event cost_reported(std::expected<mkatoms::Cost, mkatoms::LineRefusalKind> cost) {
     REQUIRE(cost.has_value());
     return mkatoms::event::CostReported{*std::move(cost)};
 }
@@ -64,7 +64,7 @@ std::string assignment_text(const mkatoms::AnswerSet &answer_set) {
            std::views::join_with(' ') | std::ranges::to<std::string>();
 }
 
-std::unexpected<mkatoms::AssemblyFailure> refused(mkatoms::RefusalKind kind) {
+std::unexpected<mkatoms::AssemblyFailure> refused(mkatoms::LineRefusalKind kind) {
     return std::unexpected<mkatoms::AssemblyFailure>{kind};
 }
 

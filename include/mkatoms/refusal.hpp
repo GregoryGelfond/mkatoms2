@@ -10,7 +10,23 @@
 
 namespace mkatoms {
 
-// The kinds of input mkatoms refuses to read.
+// The kinds of line that mkatoms refuses to read.
+enum class LineRefusalKind : std::uint8_t {
+    unrecognised_input,
+    contradicting_banner,
+    unrecognised_line,
+    malformed_entry,
+    malformed_assignment,
+    malformed_cost,
+    cost_out_of_range,
+    cost_shape_changed,
+    cost_worsened,
+    better_after_settled,
+    unsupported_mode,
+};
+
+// The kinds of refusal: each kind of line that mkatoms refuses to read, and a shown term that the
+// facts view cannot write.
 enum class RefusalKind : std::uint8_t {
     unrecognised_input,
     contradicting_banner,
@@ -25,6 +41,9 @@ enum class RefusalKind : std::uint8_t {
     unsupported_mode,
     shown_term_as_fact,
 };
+
+// Returns the refusal kind of a line refusal kind, which has its name.
+[[nodiscard]] RefusalKind refusal_kind(LineRefusalKind kind) noexcept;
 
 // Returns the phrase that describes a refusal kind.
 [[nodiscard]] std::string_view describe(RefusalKind kind) noexcept;

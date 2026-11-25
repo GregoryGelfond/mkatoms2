@@ -24,13 +24,13 @@ namespace mkatoms {
 
 // Reads the entries of an entry line in order, passing each to keep; refuses a malformed line.
 template <ElementKeeper<Entry> Keep>
-[[nodiscard]] std::expected<void, RefusalKind> read_entries(std::string_view line,
-                                                            Separator separator, Keep keep) {
+[[nodiscard]] std::expected<void, LineRefusalKind> read_entries(std::string_view line,
+                                                                Separator separator, Keep keep) {
     TermScanner scanner;
     const auto read_entry = [&scanner](std::string_view rest) {
         return leading_entry(scanner, rest);
     };
-    return read_separated<Entry>(line, spelling(separator), RefusalKind::malformed_entry,
+    return read_separated<Entry>(line, spelling(separator), LineRefusalKind::malformed_entry,
                                  read_entry, keep);
 }
 

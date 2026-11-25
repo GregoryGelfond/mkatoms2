@@ -25,18 +25,18 @@ namespace mkatoms {
 namespace {
 
 // Returns the named solver, refusing a contradicting banner, else the one recognised, or refuses.
-std::expected<Solver, RefusalKind> solver_for(std::string_view first_non_blank_line,
-                                              std::optional<Solver> named) {
+std::expected<Solver, LineRefusalKind> solver_for(std::string_view first_non_blank_line,
+                                                  std::optional<Solver> named) {
     if (!named) {
         const std::optional<Solver> recognised = recognise(first_non_blank_line);
         if (!recognised) {
-            return std::unexpected(RefusalKind::unrecognised_input);
+            return std::unexpected(LineRefusalKind::unrecognised_input);
         }
         return *recognised;
     }
     const std::optional<Solver> banner = solver_of_banner(first_non_blank_line);
     if (banner && *banner != *named) {
-        return std::unexpected(RefusalKind::contradicting_banner);
+        return std::unexpected(LineRefusalKind::contradicting_banner);
     }
     return *named;
 }
@@ -155,7 +155,8 @@ class Transcription {
     std::expected<void, Failure> begin_transcript(std::string_view line) {
         return solver_for(line, named_)
             .transform([this](Solver solver) { classifier_.emplace(solver); })
-            .transform_error([this](RefusalKind kind) { return refusal(kind, excerpt_); })
+            .transform_error(
+                [this](LineRefusalKind kind) { return refusal(refusal_kind(kind), excerpt_); })
             .and_then([this, line] { return transcribe_line(line); });
     }
 
@@ -179,7 +180,7 @@ class Transcription {
     // Classifies a line and has the assembler consume its event.
     std::expected<void, Failure> transcribe_line(std::string_view line) {
         return classifier_->classify(line)
-            .transform_error([](RefusalKind kind) { return AssemblyFailure{kind}; })
+            .transform_error([](LineRefusalKind kind) { return AssemblyFailure{kind}; })
             .and_then([this](const Event &event) { return assembler_->consume(event); })
             .transform_error(
                 [this](const AssemblyFailure &failure) { return at_last_line(failure); });
@@ -205,8 +206,8 @@ class Transcription {
 
     // Returns a failure of assembly as one of transcription, refusing at the last line read.
     [[nodiscard]] Failure at_last_line(const AssemblyFailure &failure) const {
-        if (const auto *kind = std::get_if<RefusalKind>(&failure)) {
-            return refusal(*kind, excerpt_);
+        if (const auto *kind = std::get_if<LineRefusalKind>(&failure)) {
+            return refusal(refusal_kind(*kind), excerpt_);
         }
         if (const auto *term_refusal = std::get_if<TermRefusal>(&failure)) {
             return refusal(RefusalKind::shown_term_as_fact, excerpt_of(term_refusal->term));

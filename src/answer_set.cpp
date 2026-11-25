@@ -24,22 +24,22 @@ void AnswerSet::clear() noexcept {
     cost_.reset();
 }
 
-std::expected<void, RefusalKind> AnswerSet::assign_entries(std::string_view line,
-                                                           Separator separator) {
+std::expected<void, LineRefusalKind> AnswerSet::assign_entries(std::string_view line,
+                                                               Separator separator) {
     entry_line_.assign(line);
     entry_spans_.clear();
     const auto keep = [this](const Entry &entry) {
         entry_spans_.push_back(EntrySpan{span_in(entry_line_, entry.text), entry.kind});
     };
     return read_entries(entry_line_, separator, keep)
-        .or_else([this](RefusalKind refusal) -> std::expected<void, RefusalKind> {
+        .or_else([this](LineRefusalKind refusal) -> std::expected<void, LineRefusalKind> {
             entry_line_.clear();
             entry_spans_.clear();
             return std::unexpected(refusal);
         });
 }
 
-std::expected<void, RefusalKind> AnswerSet::assign_assignments(std::string_view line) {
+std::expected<void, LineRefusalKind> AnswerSet::assign_assignments(std::string_view line) {
     assignment_line_.assign(line);
     assignment_spans_.clear();
     const auto keep = [this](const Assignment &assignment) {
@@ -47,7 +47,7 @@ std::expected<void, RefusalKind> AnswerSet::assign_assignments(std::string_view 
                                                    span_in(assignment_line_, assignment.value)});
     };
     return read_assignments(assignment_line_, keep)
-        .or_else([this](RefusalKind refusal) -> std::expected<void, RefusalKind> {
+        .or_else([this](LineRefusalKind refusal) -> std::expected<void, LineRefusalKind> {
             assignment_line_.clear();
             assignment_spans_.clear();
             return std::unexpected(refusal);

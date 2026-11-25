@@ -16,13 +16,14 @@
 namespace {
 
 using mkatoms::Entry;
-using mkatoms::RefusalKind;
+using mkatoms::LineRefusalKind;
 using mkatoms::Separator;
 using enum mkatoms::EntryKind;
 using enum mkatoms::Separator;
 
 // Splits a line, giving its entries or the refusal.
-std::expected<std::vector<Entry>, RefusalKind> split(std::string_view line, Separator separator) {
+std::expected<std::vector<Entry>, LineRefusalKind> split(std::string_view line,
+                                                         Separator separator) {
     std::vector<Entry> entries;
     return mkatoms::split_entries(line, separator, entries).transform([&entries] {
         return entries;
@@ -91,7 +92,7 @@ TEST_CASE("malformed entries are refused") {
         {"a\tb", space},   {"\xc3\xa9", space},
     }));
     CAPTURE(line, separator);
-    CHECK(split(line, separator) == std::unexpected(RefusalKind::malformed_entry));
+    CHECK(split(line, separator) == std::unexpected(LineRefusalKind::malformed_entry));
 }
 
 TEST_CASE("deep nesting is scanned without recursion") {

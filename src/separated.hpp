@@ -30,8 +30,8 @@ concept ElementKeeper = std::invocable<Keep &, const Element &>;
 
 // Keeps each element that a separator or the line's end follows; callers discard a refused line's.
 template <SeparatedElement Element, ElementReader<Element> ReadElement, ElementKeeper<Element> Keep>
-[[nodiscard]] std::expected<void, RefusalKind>
-read_separated(std::string_view line, std::string_view separator, RefusalKind malformed,
+[[nodiscard]] std::expected<void, LineRefusalKind>
+read_separated(std::string_view line, std::string_view separator, LineRefusalKind malformed,
                ReadElement read_element, Keep keep) {
     if (line.empty()) {
         return {};

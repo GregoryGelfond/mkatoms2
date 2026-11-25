@@ -22,7 +22,7 @@ using mkatoms::AnswerSet;
 using mkatoms::Assignment;
 using mkatoms::Cost;
 using mkatoms::Entry;
-using mkatoms::RefusalKind;
+using mkatoms::LineRefusalKind;
 using enum mkatoms::EntryKind;
 using enum mkatoms::Separator;
 
@@ -45,7 +45,7 @@ AnswerSet with_entries(std::string_view line) {
 
 // Returns the positional cost that weights spell, which must be well formed.
 Cost positional(std::string_view weights) {
-    std::expected<Cost, RefusalKind> cost = Cost::positional(weights);
+    std::expected<Cost, LineRefusalKind> cost = Cost::positional(weights);
     REQUIRE(cost.has_value());
     return *std::move(cost);
 }
@@ -131,7 +131,7 @@ TEST_CASE("an answer set has no cost until one is assigned") {
 TEST_CASE("a malformed entry line is refused and leaves no entries") {
     AnswerSet answer_set = with_entries("a b");
     CHECK(answer_set.assign_entries("c d(", space) ==
-          std::unexpected(RefusalKind::malformed_entry));
+          std::unexpected(LineRefusalKind::malformed_entry));
     CHECK(entries_of(answer_set).empty());
 }
 
@@ -139,6 +139,6 @@ TEST_CASE("a malformed assignment line is refused and leaves no assignments") {
     AnswerSet answer_set;
     REQUIRE(answer_set.assign_assignments("x=1").has_value());
     CHECK(answer_set.assign_assignments("y=2 z=") ==
-          std::unexpected(RefusalKind::malformed_assignment));
+          std::unexpected(LineRefusalKind::malformed_assignment));
     CHECK(assignments_of(answer_set).empty());
 }

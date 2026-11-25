@@ -17,10 +17,10 @@ namespace mkatoms {
 class Cost {
   public:
     // Reads a cost printed as weights from the highest priority down, such as "1 0".
-    [[nodiscard]] static std::expected<Cost, RefusalKind> positional(std::string_view weights);
+    [[nodiscard]] static std::expected<Cost, LineRefusalKind> positional(std::string_view weights);
 
     // Reads a cost printed as weights tagged with their levels, such as "1@2 0@1".
-    [[nodiscard]] static std::expected<Cost, RefusalKind> levelled(std::string_view pairs);
+    [[nodiscard]] static std::expected<Cost, LineRefusalKind> levelled(std::string_view pairs);
 
     // Returns the weights, highest priority first.
     [[nodiscard]] std::span<const std::int64_t> weights() const noexcept MKATOMS_LIFETIME_BOUND;

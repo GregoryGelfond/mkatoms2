@@ -18,7 +18,7 @@
 #include <vector>
 
 // The result of classifying a line: its event, or its refusal.
-using Classified = std::expected<mkatoms::Event, mkatoms::RefusalKind>;
+using Classified = std::expected<mkatoms::Event, mkatoms::LineRefusalKind>;
 
 // Returns the lines of a recorded transcript, such as clingo/enumeration, without terminators.
 inline std::vector<std::string> transcript_lines(std::string_view recorded_case) {

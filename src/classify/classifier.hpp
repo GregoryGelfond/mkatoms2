@@ -31,7 +31,7 @@ class Classifier {
     [[nodiscard]] Solver solver() const noexcept;
 
     // Returns a line's event or refuses a misplaced line; Entries and Assignments view the line.
-    [[nodiscard]] std::expected<Event, RefusalKind> classify(std::string_view line);
+    [[nodiscard]] std::expected<Event, LineRefusalKind> classify(std::string_view line);
 
     // Returns the event the end of the transcript gives, if it gives one.
     [[nodiscard]] std::optional<Event> finish() const noexcept;

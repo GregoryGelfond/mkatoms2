@@ -68,9 +68,9 @@ Solver Classifier::solver() const noexcept {
     return std::visit([](const auto &lines) { return solver_of(lines); }, lines_);
 }
 
-std::expected<Event, RefusalKind> Classifier::classify(std::string_view line) {
+std::expected<Event, LineRefusalKind> Classifier::classify(std::string_view line) {
     if (first_non_blank_line_ == FirstNonBlankLine::read && solver_of_banner(line)) {
-        return std::unexpected(RefusalKind::unsupported_mode);
+        return std::unexpected(LineRefusalKind::unsupported_mode);
     }
     if (!line.empty()) {
         first_non_blank_line_ = FirstNonBlankLine::read;

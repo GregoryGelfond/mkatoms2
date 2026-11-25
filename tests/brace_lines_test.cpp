@@ -25,7 +25,7 @@ namespace event = mkatoms::event;
 using mkatoms::Cost;
 using mkatoms::DlvLines;
 using mkatoms::Event;
-using mkatoms::RefusalKind;
+using mkatoms::LineRefusalKind;
 using mkatoms::WaspLines;
 using enum mkatoms::Separator;
 
@@ -124,7 +124,7 @@ TEST_CASE("a bound line ends the preamble") {
     WaspLines classifier;
     CHECK(classify_lines(classifier, {"WASP 2.0", "", "COST LB: 1", line}) ==
           std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Ignorable{},
-                                  std::unexpected(RefusalKind::unrecognised_line)});
+                                  std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("a bound line may come before any answer set") {
@@ -144,24 +144,24 @@ TEST_CASE("an unlisted preamble line of the DLV family is skipped") {
 TEST_CASE("an orphan COST line before any answer set is refused") {
     DlvLines without_bound = after_banner();
     CHECK(classify_lines(without_bound, {"COST 1@1"}) ==
-          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+          std::vector<Classified>{std::unexpected(LineRefusalKind::unrecognised_line)});
     WaspLines after_bound;
     CHECK(classify_lines(after_bound, {"WASP 2.0", "", "COST LB: 1", "COST 1@1"}) ==
           std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Ignorable{},
-                                  std::unexpected(RefusalKind::unrecognised_line)});
+                                  std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("a malformed brace line before any answer set is refused") {
     DlvLines classifier = after_banner();
     CHECK(classify_lines(classifier, {"{a, b", "{c}"}) ==
-          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+          std::vector<Classified>{std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("OPTIMUM before any answer set is a conclusion") {
     DlvLines without_bound = after_banner();
     CHECK(classify_lines(without_bound, {"OPTIMUM", "{a}"}) ==
           std::vector<Classified>{event::OptimumProven{},
-                                  std::unexpected(RefusalKind::unsupported_mode)});
+                                  std::unexpected(LineRefusalKind::unsupported_mode)});
     WaspLines after_bound;
     CHECK(classify_lines(after_bound, {"WASP 2.0", "", "COST LB: 1", "OPTIMUM"}) ==
           std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Ignorable{},
@@ -173,7 +173,7 @@ TEST_CASE("a malformed COST line is refused") {
     DlvLines classifier = after_banner();
     CHECK(classify_lines(classifier, {"{in(1)}", "COST 1@x"}) ==
           std::vector<Classified>{event::Entries{"in(1)", comma_space},
-                                  std::unexpected(RefusalKind::malformed_cost)});
+                                  std::unexpected(LineRefusalKind::malformed_cost)});
 }
 
 TEST_CASE("a line of the DLV family after the conclusion is refused as unsupported") {
@@ -181,14 +181,14 @@ TEST_CASE("a line of the DLV family after the conclusion is refused as unsupport
         GENERATE("{in(2)}", "COST 1@1", "COST UB: 1", "OPTIMUM", "INCOHERENT");
     DlvLines classifier = after_optimum();
     CHECK(classify_lines(classifier, {line}) ==
-          std::vector<Classified>{std::unexpected(RefusalKind::unsupported_mode)});
+          std::vector<Classified>{std::unexpected(LineRefusalKind::unsupported_mode)});
 }
 
 TEST_CASE("any other line after the conclusion is refused as unrecognised") {
     const std::string_view line = GENERATE("", "Models: 1");
     DlvLines classifier = after_optimum();
     CHECK(classify_lines(classifier, {line}) ==
-          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+          std::vector<Classified>{std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("an unrecognised line of the DLV family is refused") {
@@ -196,7 +196,7 @@ TEST_CASE("an unrecognised line of the DLV family is refused") {
     DlvLines classifier = after_banner();
     CHECK(classify_lines(classifier, {"{a}", line}) ==
           std::vector<Classified>{event::Entries{"a", comma_space},
-                                  std::unexpected(RefusalKind::unrecognised_line)});
+                                  std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("another solver's banner as the first non-blank line is skipped") {

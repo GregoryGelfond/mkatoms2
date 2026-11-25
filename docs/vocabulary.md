@@ -193,7 +193,7 @@ The registry of the names mkatoms uses: one concept, one name.
 - **outcome** (`Outcome`): a run's status and the number of answer sets emitted from it.
 - **I/O failure** (`IoFailure`): a failure to read or write a stream, stating what failed.
   `read_failure` gives the failure to read the input that a C library error number states.
-- **assembly failure** (`AssemblyFailure`): why assembly stopped: a refusal kind, or a term
+- **assembly failure** (`AssemblyFailure`): why assembly stopped: a line refusal kind, or a term
   refusal or an I/O failure of the answer sink.
 - **term refusal** (`TermRefusal`): the refusal of the first shown term of an emitted answer set
   that the facts view cannot write, which names the term. Transcription refuses it as
@@ -261,6 +261,11 @@ The registry of the names mkatoms uses: one concept, one name.
   - `shown_term_as_fact`: a shown term under the facts view, which cannot write it as a fact. It
     is refused when its answer set is emitted, so an answer set never emitted is never refused
     for it.
+
+  Every kind but `shown_term_as_fact` is a **line refusal kind** (`LineRefusalKind`): a kind of
+  line that mkatoms refuses to read, which the refusal's excerpt quotes. The classifiers, the
+  readers of entries, assignments and costs, and the assembler refuse with one, and
+  `refusal_kind` gives the refusal kind of its name.
 - **command line** (`CommandLine`): the arguments after the program's name, as
   `parse_command_line` reads them, one at a time, with a **command-line parser**
   (`CommandLineParser`): a request, and the options of the transcription it asks for. It follows

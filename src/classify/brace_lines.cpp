@@ -45,7 +45,7 @@ bool is_bound(std::string_view line) {
 }
 
 // Returns the event that a cost's levelled weights give, or refuses malformed weights.
-std::expected<Event, RefusalKind> reported_cost(std::string_view pairs) {
+std::expected<Event, LineRefusalKind> reported_cost(std::string_view pairs) {
     return Cost::levelled(pairs).transform(
         [](Cost cost) -> Event { return event::CostReported{std::move(cost)}; });
 }
@@ -65,7 +65,7 @@ bool is_brace_line(std::string_view line) noexcept {
     return line.starts_with(opening_brace) && line.ends_with(closing_brace);
 }
 
-std::expected<Event, RefusalKind> BraceLines::classify(std::string_view line) {
+std::expected<Event, LineRefusalKind> BraceLines::classify(std::string_view line) {
     switch (stage_) {
     case Stage::preamble:
         return preamble_line(line);
@@ -86,15 +86,16 @@ std::optional<Event> BraceLines::finish() const noexcept {
     return event::Satisfiable{};
 }
 
-std::expected<Event, RefusalKind> BraceLines::preamble_line(std::string_view line) {
+std::expected<Event, LineRefusalKind> BraceLines::preamble_line(std::string_view line) {
     return listed_event(line).value_or(event::Preamble{});
 }
 
-std::expected<Event, RefusalKind> BraceLines::searching_line(std::string_view line) {
-    return listed_event(line).value_or(std::unexpected(RefusalKind::unrecognised_line));
+std::expected<Event, LineRefusalKind> BraceLines::searching_line(std::string_view line) {
+    return listed_event(line).value_or(std::unexpected(LineRefusalKind::unrecognised_line));
 }
 
-std::optional<std::expected<Event, RefusalKind>> BraceLines::listed_event(std::string_view line) {
+std::optional<std::expected<Event, LineRefusalKind>>
+BraceLines::listed_event(std::string_view line) {
     if (const std::optional<event::Entries> entries = entries_of(line)) {
         stage_ = Stage::listing;
         return *entries;
@@ -104,7 +105,7 @@ std::optional<std::expected<Event, RefusalKind>> BraceLines::listed_event(std::s
         return event::Ignorable{};
     }
     if (line.starts_with(opening_brace) || line.starts_with(cost_prefix)) {
-        return std::unexpected(RefusalKind::unrecognised_line);
+        return std::unexpected(LineRefusalKind::unrecognised_line);
     }
     if (line == optimum_word) {
         stage_ = Stage::concluded;
@@ -117,7 +118,7 @@ std::optional<std::expected<Event, RefusalKind>> BraceLines::listed_event(std::s
     return std::nullopt;
 }
 
-std::expected<Event, RefusalKind> BraceLines::listing_line(std::string_view line) {
+std::expected<Event, LineRefusalKind> BraceLines::listing_line(std::string_view line) {
     if (const std::optional<event::Entries> entries = entries_of(line)) {
         return *entries;
     }
@@ -131,16 +132,16 @@ std::expected<Event, RefusalKind> BraceLines::listing_line(std::string_view line
         stage_ = Stage::concluded;
         return event::OptimumProven{};
     }
-    return std::unexpected(RefusalKind::unrecognised_line);
+    return std::unexpected(LineRefusalKind::unrecognised_line);
 }
 
-std::expected<Event, RefusalKind> BraceLines::concluded_line(std::string_view line) {
+std::expected<Event, LineRefusalKind> BraceLines::concluded_line(std::string_view line) {
     const bool continues_output = line.starts_with(cost_prefix) || is_brace_line(line) ||
                                   line == optimum_word || line == incoherent_word;
     if (continues_output) {
-        return std::unexpected(RefusalKind::unsupported_mode);
+        return std::unexpected(LineRefusalKind::unsupported_mode);
     }
-    return std::unexpected(RefusalKind::unrecognised_line);
+    return std::unexpected(LineRefusalKind::unrecognised_line);
 }
 
 } // namespace mkatoms

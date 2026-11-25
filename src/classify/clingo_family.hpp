@@ -21,7 +21,7 @@ inline constexpr std::string_view cost_prefix = "Optimization: ";
 [[nodiscard]] std::optional<Event> shared_conclusion(std::string_view line);
 
 // Returns the event that a cost's positional weights give, or refuses malformed weights.
-[[nodiscard]] std::expected<Event, RefusalKind> reported_cost(std::string_view weights);
+[[nodiscard]] std::expected<Event, LineRefusalKind> reported_cost(std::string_view weights);
 
 // Returns the decimal number that text spells, if it spells one that fits in 64 bits.
 [[nodiscard]] std::optional<std::uint64_t> decimal(std::string_view text);

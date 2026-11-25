@@ -21,7 +21,7 @@ namespace mkatoms {
 class ClaspLines {
   public:
     // Returns a line's event or refuses a misplaced line; an Entries event views the line.
-    [[nodiscard]] std::expected<Event, RefusalKind> classify(std::string_view line);
+    [[nodiscard]] std::expected<Event, LineRefusalKind> classify(std::string_view line);
 
     // Returns the event the end of the transcript gives, which is none.
     [[nodiscard]] std::optional<Event> finish() const noexcept;
@@ -45,35 +45,35 @@ class ClaspLines {
     enum class PreviousLine : std::uint8_t { other, optimum };
 
     // Classifies a line of the preamble.
-    std::expected<Event, RefusalKind> preamble_line(std::string_view line);
+    std::expected<Event, LineRefusalKind> preamble_line(std::string_view line);
 
     // Classifies a protocol line between answer sets.
-    std::expected<Event, RefusalKind> protocol_line(std::string_view line);
+    std::expected<Event, LineRefusalKind> protocol_line(std::string_view line);
 
     // Classifies an answer set's entry line, refusing a cost line in its place.
-    std::expected<Event, RefusalKind> entry_line(std::string_view line);
+    std::expected<Event, LineRefusalKind> entry_line(std::string_view line);
 
     // Classifies the line after an answer set's entry line.
-    std::expected<Event, RefusalKind> after_entries_line(std::string_view line);
+    std::expected<Event, LineRefusalKind> after_entries_line(std::string_view line);
 
     // Returns the event of a line the protocol lists, if it does, where no answer set is open.
-    std::optional<std::expected<Event, RefusalKind>> listed_event(std::string_view line);
+    std::optional<std::expected<Event, LineRefusalKind>> listed_event(std::string_view line);
 
     // Classifies a line of the summary, which right after Optimum shows whether the run optimised.
-    std::expected<Event, RefusalKind> summary_line(std::string_view line);
+    std::expected<Event, LineRefusalKind> summary_line(std::string_view line);
 
     // Returns the event that a line of the summary gives by itself.
-    std::expected<Event, RefusalKind> summary_line_event(std::string_view line);
+    std::expected<Event, LineRefusalKind> summary_line_event(std::string_view line);
 
     // Returns the event a statistic of the summary gives, by its key and value.
-    std::expected<Event, RefusalKind> summary_statistic(std::string_view key,
-                                                        std::string_view value);
+    std::expected<Event, LineRefusalKind> summary_statistic(std::string_view key,
+                                                            std::string_view value);
 
     // Returns a model count's event: N exhausted, N+ stopped at a limit, or nothing if incomplete.
-    [[nodiscard]] std::expected<Event, RefusalKind> model_count(std::string_view count) const;
+    [[nodiscard]] std::expected<Event, LineRefusalKind> model_count(std::string_view count) const;
 
     // Classifies a line of the detailed statistics.
-    [[nodiscard]] std::expected<Event, RefusalKind>
+    [[nodiscard]] std::expected<Event, LineRefusalKind>
     detailed_statistics_line(std::string_view line) const;
 
     // Begins the answer set whose header is numbered number.

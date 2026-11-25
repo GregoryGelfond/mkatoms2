@@ -20,7 +20,7 @@ namespace {
 namespace event = mkatoms::event;
 using mkatoms::Cost;
 using mkatoms::Event;
-using mkatoms::RefusalKind;
+using mkatoms::LineRefusalKind;
 using mkatoms::ZetesisLines;
 using enum mkatoms::Separator;
 
@@ -120,7 +120,7 @@ TEST_CASE("a zetesis cost or malformed header before any answer set is refused")
     CAPTURE(line);
     ZetesisLines classifier = after_preamble();
     CHECK(classify_lines(classifier, {line}) ==
-          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+          std::vector<Classified>{std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("an unlisted zetesis preamble line is skipped") {
@@ -136,7 +136,7 @@ TEST_CASE("a zetesis optimization line follows only an entry line") {
         classify_lines(after_cost, {"Answer: 1", "in(1)", "Optimization: 1", "Optimization: 1"}) ==
         std::vector<Classified>{event::SettledAnswersFollow{}, event::Entries{"in(1)", space},
                                 event::CostReported{Cost::positional("1").value()},
-                                std::unexpected(RefusalKind::unrecognised_line)});
+                                std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("each zetesis status word maps to its conclusion") {
@@ -171,17 +171,17 @@ TEST_CASE("a proved optimum after a stopped delivery proves the optimum") {
 TEST_CASE("a proved optimum anywhere else is refused") {
     ZetesisLines after_satisfiable_word = after_satisfiable();
     CHECK(classify_lines(after_satisfiable_word, {"Optimum proved; optimal family incomplete"}) ==
-          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+          std::vector<Classified>{std::unexpected(LineRefusalKind::unrecognised_line)});
     ZetesisLines after_model_count = after_incomplete();
     CHECK(classify_lines(after_model_count, {"Models: 1 (search incomplete)",
                                              "Optimum proved; optimal family incomplete"}) ==
           std::vector<Classified>{event::SearchCutShort{},
-                                  std::unexpected(RefusalKind::unrecognised_line)});
+                                  std::unexpected(LineRefusalKind::unrecognised_line)});
     ZetesisLines after_publication = after_incomplete();
     CHECK(classify_lines(after_publication, {"Publication: incomplete; complete model records: 1",
                                              "Optimum proved; delivery incomplete"}) ==
           std::vector<Classified>{event::Postamble{},
-                                  std::unexpected(RefusalKind::unrecognised_line)});
+                                  std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("a zetesis model count of another form is refused") {
@@ -189,7 +189,7 @@ TEST_CASE("a zetesis model count of another form is refused") {
                                             "Models: 2 (more)", "Models: ", "Models: 2+");
     ZetesisLines classifier = after_satisfiable();
     CHECK(classify_lines(classifier, {count}) ==
-          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+          std::vector<Classified>{std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("a zetesis protocol line after the conclusion is refused") {
@@ -198,14 +198,14 @@ TEST_CASE("a zetesis protocol line after the conclusion is refused") {
                  "INCOMPLETE: operation cancelled");
     ZetesisLines classifier = after_satisfiable();
     CHECK(classify_lines(classifier, {line}) ==
-          std::vector<Classified>{std::unexpected(RefusalKind::unsupported_mode)});
+          std::vector<Classified>{std::unexpected(LineRefusalKind::unsupported_mode)});
 }
 
 TEST_CASE("an unrecognised zetesis postamble line is refused") {
     const std::string_view line = GENERATE("Calls: 1", "Optimization: 1", "Models       : 2");
     ZetesisLines classifier = after_satisfiable();
     CHECK(classify_lines(classifier, {line}) ==
-          std::vector<Classified>{std::unexpected(RefusalKind::unrecognised_line)});
+          std::vector<Classified>{std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("an unrecognised zetesis line is refused") {
@@ -214,5 +214,5 @@ TEST_CASE("an unrecognised zetesis line is refused") {
     ZetesisLines classifier = after_preamble();
     CHECK(classify_lines(classifier, {"Answer: 1", "a", line}) ==
           std::vector<Classified>{event::SettledAnswersFollow{}, event::Entries{"a", space},
-                                  std::unexpected(RefusalKind::unrecognised_line)});
+                                  std::unexpected(LineRefusalKind::unrecognised_line)});
 }

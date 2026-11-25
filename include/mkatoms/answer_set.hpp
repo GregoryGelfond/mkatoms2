@@ -24,11 +24,11 @@ class AnswerSet {
     void clear() noexcept;
 
     // Replaces the entries with those of an entry line; a refusal leaves none.
-    [[nodiscard]] std::expected<void, RefusalKind> assign_entries(std::string_view line,
-                                                                  Separator separator);
+    [[nodiscard]] std::expected<void, LineRefusalKind> assign_entries(std::string_view line,
+                                                                      Separator separator);
 
     // Replaces the assignments with those of an assignment line; a refusal leaves none.
-    [[nodiscard]] std::expected<void, RefusalKind> assign_assignments(std::string_view line);
+    [[nodiscard]] std::expected<void, LineRefusalKind> assign_assignments(std::string_view line);
 
     // Replaces the cost.
     void assign_cost(Cost cost);

@@ -47,12 +47,12 @@ std::optional<Entry> leading_entry(TermScanner &scanner, std::string_view text) 
 
 std::size_t extent(const Entry &entry) noexcept { return entry.text.size(); }
 
-std::expected<void, RefusalKind> split_entries(std::string_view line, Separator separator,
-                                               std::vector<Entry> &entries) {
+std::expected<void, LineRefusalKind> split_entries(std::string_view line, Separator separator,
+                                                   std::vector<Entry> &entries) {
     entries.clear();
     const auto keep = [&entries](const Entry &entry) { entries.push_back(entry); };
     return read_entries(line, separator, keep)
-        .or_else([&entries](RefusalKind refusal) -> std::expected<void, RefusalKind> {
+        .or_else([&entries](LineRefusalKind refusal) -> std::expected<void, LineRefusalKind> {
             entries.clear();
             return std::unexpected(refusal);
         });

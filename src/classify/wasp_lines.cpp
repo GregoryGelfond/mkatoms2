@@ -14,7 +14,7 @@ bool WaspLines::is_banner(std::string_view line) noexcept {
     return is_brace_banner(line, banner_prefix);
 }
 
-std::expected<Event, RefusalKind> WaspLines::classify(std::string_view line) {
+std::expected<Event, LineRefusalKind> WaspLines::classify(std::string_view line) {
     return brace_.classify(line);
 }
 

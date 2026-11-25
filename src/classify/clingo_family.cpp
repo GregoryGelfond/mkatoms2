@@ -30,7 +30,7 @@ std::optional<Event> shared_conclusion(std::string_view line) {
     return std::nullopt;
 }
 
-std::expected<Event, RefusalKind> reported_cost(std::string_view weights) {
+std::expected<Event, LineRefusalKind> reported_cost(std::string_view weights) {
     return Cost::positional(weights).transform(
         [](Cost cost) -> Event { return event::CostReported{std::move(cost)}; });
 }

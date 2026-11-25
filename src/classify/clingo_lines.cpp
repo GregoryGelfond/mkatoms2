@@ -14,7 +14,7 @@ bool ClingoLines::is_banner(std::string_view line) noexcept {
     return is_clasp_banner(line, banner_name);
 }
 
-std::expected<Event, RefusalKind> ClingoLines::classify(std::string_view line) {
+std::expected<Event, LineRefusalKind> ClingoLines::classify(std::string_view line) {
     return clasp_.classify(line);
 }
 

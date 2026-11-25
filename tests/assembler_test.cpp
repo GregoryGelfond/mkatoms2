@@ -18,6 +18,7 @@
 #include <ranges>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 
 namespace {
@@ -29,8 +30,8 @@ using mkatoms::AssemblyFailure;
 using mkatoms::Cost;
 using mkatoms::Event;
 using mkatoms::IoFailure;
+using mkatoms::LineRefusalKind;
 using mkatoms::Outcome;
-using mkatoms::RefusalKind;
 using mkatoms::Selection;
 using mkatoms::Status;
 using enum mkatoms::Separator;
@@ -76,6 +77,10 @@ void consume_accepted(Assembler &assembler, const Events &events) {
 Events cost(std::string_view weights) { return ev(cost_reported(Cost::positional(weights))); }
 
 } // namespace
+
+TEST_CASE("an assembly failure cannot be made from a refusal kind") {
+    STATIC_REQUIRE_FALSE(std::is_constructible_v<mkatoms::AssemblyFailure, mkatoms::RefusalKind>);
+}
 
 TEST_CASE("rule 1: answer sets without costs are emitted when complete") {
     RecordingSink sink;
@@ -162,23 +167,23 @@ TEST_CASE("a worse cost on a settled answer set is refused") {
     const Assembled at_restart =
         run(Selection::optimal, {answer("a", "1"), settled("b", "2"), ev(event::OptimumProven{})});
     CHECK(at_restart.texts == Texts{});
-    CHECK(at_restart.outcome == refused(RefusalKind::cost_worsened));
+    CHECK(at_restart.outcome == refused(LineRefusalKind::cost_worsened));
     const Assembled after_restart =
         run(Selection::optimal, {settled("a", "1"), answer("b", "2"), ev(event::OptimumProven{})});
     CHECK(after_restart.texts == Texts{"a"});
-    CHECK(after_restart.outcome == refused(RefusalKind::cost_worsened));
+    CHECK(after_restart.outcome == refused(LineRefusalKind::cost_worsened));
     const Assembled after_tie =
         run(Selection::optimal,
             {answer("a", "1"), answer("b", "1"), answer("c", "2"), ev(event::OptimumProven{})});
     CHECK(after_tie.texts == Texts{"a", "b"});
-    CHECK(after_tie.outcome == refused(RefusalKind::cost_worsened));
+    CHECK(after_tie.outcome == refused(LineRefusalKind::cost_worsened));
 }
 
 TEST_CASE("rule 5: a worse cost is refused") {
     const Assembled assembled =
         run(Selection::optimal, {answer("a", "2"), answer("b", "3"), answer("c", "1")});
     CHECK(assembled.texts == Texts{});
-    CHECK(assembled.outcome == refused(RefusalKind::cost_worsened));
+    CHECK(assembled.outcome == refused(LineRefusalKind::cost_worsened));
 }
 
 TEST_CASE("a refusal of a cost comes at the line that completes its answer set") {
@@ -186,7 +191,7 @@ TEST_CASE("a refusal of a cost comes at the line that completes its answer set")
     Assembler assembler{Selection::optimal, sink};
     consume_accepted(assembler, answer("a", "2"));
     consume_accepted(assembler, answer("b", "3"));
-    CHECK(assembler.consume(event::AnswerBegins{}) == refused(RefusalKind::cost_worsened));
+    CHECK(assembler.consume(event::AnswerBegins{}) == refused(LineRefusalKind::cost_worsened));
 }
 
 TEST_CASE("a cost of another shape is refused") {
@@ -199,7 +204,7 @@ TEST_CASE("a cost of another shape is refused") {
     const Assembled assembled =
         run(Selection::optimal, {first, second, ev(event::OptimumProven{})});
     CHECK(assembled.texts == Texts{});
-    CHECK(assembled.outcome == refused(RefusalKind::cost_shape_changed));
+    CHECK(assembled.outcome == refused(LineRefusalKind::cost_shape_changed));
 }
 
 TEST_CASE("a better cost after a settled answer set is refused") {
@@ -207,21 +212,21 @@ TEST_CASE("a better cost after a settled answer set is refused") {
         run(Selection::optimal,
             {brace("a", "1@1"), brace("a"), brace("b", "0@1"), ev(event::OptimumProven{})});
     CHECK(from_braces.texts == Texts{"a"});
-    CHECK(from_braces.outcome == refused(RefusalKind::better_after_settled));
+    CHECK(from_braces.outcome == refused(LineRefusalKind::better_after_settled));
     const Assembled from_headers =
         run(Selection::optimal, {settled("a", "2"), answer("b", "1"), ev(event::OptimumProven{})});
     CHECK(from_headers.texts == Texts{"a"});
-    CHECK(from_headers.outcome == refused(RefusalKind::better_after_settled));
+    CHECK(from_headers.outcome == refused(LineRefusalKind::better_after_settled));
     const Assembled after_tie =
         run(Selection::optimal,
             {answer("a", "2"), answer("b", "2"), answer("c", "1"), ev(event::OptimumProven{})});
     CHECK(after_tie.texts == Texts{"a", "b"});
-    CHECK(after_tie.outcome == refused(RefusalKind::better_after_settled));
+    CHECK(after_tie.outcome == refused(LineRefusalKind::better_after_settled));
 }
 
 TEST_CASE("a second cost for one answer set is refused as unsupported") {
     const Assembled assembled = run(Selection::optimal, {answer("a", "2"), cost("1")});
-    CHECK(assembled.outcome == refused(RefusalKind::unsupported_mode));
+    CHECK(assembled.outcome == refused(LineRefusalKind::unsupported_mode));
 }
 
 TEST_CASE("rule 6: SATISFIABLE then an exhausted search proves the candidate") {
@@ -268,14 +273,14 @@ TEST_CASE("an optimum proven without any cost is refused as unsupported") {
     const Assembled assembled =
         run(Selection::optimal, {answer("a"), answer("b"), ev(event::OptimumProven{})});
     CHECK(assembled.texts == Texts{"a", "b"});
-    CHECK(assembled.outcome == refused(RefusalKind::unsupported_mode));
+    CHECK(assembled.outcome == refused(LineRefusalKind::unsupported_mode));
 }
 
 TEST_CASE("an optimisation statistic without any cost is refused as unsupported") {
     const Assembled assembled = run(Selection::optimal, {answer("a"), ev(event::Satisfiable{}),
                                                          ev(event::OptimisationReported{})});
     CHECK(assembled.texts == Texts{"a"});
-    CHECK(assembled.outcome == refused(RefusalKind::unsupported_mode));
+    CHECK(assembled.outcome == refused(LineRefusalKind::unsupported_mode));
 }
 
 TEST_CASE("a run that did not optimise its costs is refused as unsupported") {
@@ -283,21 +288,21 @@ TEST_CASE("a run that did not optimise its costs is refused as unsupported") {
         run(Selection::optimal,
             {answer("a", "5"), ev(event::OptimumProven{}), ev(event::CostsNotOptimised{})});
     CHECK(assembled.texts == Texts{"a"});
-    CHECK(assembled.outcome == refused(RefusalKind::unsupported_mode));
+    CHECK(assembled.outcome == refused(LineRefusalKind::unsupported_mode));
 }
 
 TEST_CASE("a satisfiable conclusion with no answer set before it is refused") {
     const Selection selection = GENERATE(Selection::optimal, Selection::every_reported);
     CAPTURE(selection);
     CHECK(run(selection, {ev(event::Satisfiable{})}).outcome ==
-          refused(RefusalKind::unsupported_mode));
+          refused(LineRefusalKind::unsupported_mode));
 }
 
 TEST_CASE("an optimum proven as the conclusion with no answer set before it is refused") {
     const Selection selection = GENERATE(Selection::optimal, Selection::every_reported);
     CAPTURE(selection);
     CHECK(run(selection, {ev(event::OptimumProven{})}).outcome ==
-          refused(RefusalKind::unsupported_mode));
+          refused(LineRefusalKind::unsupported_mode));
 }
 
 TEST_CASE("an optimum proved after UNKNOWN is not a conclusion") {
@@ -436,19 +441,19 @@ TEST_CASE("a malformed entry line is refused") {
     const Selection selection = GENERATE(Selection::optimal, Selection::every_reported);
     CAPTURE(selection);
     CHECK(run(selection, {answer("a("), ev(event::Satisfiable{})}).outcome ==
-          refused(RefusalKind::malformed_entry));
+          refused(LineRefusalKind::malformed_entry));
 }
 
 TEST_CASE("a malformed brace line is refused after the answer set before it completes") {
     const Assembled assembled = run(Selection::optimal, {brace("a"), brace("b(")});
     CHECK(assembled.texts == Texts{"a"});
-    CHECK(assembled.outcome == refused(RefusalKind::malformed_entry));
+    CHECK(assembled.outcome == refused(LineRefusalKind::malformed_entry));
 }
 
 TEST_CASE("a malformed assignment line is refused") {
     CHECK(run(Selection::optimal,
               {answer("a"), ev(event::AssignmentsFollow{}), ev(event::Assignments{"x="})})
-              .outcome == refused(RefusalKind::malformed_assignment));
+              .outcome == refused(LineRefusalKind::malformed_assignment));
 }
 
 TEST_CASE("an answer set keeps its assignments") {
@@ -489,7 +494,8 @@ TEST_CASE("an event out of its place in an answer set is refused") {
                event::Entries{"b", space}},
     }));
     CAPTURE(misplaced);
-    CHECK(run(Selection::optimal, {misplaced}).outcome == refused(RefusalKind::unrecognised_line));
+    CHECK(run(Selection::optimal, {misplaced}).outcome ==
+          refused(LineRefusalKind::unrecognised_line));
 }
 
 TEST_CASE("a sink's failure stops the assembly") {

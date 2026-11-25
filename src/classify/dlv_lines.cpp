@@ -14,7 +14,7 @@ bool DlvLines::is_banner(std::string_view line) noexcept {
     return is_brace_banner(line, banner_prefix);
 }
 
-std::expected<Event, RefusalKind> DlvLines::classify(std::string_view line) {
+std::expected<Event, LineRefusalKind> DlvLines::classify(std::string_view line) {
     return brace_.classify(line);
 }
 

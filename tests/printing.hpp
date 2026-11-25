@@ -47,6 +47,13 @@ template <> struct StringMaker<mkatoms::RefusalKind> {
     }
 };
 
+// Prints a line refusal kind as the description of its refusal kind.
+template <> struct StringMaker<mkatoms::LineRefusalKind> {
+    static std::string convert(mkatoms::LineRefusalKind kind) {
+        return std::string{mkatoms::describe(mkatoms::refusal_kind(kind))};
+    }
+};
+
 // Prints an I/O failure as what failed.
 template <> struct StringMaker<mkatoms::IoFailure> {
     static std::string convert(const mkatoms::IoFailure &failure) {

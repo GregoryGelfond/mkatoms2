@@ -15,6 +15,34 @@ bool continues_character(char byte) noexcept {
 
 } // namespace
 
+RefusalKind refusal_kind(LineRefusalKind kind) noexcept {
+    switch (kind) {
+    case LineRefusalKind::unrecognised_input:
+        return RefusalKind::unrecognised_input;
+    case LineRefusalKind::contradicting_banner:
+        return RefusalKind::contradicting_banner;
+    case LineRefusalKind::unrecognised_line:
+        return RefusalKind::unrecognised_line;
+    case LineRefusalKind::malformed_entry:
+        return RefusalKind::malformed_entry;
+    case LineRefusalKind::malformed_assignment:
+        return RefusalKind::malformed_assignment;
+    case LineRefusalKind::malformed_cost:
+        return RefusalKind::malformed_cost;
+    case LineRefusalKind::cost_out_of_range:
+        return RefusalKind::cost_out_of_range;
+    case LineRefusalKind::cost_shape_changed:
+        return RefusalKind::cost_shape_changed;
+    case LineRefusalKind::cost_worsened:
+        return RefusalKind::cost_worsened;
+    case LineRefusalKind::better_after_settled:
+        return RefusalKind::better_after_settled;
+    case LineRefusalKind::unsupported_mode:
+        return RefusalKind::unsupported_mode;
+    }
+    std::unreachable();
+}
+
 std::string_view describe(RefusalKind kind) noexcept {
     switch (kind) {
     case RefusalKind::unrecognised_input:

@@ -164,7 +164,7 @@ bool is_timed_answer_header(std::string_view line) noexcept {
     return header.has_value() && header->time.has_value();
 }
 
-std::expected<Event, RefusalKind> ClaspLines::classify(std::string_view line) {
+std::expected<Event, LineRefusalKind> ClaspLines::classify(std::string_view line) {
     switch (stage_) {
     case Stage::preamble:
         return preamble_line(line);
@@ -185,7 +185,7 @@ std::expected<Event, RefusalKind> ClaspLines::classify(std::string_view line) {
 
 std::optional<Event> ClaspLines::finish() const noexcept { return std::nullopt; }
 
-std::expected<Event, RefusalKind> ClaspLines::preamble_line(std::string_view line) {
+std::expected<Event, LineRefusalKind> ClaspLines::preamble_line(std::string_view line) {
     if (line == solving_line) {
         stage_ = Stage::protocol;
         return event::Preamble{};
@@ -193,51 +193,52 @@ std::expected<Event, RefusalKind> ClaspLines::preamble_line(std::string_view lin
     return listed_event(line).value_or(event::Preamble{});
 }
 
-std::expected<Event, RefusalKind> ClaspLines::protocol_line(std::string_view line) {
+std::expected<Event, LineRefusalKind> ClaspLines::protocol_line(std::string_view line) {
     if (line == solving_line) {
-        return std::unexpected(RefusalKind::unsupported_mode);
+        return std::unexpected(LineRefusalKind::unsupported_mode);
     }
-    return listed_event(line).value_or(std::unexpected(RefusalKind::unrecognised_line));
+    return listed_event(line).value_or(std::unexpected(LineRefusalKind::unrecognised_line));
 }
 
-std::expected<Event, RefusalKind> ClaspLines::entry_line(std::string_view line) {
+std::expected<Event, LineRefusalKind> ClaspLines::entry_line(std::string_view line) {
     if (line.starts_with(clingo_family::cost_prefix)) {
-        return std::unexpected(RefusalKind::unsupported_mode);
+        return std::unexpected(LineRefusalKind::unsupported_mode);
     }
     stage_ = Stage::after_entries;
     return event::Entries{line, Separator::space};
 }
 
-std::expected<Event, RefusalKind> ClaspLines::after_entries_line(std::string_view line) {
+std::expected<Event, LineRefusalKind> ClaspLines::after_entries_line(std::string_view line) {
     stage_ = Stage::protocol;
     if (!line.starts_with(clingo_family::cost_prefix)) {
         answer_without_cost_line_ = AnswerWithoutCostLine::completed;
         return protocol_line(line);
     }
     if (answer_without_cost_line_ == AnswerWithoutCostLine::completed) {
-        return std::unexpected(RefusalKind::unsupported_mode);
+        return std::unexpected(LineRefusalKind::unsupported_mode);
     }
     return clingo_family::reported_cost(line.substr(clingo_family::cost_prefix.size()));
 }
 
-std::optional<std::expected<Event, RefusalKind>> ClaspLines::listed_event(std::string_view line) {
+std::optional<std::expected<Event, LineRefusalKind>>
+ClaspLines::listed_event(std::string_view line) {
     if (line.starts_with(progression_prefix)) {
         stage_ = Stage::protocol;
         return event::Ignorable{};
     }
     if (line.starts_with(update_prefix) || line.starts_with(consequences_prefix)) {
-        return std::unexpected(RefusalKind::unsupported_mode);
+        return std::unexpected(LineRefusalKind::unsupported_mode);
     }
     if (const std::optional<AnswerHeader> header = answer_header_of(line)) {
         return begin_answer(header->number);
     }
     if (line.starts_with(clingo_family::cost_prefix)) {
         return std::unexpected(answer_without_cost_line_ == AnswerWithoutCostLine::completed
-                                   ? RefusalKind::unsupported_mode
-                                   : RefusalKind::unrecognised_line);
+                                   ? LineRefusalKind::unsupported_mode
+                                   : LineRefusalKind::unrecognised_line);
     }
     if (line.starts_with(clingo_family::answer_prefix)) {
-        return std::unexpected(RefusalKind::unrecognised_line);
+        return std::unexpected(LineRefusalKind::unrecognised_line);
     }
     std::optional<Event> conclusion = conclusion_of(line);
     if (!conclusion) {
@@ -248,7 +249,7 @@ std::optional<std::expected<Event, RefusalKind>> ClaspLines::listed_event(std::s
     return *std::move(conclusion);
 }
 
-std::expected<Event, RefusalKind> ClaspLines::summary_line(std::string_view line) {
+std::expected<Event, LineRefusalKind> ClaspLines::summary_line(std::string_view line) {
     const PreviousLine previous = std::exchange(previous_line_, PreviousLine::other);
     return summary_line_event(line).transform([previous](Event classified) -> Event {
         if (previous == PreviousLine::optimum &&
@@ -259,12 +260,12 @@ std::expected<Event, RefusalKind> ClaspLines::summary_line(std::string_view line
     });
 }
 
-std::expected<Event, RefusalKind> ClaspLines::summary_line_event(std::string_view line) {
+std::expected<Event, LineRefusalKind> ClaspLines::summary_line_event(std::string_view line) {
     if (line.empty()) {
         return event::Postamble{};
     }
     if (starts_or_concludes(line)) {
-        return std::unexpected(RefusalKind::unsupported_mode);
+        return std::unexpected(LineRefusalKind::unsupported_mode);
     }
     if (const std::optional<Statistic> statistic = statistic_of(line)) {
         return summary_statistic(statistic->key, statistic->value);
@@ -273,8 +274,8 @@ std::expected<Event, RefusalKind> ClaspLines::summary_line_event(std::string_vie
     return event::Postamble{};
 }
 
-std::expected<Event, RefusalKind> ClaspLines::summary_statistic(std::string_view key,
-                                                                std::string_view value) {
+std::expected<Event, LineRefusalKind> ClaspLines::summary_statistic(std::string_view key,
+                                                                    std::string_view value) {
     const std::optional<Meaning> meaning = meaning_of(key);
     if (!meaning) {
         return event::Postamble{};
@@ -291,18 +292,18 @@ std::expected<Event, RefusalKind> ClaspLines::summary_statistic(std::string_view
     case Meaning::optimisation:
         return event::OptimisationReported{};
     case Meaning::consequence_mode:
-        return std::unexpected(RefusalKind::unsupported_mode);
+        return std::unexpected(LineRefusalKind::unsupported_mode);
     }
     std::unreachable();
 }
 
-std::expected<Event, RefusalKind> ClaspLines::model_count(std::string_view count) const {
+std::expected<Event, LineRefusalKind> ClaspLines::model_count(std::string_view count) const {
     if (clingo_family::decimal(count)) {
         return event::SearchExhausted{};
     }
     if (!count.ends_with(more_models_mark) ||
         !clingo_family::decimal(count.substr(0, count.size() - more_models_mark.size()))) {
-        return std::unexpected(RefusalKind::unrecognised_line);
+        return std::unexpected(LineRefusalKind::unrecognised_line);
     }
     if (stage_ == Stage::incomplete_run_summary) {
         return event::Postamble{};
@@ -310,10 +311,10 @@ std::expected<Event, RefusalKind> ClaspLines::model_count(std::string_view count
     return event::SearchStoppedAtLimit{};
 }
 
-std::expected<Event, RefusalKind>
+std::expected<Event, LineRefusalKind>
 ClaspLines::detailed_statistics_line(std::string_view line) const {
     if (starts_or_concludes(line)) {
-        return std::unexpected(RefusalKind::unsupported_mode);
+        return std::unexpected(LineRefusalKind::unsupported_mode);
     }
     return event::Postamble{};
 }

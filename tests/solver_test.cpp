@@ -24,7 +24,7 @@ namespace {
 namespace event = mkatoms::event;
 using mkatoms::Classifier;
 using mkatoms::Event;
-using mkatoms::RefusalKind;
+using mkatoms::LineRefusalKind;
 using mkatoms::Solver;
 using enum mkatoms::Separator;
 
@@ -166,7 +166,7 @@ TEST_CASE("another solver's banner after the conclusion is refused") {
                                   event::AnswerBegins{}, event::Entries{"a", space},
                                   event::Satisfiable{}, event::Postamble{},
                                   event::SearchExhausted{}, event::Postamble{},
-                                  std::unexpected(RefusalKind::unsupported_mode)});
+                                  std::unexpected(LineRefusalKind::unsupported_mode)});
 }
 
 TEST_CASE("a banner in the detailed statistics is refused as unsupported") {
@@ -176,26 +176,26 @@ TEST_CASE("a banner in the detailed statistics is refused as unsupported") {
                                       "clingo version 5.8.2"}) ==
           std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::Unsatisfiable{},
                                   event::Postamble{}, event::SearchExhausted{}, event::Postamble{},
-                                  std::unexpected(RefusalKind::unsupported_mode)});
+                                  std::unexpected(LineRefusalKind::unsupported_mode)});
 }
 
 TEST_CASE("a banner after the first non-blank line is refused wherever it stands") {
     Classifier in_preamble{Solver::wasp};
     CHECK(classify_lines(in_preamble, {"WASP 2.0", "", "DLV 2.1.2"}) ==
           std::vector<Classified>{event::Preamble{}, event::Preamble{},
-                                  std::unexpected(RefusalKind::unsupported_mode)});
+                                  std::unexpected(LineRefusalKind::unsupported_mode)});
     Classifier as_entry_line{Solver::clingo};
     CHECK(classify_lines(as_entry_line, {"clingo version 5.8.2", "Solving...",
                                          "Answer: 1 (Time: 0.000s)", "clingo version 5.8.2"}) ==
           std::vector<Classified>{event::Preamble{}, event::Preamble{}, event::AnswerBegins{},
-                                  std::unexpected(RefusalKind::unsupported_mode)});
+                                  std::unexpected(LineRefusalKind::unsupported_mode)});
     Classifier after_entries{Solver::zetesis};
     CHECK(classify_lines(after_entries,
                          {"zetesis 0.8.0 | Copyright (c) 2026 Gregory Gelfond | MIT License",
                           "Answer: 1", "a", "clingcon version 5.2.1"}) ==
           std::vector<Classified>{event::Preamble{}, event::SettledAnswersFollow{},
                                   event::Entries{"a", space},
-                                  std::unexpected(RefusalKind::unsupported_mode)});
+                                  std::unexpected(LineRefusalKind::unsupported_mode)});
 }
 
 TEST_CASE("an entry line that begins like a banner is read as entries") {

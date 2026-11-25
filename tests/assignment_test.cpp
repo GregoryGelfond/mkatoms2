@@ -14,10 +14,10 @@
 namespace {
 
 using mkatoms::Assignment;
-using mkatoms::RefusalKind;
+using mkatoms::LineRefusalKind;
 
 // Splits an assignment line, giving its assignments or the refusal.
-std::expected<std::vector<Assignment>, RefusalKind> split(std::string_view line) {
+std::expected<std::vector<Assignment>, LineRefusalKind> split(std::string_view line) {
     std::vector<Assignment> assignments;
     return mkatoms::split_assignments(line, assignments).transform([&assignments] {
         return assignments;
@@ -47,7 +47,7 @@ TEST_CASE("malformed assignments are refused") {
         GENERATE("x=", "x=1a", "=1", "x", "x=1 ", " x=1", "x=1  y=3", "x==1", "x=--1", "x=-",
                  "x=1=2", "X=1", "x=+1", "f(=1", "x=1,y=3", "x =1", "x= 1", "x=1\ty=3");
     CAPTURE(line);
-    CHECK(split(line) == std::unexpected(RefusalKind::malformed_assignment));
+    CHECK(split(line) == std::unexpected(LineRefusalKind::malformed_assignment));
 }
 
 TEST_CASE("splitting assignments replaces those held before") {
