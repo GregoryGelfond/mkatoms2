@@ -283,3 +283,15 @@ The registry of the names mkatoms uses: one concept, one name.
 - **usage** (`usage_text`): the synopsis of the command line and its command-line options, which
   `--help` prints.
 - **version text** (`version_text`): `mkatoms 3.0.0`, the line that `--version` prints.
+- **command**: the program `mkatoms`, which answers a command line's request: it transcribes
+  standard input to standard output, or prints the usage or the version text, then ends with a
+  diagnostic, if one is due, and its exit status.
+- **diagnostic**: a line on standard error, `mkatoms: ` and a message: what an inconclusive run
+  lacks, as its status states it; a refusal, as `line N: `, the description of its kind and, unless
+  it is empty, `: ` and its excerpt; a usage error, followed by the line `Try 'mkatoms --help'.`;
+  or an I/O failure, as it states what failed.
+- **exit status** (`ExitStatus`): how a run of the command ends: `0` (`ExitStatus::success`) for a
+  conclusive run, or for the usage or the version text printed; `1` (`ExitStatus::inconclusive`) for
+  an inconclusive run; `2` (`ExitStatus::usage_error`); `3` (`ExitStatus::refused`), which says
+  that any output written before the refusal must not be trusted; and `4`
+  (`ExitStatus::io_failure`).

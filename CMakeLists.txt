@@ -44,5 +44,9 @@ target_include_directories(mkatoms_cli PUBLIC app)
 target_compile_definitions(mkatoms_cli PRIVATE MKATOMS_VERSION="${PROJECT_VERSION}")
 target_link_libraries(mkatoms_cli PUBLIC mkatoms PRIVATE mkatoms_warnings)
 
+add_executable(mkatoms_command app/main.cpp)
+set_target_properties(mkatoms_command PROPERTIES OUTPUT_NAME mkatoms)
+target_link_libraries(mkatoms_command PRIVATE mkatoms_cli mkatoms_warnings)
+
 enable_testing()
 add_subdirectory(tests)
