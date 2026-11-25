@@ -6,13 +6,13 @@
 #include "mkatoms/event.hpp"
 #include "mkatoms/refusal.hpp"
 #include "printing.hpp" // IWYU pragma: keep
+#include "transcribing.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
 #include <expected>
-#include <filesystem>
 #include <optional>
 #include <ranges>
 #include <string>
@@ -28,15 +28,10 @@ using mkatoms::RefusalKind;
 using mkatoms::Solver;
 using enum mkatoms::Separator;
 
-// Returns the cases recorded from a solver, one per case directory, such as clingo/enumeration.
-std::vector<std::string> recorded_cases(Solver solver) {
-    const std::string name{mkatoms::solver_name(solver)};
-    return std::filesystem::directory_iterator{std::filesystem::path{MKATOMS_TRANSCRIPTS_DIR} /
-                                               name} |
-           std::views::filter(
-               [](const std::filesystem::directory_entry &entry) { return entry.is_directory(); }) |
-           std::views::transform([&name](const std::filesystem::directory_entry &entry) {
-               return name + "/" + entry.path().filename().string();
+// Returns the cases recorded from a solver, such as clingo/enumeration.
+std::vector<std::string> cases_recorded_from(Solver solver) {
+    return recorded_cases() | std::views::filter([solver](const std::string &recorded_case) {
+               return recorded_solver(recorded_case) == solver;
            }) |
            std::ranges::to<std::vector>();
 }
@@ -81,7 +76,7 @@ TEST_CASE("a banner with any dotted version recognises its solver") {
 TEST_CASE("every recorded banner recognises its solver") {
     const Solver solver =
         GENERATE(Solver::clingo, Solver::clingcon, Solver::zetesis, Solver::dlv, Solver::wasp);
-    const std::vector<std::string> cases = recorded_cases(solver);
+    const std::vector<std::string> cases = cases_recorded_from(solver);
     CHECK_FALSE(cases.empty());
     const std::vector<std::string> misread =
         cases | std::views::filter([solver](const std::string &recorded_case) {

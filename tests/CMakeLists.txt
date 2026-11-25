@@ -1,6 +1,8 @@
 include("${PROJECT_SOURCE_DIR}/cmake/test-dependencies.cmake")
 include(Catch)
 
+add_subdirectory(oracle)
+
 add_executable(mkatoms_tests
     answer_set_test.cpp
     assembler_property_test.cpp
@@ -14,11 +16,13 @@ add_executable(mkatoms_tests
     command_line_test.cpp
     command_test.cpp
     cost_test.cpp
+    differential_test.cpp
     entry_property_test.cpp
     entry_test.cpp
     escaped_test.cpp
     io_test.cpp
     refusal_test.cpp
+    running.cpp
     separated_test.cpp
     solver_test.cpp
     streaming.cpp
@@ -32,8 +36,9 @@ add_executable(mkatoms_tests
 target_include_directories(mkatoms_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(mkatoms_tests PRIVATE
     MKATOMS_TRANSCRIPTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/transcripts"
-    MKATOMS_BINARY="$<TARGET_FILE:mkatoms_command>")
-add_dependencies(mkatoms_tests mkatoms_command)
+    MKATOMS_BINARY="$<TARGET_FILE:mkatoms_command>"
+    MKATOMS220_BINARY="$<TARGET_FILE:mkatoms220>")
+add_dependencies(mkatoms_tests mkatoms_command mkatoms220)
 target_link_libraries(mkatoms_tests PRIVATE
     mkatoms mkatoms_cli mkatoms_warnings Catch2::Catch2WithMain rapidcheck)
 # A test that runs for a minute fails, rather than stalling the suite.

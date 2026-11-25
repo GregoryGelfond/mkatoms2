@@ -23,12 +23,14 @@ mypy = "*"
 [target.linux-64.dependencies]
 gxx = "16.2.*"
 
-# The g++ with libstdc++ that the gcc preset builds with.
+# The g++ with libstdc++ and the gcc that the gcc presets build with.
 [target.osx-arm64.activation.env]
 MKATOMS_GXX = "/opt/homebrew/bin/g++-16"
+MKATOMS_GCC = "/opt/homebrew/bin/gcc-16"
 
 [target.linux-64.activation.env]
 MKATOMS_GXX = "$CONDA_PREFIX/bin/g++"
+MKATOMS_GCC = "$CONDA_PREFIX/bin/gcc"
 
 [tasks]
 test-clang = "cmake --preset clang-libcxx-debug && cmake --build --preset clang-libcxx-debug && ctest --preset clang-libcxx-debug"

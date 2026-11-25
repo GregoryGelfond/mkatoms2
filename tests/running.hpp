@@ -1,0 +1,51 @@
+#ifndef MKATOMS_TESTS_RUNNING_HPP
+#define MKATOMS_TESTS_RUNNING_HPP
+
+#include "mkatoms/lifetime.hpp"
+
+#include <filesystem>
+#include <string>
+#include <string_view>
+
+// A directory of temporary files, removed with its files when it goes.
+class TemporaryDirectory {
+  public:
+    // Makes a new, empty directory.
+    TemporaryDirectory();
+
+    // Removes the directory and its files.
+    ~TemporaryDirectory();
+    TemporaryDirectory(const TemporaryDirectory &) = delete;
+    TemporaryDirectory(TemporaryDirectory &&) = delete;
+    TemporaryDirectory &operator=(const TemporaryDirectory &) = delete;
+    TemporaryDirectory &operator=(TemporaryDirectory &&) = delete;
+
+    // Returns the path of a file in the directory.
+    [[nodiscard]] std::filesystem::path file(std::string_view name) const;
+
+    // Returns the path of the directory.
+    [[nodiscard]] const std::filesystem::path &path() const noexcept MKATOMS_LIFETIME_BOUND;
+
+  private:
+    std::filesystem::path path_;
+};
+
+// What a run of a program gave: its exit status, and what it wrote to standard output and to
+// standard error.
+struct Run {
+    int exit_status;
+    std::string output;
+    std::string diagnostics;
+};
+
+// Returns a path quoted for the shell.
+std::string shell_quoted(const std::filesystem::path &path);
+
+// Runs a shell command, and returns the status it exits with.
+int exit_status_of(const std::string &command);
+
+// Runs a program with arguments on a file as its standard input, keeping what it writes.
+Run run_program(const std::filesystem::path &program, std::string_view arguments,
+                const std::filesystem::path &input);
+
+#endif // MKATOMS_TESTS_RUNNING_HPP

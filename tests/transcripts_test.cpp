@@ -11,18 +11,13 @@
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/generators/catch_generators_range.hpp>
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <expected>
-#include <filesystem>
-#include <optional>
-#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <variant>
-#include <vector>
 
 namespace {
 
@@ -44,9 +39,6 @@ constexpr std::array expectations{
     Expectation{Selection::every_reported, "expected-all.txt", "expected-status-all"},
 };
 
-// The directory of the cases that no solver recorded.
-constexpr std::string_view synthetic_cases = "synthetic";
-
 // A read size that splits most lines of a transcript across reads.
 constexpr std::size_t small_chunk_bytes = 7;
 
@@ -56,43 +48,6 @@ struct Reading {
     std::string output;
     std::string result;
 };
-
-// Whether a directory entry is a directory.
-bool is_directory(const std::filesystem::directory_entry &entry) { return entry.is_directory(); }
-
-// Returns the cases recorded in a directory of cases, such as clingo/opt, one per directory.
-std::vector<std::string> cases_in(const std::filesystem::path &directory) {
-    const std::string name = directory.filename().string();
-    return std::filesystem::directory_iterator{directory} | std::views::filter(is_directory) |
-           std::views::transform([&name](const std::filesystem::directory_entry &entry) {
-               return name + "/" + entry.path().filename().string();
-           }) |
-           std::ranges::to<std::vector>();
-}
-
-// Returns every recorded case, such as clingo/opt, in order.
-std::vector<std::string> recorded_cases() {
-    std::vector<std::string> cases =
-        std::filesystem::directory_iterator{std::filesystem::path{MKATOMS_TRANSCRIPTS_DIR}} |
-        std::views::filter(is_directory) |
-        std::views::transform([](const std::filesystem::directory_entry &directory) {
-            return cases_in(directory.path());
-        }) |
-        std::views::join | std::ranges::to<std::vector>();
-    std::ranges::sort(cases);
-    return cases;
-}
-
-// Returns the solver a case was recorded from, which only a synthetic case has none of.
-std::optional<mkatoms::Solver> recorded_solver(std::string_view recorded_case) {
-    const std::string_view directory = recorded_case.substr(0, recorded_case.find('/'));
-    if (directory == synthetic_cases) {
-        return std::nullopt;
-    }
-    const std::optional<mkatoms::Solver> solver = mkatoms::solver_named(directory);
-    REQUIRE(solver.has_value());
-    return solver;
-}
 
 // Returns a status as a status file spells it.
 std::string_view status_text(Status status) {
