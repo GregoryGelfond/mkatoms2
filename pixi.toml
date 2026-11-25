@@ -2,6 +2,7 @@
 name = "mkatoms"
 channels = ["conda-forge"]
 platforms = ["osx-arm64", "linux-64"]
+requires-pixi = ">=0.82.0"
 
 [dependencies]
 clangxx = "==23.1.6"
