@@ -18,8 +18,8 @@ The registry of the names mkatoms uses: one concept, one name.
 - **byte sink** (`ByteSink`): takes the bytes written to it, delivering each write before it
   returns. A **file sink** (`FileSink`) writes them to a C stream, such as standard output, and
   flushes them.
-- **I/O chunk** (`io_chunk_bytes`): how many bytes are read at a time, and how many bytes of output
-  are gathered for a write.
+- **I/O chunk** (`io_chunk_bytes`): the most bytes read at a time, and how many bytes of output
+  gather before a write is due.
 - **clingo family**: clingo, clingcon and zetesis, which begin each answer set with an answer
   header and state their conclusion with a status word.
 - **DLV family**: DLV 2 and WASP, which print each answer set as a brace line and state a

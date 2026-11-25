@@ -39,8 +39,7 @@ struct TermRefusal {
 // The most bytes of a refused line or term that a refusal's excerpt holds.
 inline constexpr std::size_t excerpt_bytes = 80;
 
-// Returns the start of a refused line or term that its excerpt holds: at most excerpt_bytes bytes,
-// ending at a UTF-8 character boundary.
+// Returns the start of a refused line or term that its excerpt holds, cut at a character boundary.
 [[nodiscard]] std::string_view excerpt_of(std::string_view text MKATOMS_LIFETIME_BOUND) noexcept;
 
 // A statement that the transcript cannot be read, at the line where reading stopped.

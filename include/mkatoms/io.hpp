@@ -22,7 +22,7 @@ struct IoFailure {
     friend bool operator==(const IoFailure &, const IoFailure &) = default;
 };
 
-// How many bytes are read at a time, and how many bytes of output are gathered for a write.
+// The most bytes read at a time, and how many bytes of output gather before a write is due.
 inline constexpr std::size_t io_chunk_bytes = 1U << 20U;
 
 // Gives the bytes of a transcript, a read at a time.
@@ -46,7 +46,7 @@ class ByteSink {
 // Gives the bytes of a C stream, such as standard input, as they arrive.
 class FileSource final : public ByteSource {
   public:
-    // Gives the bytes of file, which stays open while this source reads it.
+    // Gives the bytes of file, unread through stdio, which stays open while this source reads it.
     explicit FileSource(std::FILE &file MKATOMS_LIFETIME_BOUND) noexcept;
 
     // Reads the bytes the stream has ready into the front of buffer, retrying an interrupted read.
@@ -94,7 +94,7 @@ class LineReader {
     // Returns the unread bytes as the last line, which no newline ends; none if there are none.
     std::optional<std::string_view> take_last_line() noexcept;
 
-    // Returns the unread bytes up to end as the next line, and resumes reading at resume.
+    // Returns the unread bytes up to end as the next line, numbering it, and resumes at resume.
     std::string_view take_line(std::size_t end, std::size_t resume) noexcept;
 
     // Reads more of the input after the unread bytes, noting its end.

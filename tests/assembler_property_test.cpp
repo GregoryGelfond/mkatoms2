@@ -48,8 +48,7 @@ struct ReportedAnswerSet {
     Role role;
 };
 
-// A generated optimisation run: its protocol and the answer sets it reports in order, before a
-// proven optimum.
+// A generated optimisation run: its protocol, and the answer sets it reports before its proof.
 struct GeneratedRun {
     Protocol protocol;
     std::vector<ReportedAnswerSet> answer_sets;

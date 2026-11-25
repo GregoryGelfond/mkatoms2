@@ -43,7 +43,7 @@ TEST_CASE("an excerpt holds the whole of a text of at most 80 bytes") {
     CHECK(mkatoms::excerpt_of(text) == text);
 }
 
-TEST_CASE("an excerpt holds the first 80 bytes of a longer text") {
+TEST_CASE("an excerpt of a longer ASCII text holds its first 80 bytes") {
     CHECK(mkatoms::excerpt_of(std::string(excerpt_bytes + 1, 'x')) ==
           std::string(excerpt_bytes, 'x'));
 }

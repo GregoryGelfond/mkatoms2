@@ -123,7 +123,7 @@ TEST_CASE("empty input reaches no conclusion") {
     CHECK(empty.output.empty());
 }
 
-TEST_CASE("text that is not solver output is refused at its first line") {
+TEST_CASE("text that is not solver output is refused at its first non-blank line") {
     const auto [text, line] = GENERATE(table<std::string_view, std::uint64_t>({
         {"a :- not b.\nb :- not a.\n", 1},
         {"\n\na :- not b.\nb :- not a.\n", 3},
@@ -195,7 +195,7 @@ TEST_CASE("a named solver that another solver's banner contradicts is refused") 
           refused(1, RefusalKind::contradicting_banner, "clingo version 5.8.2"));
 }
 
-TEST_CASE("a named solver is not contradicted by a first line that is not a banner") {
+TEST_CASE("a named solver is not contradicted by a first non-blank line that is not a banner") {
     CHECK(transcribed("Answer: 1 (Time: 0.000s)\na\nSATISFIABLE\n", {.solver = Solver::clingo})
               .result == Report{{Status::conclusive, 1}, Solver::clingo});
 }

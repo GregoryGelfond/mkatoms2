@@ -10,6 +10,7 @@
 #include "mkatoms/solver.hpp"
 #include "mkatoms/view.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <optional>
@@ -23,17 +24,17 @@ namespace mkatoms {
 
 namespace {
 
-// Returns the solver that the named solver or a transcript's first line gives, or refuses the line.
-std::expected<Solver, RefusalKind> solver_for(std::string_view first_line,
+// Returns the named solver unless a banner contradicts it, or else the one recognised, or refuses.
+std::expected<Solver, RefusalKind> solver_for(std::string_view first_non_blank_line,
                                               std::optional<Solver> named) {
     if (!named) {
-        const std::optional<Solver> recognised = recognise(first_line);
+        const std::optional<Solver> recognised = recognise(first_non_blank_line);
         if (!recognised) {
             return std::unexpected(RefusalKind::unrecognised_input);
         }
         return *recognised;
     }
-    const std::optional<Solver> banner = solver_of_banner(first_line);
+    const std::optional<Solver> banner = solver_of_banner(first_non_blank_line);
     if (banner && *banner != *named) {
         return std::unexpected(RefusalKind::contradicting_banner);
     }
@@ -45,7 +46,7 @@ bool calls_for_no_models(const Outcome &outcome) noexcept {
     return outcome.status == Status::conclusive && outcome.emitted == 0;
 }
 
-// Renders the answer sets an assembler emits, numbered from 1, and writes them a chunk at a time.
+// Renders the answer sets an assembler emits, numbered from 1, writing each chunk that gathers.
 class RenderingSink final : public AnswerSink {
   public:
     // Renders answer sets as a view writes them, for output.
@@ -109,7 +110,7 @@ class FlushingSource final : public ByteSource {
     RenderingSink *sink_; // never null
 };
 
-// Transcribes a transcript's lines into an assembler, with the classifier its first line picks.
+// Transcribes a transcript into an assembler, with the classifier its first non-blank line picks.
 class Transcription {
   public:
     // Transcribes the transcript that input gives into assembler, as the named solver's if any.
@@ -121,7 +122,7 @@ class Transcription {
 
     // Reads the transcript to its end, returning the run's report or the failure that stopped it.
     std::expected<Report, Failure> run() {
-        return first_line().and_then([this](std::optional<std::string_view> line) {
+        return first_non_blank_line().and_then([this](std::optional<std::string_view> line) {
             return line ? begin_transcript(*line).and_then([this] { return transcribe_rest(); })
                         : end();
         });
@@ -140,8 +141,8 @@ class Transcription {
             .transform_error([](const IoFailure &failure) { return Failure{failure}; });
     }
 
-    // Returns the transcript's first line, past the blank lines before it, or none if it has none.
-    std::expected<std::optional<std::string_view>, Failure> first_line() {
+    // Returns the first non-blank line, past the blank lines before it, or none if there is none.
+    std::expected<std::optional<std::string_view>, Failure> first_non_blank_line() {
         for (;;) {
             std::expected<std::optional<std::string_view>, Failure> line = next_line();
             if (!line || !*line || !(*line)->empty()) {
@@ -150,7 +151,8 @@ class Transcription {
         }
     }
 
-    // Begins the transcript at its first line: picks the classifier it names, then transcribes it.
+    // Begins at the first non-blank line: picks the classifier, the named solver's unless the line
+    // is a contradicting banner, then transcribes the line.
     std::expected<void, Failure> begin_transcript(std::string_view line) {
         return solver_for(line, named_)
             .transform([this](Solver solver) { classifier_.emplace(solver); })
@@ -221,7 +223,7 @@ class Transcription {
     LineReader reader_;
     Assembler *assembler_; // never null
     std::optional<Solver> named_;
-    std::optional<Classifier> classifier_; // picked at the transcript's first line
+    std::optional<Classifier> classifier_; // picked at the first non-blank line
     std::string excerpt_;                  // of the last line read
 };
 

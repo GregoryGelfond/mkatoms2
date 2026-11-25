@@ -22,7 +22,6 @@ namespace {
 using mkatoms::AnswerSet;
 using mkatoms::Form;
 using mkatoms::Marker;
-using mkatoms::RefusalKind;
 using mkatoms::TermRefusal;
 using mkatoms::ViewOptions;
 using mkatoms::Wrapping;
