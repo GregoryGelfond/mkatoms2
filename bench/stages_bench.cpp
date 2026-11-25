@@ -13,8 +13,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <format>
+#include <memory>
+#include <ostream>
 #include <ranges>
+#include <regex>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -117,27 +120,63 @@ void transcribe_stage(benchmark::State &state, TranscriptShape shape, std::size_
     state.SetBytesProcessed(state.iterations() * counted_bytes(transcript.size()));
 }
 
-// Returns load averages as Google Benchmark writes them: to two decimals, separated by commas.
-std::string load_averages(const std::vector<double> &loads) {
-    return loads | std::views::transform([](double load) { return std::format("{:.2f}", load); }) |
-           std::views::join_with(std::string_view{", "}) | std::ranges::to<std::string>();
+// The heading of the CPU caches in Google Benchmark's console context; the lines after it that
+// begin with two spaces list the caches.
+constexpr std::string_view caches_heading = "CPU Caches:";
+
+// Returns a line of Google Benchmark's console context without the CPU frequency figure that
+// follows the number of CPUs, as in "Run on (14 X 24 MHz CPU s)".
+std::string without_frequency(std::string_view line) {
+    return std::regex_replace(std::string{line}, std::regex{R"(^(Run on \(\d+) X [0-9.]+ MHz)"},
+                              "$1");
 }
 
-// Reports in Google Benchmark's plain console format, with only the context known to be true: the
-// program, the number of CPUs and the load averages.
-class TrueContextReporter final : public benchmark::ConsoleReporter {
+// Returns Google Benchmark's console context without its CPU frequency figure and its CPU caches.
+std::string true_context(std::string_view context) {
+    return context | std::views::split('\n') |
+           std::views::transform([](const auto &line) { return std::string_view{line}; }) |
+           std::views::chunk_by([](std::string_view /*line*/, std::string_view next) {
+               return next.starts_with("  ");
+           }) |
+           std::views::filter([](const auto &lines) { return lines.front() != caches_heading; }) |
+           std::views::join | std::views::transform(without_frequency) |
+           std::views::join_with('\n') | std::ranges::to<std::string>();
+}
+
+// Reports as Google Benchmark's default display reporter does, without the CPU frequency figure and
+// the CPU caches of its console context.
+class TrueContextReporter final : public benchmark::BenchmarkReporter {
   public:
-    TrueContextReporter() : ConsoleReporter{OO_None} {}
+    TrueContextReporter() : reporter_{benchmark::CreateDefaultDisplayReporter()} {}
 
     bool ReportContext(const Context &context) override {
-        name_field_width_ = context.name_field_width;
-        printed_header_ = false;
-        prev_counters_.clear();
-        GetErrorStream() << std::format("Running {}\nRun on {} CPUs\nLoad Average: {}\n",
-                                        Context::executable_name, context.cpu_info.num_cpus,
-                                        load_averages(context.cpu_info.load_avg));
-        return true;
+        if (dynamic_cast<benchmark::ConsoleReporter *>(reporter_.get()) == nullptr) {
+            return reporter_->ReportContext(context);
+        }
+        std::ostream &errors = reporter_->GetErrorStream();
+        std::ostringstream written;
+        reporter_->SetErrorStream(&written);
+        const bool reported = reporter_->ReportContext(context);
+        reporter_->SetErrorStream(&errors);
+        errors << true_context(written.str());
+        return reported;
     }
+
+    void ReportRunsConfig(double min_time, bool has_explicit_iters,
+                          benchmark::IterationCount iters) override {
+        reporter_->ReportRunsConfig(min_time, has_explicit_iters, iters);
+    }
+
+    void ReportRuns(const std::vector<Run> &report) override { reporter_->ReportRuns(report); }
+
+    void Finalize() override { reporter_->Finalize(); }
+
+    void List(const std::vector<benchmark::internal::BenchmarkInstance> &benchmarks) override {
+        reporter_->List(benchmarks);
+    }
+
+  private:
+    std::unique_ptr<benchmark::BenchmarkReporter> reporter_;
 };
 
 } // namespace
