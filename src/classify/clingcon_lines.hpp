@@ -28,6 +28,7 @@ class ClingconLines {
     // Where the classifier stands in the lines clingcon prints after an answer set's entry line.
     enum class Block : std::uint8_t {
         outside,           // where none of clingcon's own lines may follow
+        entry_line,        // after an answer header, whose entry line comes next, whatever it is
         after_entries,     // after an entry line, which Assignment: may follow
         assignment_line,   // after Assignment:, whose assignment line comes next
         after_assignments, // after an assignment line, which a cost line may follow

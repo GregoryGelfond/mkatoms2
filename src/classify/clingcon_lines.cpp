@@ -39,6 +39,8 @@ std::expected<Event, RefusalKind> ClingconLines::classify(std::string_view line)
     switch (block_) {
     case Block::outside:
         return outside_line(line);
+    case Block::entry_line:
+        return clasp_line(line);
     case Block::after_entries:
         return after_entries_line(line);
     case Block::assignment_line:
@@ -69,6 +71,10 @@ std::expected<Event, RefusalKind> ClingconLines::clasp_line(std::string_view lin
 }
 
 ClingconLines::Block ClingconLines::block_after(const Event &event) noexcept {
+    if (std::holds_alternative<event::AnswerBegins>(event) ||
+        std::holds_alternative<event::SettledAnswersFollow>(event)) {
+        return Block::entry_line;
+    }
     if (std::holds_alternative<event::Entries>(event)) {
         return Block::after_entries;
     }

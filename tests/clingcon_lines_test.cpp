@@ -38,6 +38,19 @@ ClingconLines after_preamble() {
 
 } // namespace
 
+TEST_CASE("the line after a clingcon answer header is its entry line whatever it is") {
+    const std::string_view line = GENERATE("Cost: 1", "Assignment:");
+    CAPTURE(line);
+    ClingconLines first = after_preamble();
+    CHECK(classify_lines(first, {"Answer: 1 (Time: 0.000s)", line}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{line, space}});
+    ClingconLines restarted = after_preamble();
+    CHECK(classify_lines(restarted,
+                         {"Answer: 1 (Time: 0.000s)", "a", "Answer: 1 (Time: 0.000s)", line}) ==
+          std::vector<Classified>{event::AnswerBegins{}, event::Entries{"a", space},
+                                  event::SettledAnswersFollow{}, event::Entries{line, space}});
+}
+
 TEST_CASE("an assignment block follows the entry line") {
     ClingconLines classifier = after_preamble();
     CHECK(classify_lines(classifier,
