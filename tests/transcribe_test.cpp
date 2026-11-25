@@ -57,6 +57,9 @@ constexpr std::string_view worse_cost_at_end = "DLV 2.1.2\n"
                                                "{b}\n"
                                                "COST 2@1\n";
 
+// The two bytes of é in UTF-8.
+constexpr std::string_view e_acute = "\xC3\xA9";
+
 // What the plain view writes for an answer set of the atom a.
 constexpr std::string_view rendered_answer_set = "a\n::endmodel\n";
 
@@ -105,6 +108,12 @@ TEST_CASE("text that is not solver output is refused at its first line") {
     CAPTURE(text);
     CHECK(transcribed(std::string{text}).result ==
           refused(line, RefusalKind::unrecognised_input, "a :- not b."));
+}
+
+TEST_CASE("the excerpt of a refused line ends at a character boundary") {
+    const std::string before(mkatoms::excerpt_bytes - 1, 'x');
+    CHECK(transcribed(before + std::string{e_acute} + "\n").result ==
+          refused(1, RefusalKind::unrecognised_input, before));
 }
 
 TEST_CASE("a second transcript after the first is refused") {

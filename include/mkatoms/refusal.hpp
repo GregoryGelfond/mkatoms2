@@ -1,6 +1,8 @@
 #ifndef MKATOMS_REFUSAL_HPP
 #define MKATOMS_REFUSAL_HPP
 
+#include "mkatoms/lifetime.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -37,11 +39,15 @@ struct TermRefusal {
 // The most bytes of a refused line or term that a refusal's excerpt holds.
 inline constexpr std::size_t excerpt_bytes = 80;
 
+// Returns the start of a refused line or term that its excerpt holds: at most excerpt_bytes bytes,
+// ending at a UTF-8 character boundary.
+[[nodiscard]] std::string_view excerpt_of(std::string_view text MKATOMS_LIFETIME_BOUND) noexcept;
+
 // A statement that the transcript cannot be read, at the line where reading stopped.
 struct Refusal {
     std::uint64_t line;
     RefusalKind kind;
-    std::string excerpt; // the refused line or term, cut to its first excerpt_bytes bytes
+    std::string excerpt; // the start of the refused line or term, as excerpt_of gives it
 
     friend bool operator==(const Refusal &, const Refusal &) = default;
 };

@@ -2,10 +2,23 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <catch2/generators/catch_generators_range.hpp>
 
+#include <cstddef>
+#include <string>
 #include <string_view>
 
+namespace {
+
+using mkatoms::excerpt_bytes;
 using mkatoms::RefusalKind;
+
+// Characters of two, three and four bytes in UTF-8: é, € and an emoji.
+constexpr std::string_view two_byte_character = "\xC3\xA9";
+constexpr std::string_view three_byte_character = "\xE2\x82\xAC";
+constexpr std::string_view four_byte_character = "\xF0\x9F\x98\x80";
+
+} // namespace
 
 TEST_CASE("each refusal kind is described by its own phrase") {
     const auto [kind, phrase] = GENERATE(table<RefusalKind, std::string_view>({
@@ -23,4 +36,32 @@ TEST_CASE("each refusal kind is described by its own phrase") {
         {RefusalKind::shown_term_as_fact, "shown term cannot be written as a fact"},
     }));
     CHECK(mkatoms::describe(kind) == phrase);
+}
+
+TEST_CASE("an excerpt holds the whole of a text of at most 80 bytes") {
+    const std::string text(excerpt_bytes, 'x');
+    CHECK(mkatoms::excerpt_of(text) == text);
+}
+
+TEST_CASE("an excerpt holds the first 80 bytes of a longer text") {
+    CHECK(mkatoms::excerpt_of(std::string(excerpt_bytes + 1, 'x')) ==
+          std::string(excerpt_bytes, 'x'));
+}
+
+TEST_CASE("an excerpt never ends inside a UTF-8 character") {
+    const std::string_view character =
+        GENERATE(two_byte_character, three_byte_character, four_byte_character);
+    const std::size_t bytes_before_cut = GENERATE_COPY(range(std::size_t{1}, character.size()));
+    CAPTURE(character.size(), bytes_before_cut);
+    const std::string before(excerpt_bytes - bytes_before_cut, 'x');
+    CHECK(mkatoms::excerpt_of(before + std::string{character} + "y") == before);
+}
+
+TEST_CASE("an excerpt keeps a character that its last byte ends") {
+    const std::string_view character =
+        GENERATE(two_byte_character, three_byte_character, four_byte_character);
+    CAPTURE(character.size());
+    const std::string kept =
+        std::string(excerpt_bytes - character.size(), 'x') + std::string{character};
+    CHECK(mkatoms::excerpt_of(kept + "y") == kept);
 }

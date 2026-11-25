@@ -1,9 +1,19 @@
 #include "mkatoms/refusal.hpp"
 
+#include <cstddef>
 #include <string_view>
 #include <utility>
 
 namespace mkatoms {
+
+namespace {
+
+// Whether a byte continues a UTF-8 character, rather than beginning one.
+bool continues_character(char byte) noexcept {
+    return (static_cast<unsigned char>(byte) & 0b1100'0000U) == 0b1000'0000U;
+}
+
+} // namespace
 
 std::string_view describe(RefusalKind kind) noexcept {
     switch (kind) {
@@ -33,6 +43,17 @@ std::string_view describe(RefusalKind kind) noexcept {
         return "shown term cannot be written as a fact";
     }
     std::unreachable();
+}
+
+std::string_view excerpt_of(std::string_view text) noexcept {
+    if (text.size() <= excerpt_bytes) {
+        return text;
+    }
+    std::size_t end = excerpt_bytes;
+    while (end > 0 && continues_character(text[end])) {
+        --end;
+    }
+    return text.substr(0, end);
 }
 
 } // namespace mkatoms

@@ -126,7 +126,7 @@ class Transcription {
     // Takes in a line: before the first non-blank line, a blank one is skipped; the first picks
     // the classifier; each from it on is classified and consumed.
     std::expected<void, Failure> take(std::string_view line) {
-        excerpt_.assign(line.substr(0, excerpt_bytes));
+        excerpt_.assign(excerpt_of(line));
         if (classifier_) {
             return classify(line);
         }
@@ -178,14 +178,14 @@ class Transcription {
             return refusal(*kind, excerpt_);
         }
         if (const auto *term_refusal = std::get_if<TermRefusal>(&failure)) {
-            return refusal(RefusalKind::shown_term_as_fact, term_refusal->term);
+            return refusal(RefusalKind::shown_term_as_fact, excerpt_of(term_refusal->term));
         }
         return std::get<IoFailure>(failure);
     }
 
-    // Returns a refusal of the transcript at the last line read, quoting the start of a text.
-    [[nodiscard]] Failure refusal(RefusalKind kind, std::string_view quoted) const {
-        return Refusal{reader_.line_number(), kind, std::string{quoted.substr(0, excerpt_bytes)}};
+    // Returns a refusal of the transcript at the last line read, with an excerpt.
+    [[nodiscard]] Failure refusal(RefusalKind kind, std::string_view excerpt) const {
+        return Refusal{reader_.line_number(), kind, std::string{excerpt}};
     }
 
     LineReader reader_;

@@ -230,8 +230,9 @@ The registry of the names mkatoms uses: one concept, one name.
 - **refusal** (`Refusal`): a typed statement that the input cannot be read, with line number, kind
   and excerpt. It is at the last line read, so a refusal raised at the end of the transcript, by
   its classifier's last event, the assembler's finish or an answer set emitted there, is at its
-  last line. Its **excerpt** is the first 80 bytes (`excerpt_bytes`) of that line, or, for a
-  shown term that cannot be written as a fact, of the term. Its kinds
+  last line. Its **excerpt** (`excerpt_of`) is the start of that line, or, for a shown term that
+  cannot be written as a fact, of the term: at most 80 bytes (`excerpt_bytes`), ending at a UTF-8
+  character boundary. Its kinds
   (`RefusalKind`):
   - `unrecognised_input`: the transcript is not the output of a supported solver.
   - `contradicting_banner`: the transcript's first non-blank line is the banner of another solver
