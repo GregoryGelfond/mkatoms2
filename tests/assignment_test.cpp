@@ -7,6 +7,7 @@
 #include <catch2/generators/catch_generators.hpp>
 
 #include <expected>
+#include <ranges>
 #include <string_view>
 #include <vector>
 
@@ -38,7 +39,7 @@ TEST_CASE("a space inside a variable's string does not separate assignments") {
 }
 
 TEST_CASE("an empty assignment line has no assignments") {
-    CHECK(split("") == std::vector<Assignment>{});
+    CHECK(split("").transform(std::ranges::size) == 0U);
 }
 
 TEST_CASE("malformed assignments are refused") {

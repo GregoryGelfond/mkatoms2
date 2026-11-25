@@ -31,7 +31,9 @@ std::expected<std::vector<Entry>, RefusalKind> split(std::string_view line, Sepa
 
 } // namespace
 
-TEST_CASE("an empty line has no entries") { CHECK(split("", space) == std::vector<Entry>{}); }
+TEST_CASE("an empty line has no entries") {
+    CHECK(split("", space).transform(std::ranges::size) == 0U);
+}
 
 TEST_CASE("space-separated atoms are split") {
     CHECK(split("a b c", space) ==
