@@ -20,6 +20,8 @@
 #include <utility>
 #include <vector>
 
+#include <unistd.h>
+
 namespace {
 
 using mkatoms::FileSink;
@@ -73,6 +75,9 @@ std::string digit_line(std::size_t length) {
            }) |
            std::ranges::to<std::string>();
 }
+
+// The size of the buffer a test reads a small file or pipe into.
+constexpr std::size_t small_file_bytes = 16;
 
 // Returns a temporary file holding contents, read from its start.
 File temporary_file(std::string_view contents) {
@@ -159,17 +164,30 @@ TEST_CASE("a read failure is reported") {
 
 TEST_CASE("a file source reads its file's bytes") {
     const File file = temporary_file("a\nb");
-    FileSource source{file.get()};
-    std::array<char, 8> buffer{};
+    FileSource source{*file};
+    std::array<char, small_file_bytes> buffer{};
     REQUIRE(source.read(buffer) == std::size_t{3});
     CHECK(std::string_view{buffer.data(), 3} == "a\nb");
     CHECK(source.read(buffer) == std::size_t{0});
 }
 
+TEST_CASE("a file source returns the bytes a pipe holds without waiting for more") {
+    std::array<int, 2> ends{};
+    REQUIRE(::pipe(ends.data()) == 0);
+    const File reading{::fdopen(ends[0], "r")};
+    REQUIRE(reading != nullptr);
+    constexpr std::string_view held = "a\nb";
+    REQUIRE(::write(ends[1], held.data(), held.size()) == static_cast<::ssize_t>(held.size()));
+    FileSource source{*reading};
+    std::array<char, small_file_bytes> buffer{};
+    CHECK(source.read(buffer) == held.size());
+    static_cast<void>(::close(ends[1]));
+}
+
 TEST_CASE("a file source reports a stream that cannot be read") {
     const File directory = opened_directory();
-    FileSource source{directory.get()};
-    std::array<char, 8> buffer{};
+    FileSource source{*directory};
+    std::array<char, small_file_bytes> buffer{};
     const std::expected<std::size_t, IoFailure> read = source.read(buffer);
     REQUIRE_FALSE(read.has_value());
     CHECK(read.error().what.starts_with("cannot read the input: "));
@@ -177,7 +195,7 @@ TEST_CASE("a file source reports a stream that cannot be read") {
 
 TEST_CASE("a file sink writes its bytes to its file") {
     const File file = temporary_file("");
-    FileSink sink{file.get()};
+    FileSink sink{*file};
     REQUIRE(sink.write("a\nb").has_value());
     std::rewind(file.get());
     CHECK(remaining_bytes(file.get()) == "a\nb");
@@ -185,7 +203,7 @@ TEST_CASE("a file sink writes its bytes to its file") {
 
 TEST_CASE("a file sink reports a stream that cannot be written") {
     const File directory = opened_directory();
-    FileSink sink{directory.get()};
+    FileSink sink{*directory};
     const std::expected<void, IoFailure> written = sink.write("a");
     REQUIRE_FALSE(written.has_value());
     CHECK(written.error().what.starts_with("cannot write the output: "));

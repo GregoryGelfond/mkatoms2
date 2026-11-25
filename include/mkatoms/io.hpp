@@ -44,30 +44,30 @@ class ByteSink {
     [[nodiscard]] virtual std::expected<void, IoFailure> write(std::string_view bytes) = 0;
 };
 
-// Gives the bytes of a C stream, such as standard input.
+// Gives the bytes of a C stream, such as standard input, as they arrive.
 class FileSource final : public ByteSource {
   public:
     // Gives the bytes of file, which stays open while this source reads it.
-    explicit FileSource(std::FILE *file MKATOMS_LIFETIME_BOUND) noexcept;
+    explicit FileSource(std::FILE &file MKATOMS_LIFETIME_BOUND) noexcept;
 
-    // Reads bytes of the stream into the front of buffer.
+    // Reads the bytes the stream has ready into the front of buffer, retrying an interrupted read.
     [[nodiscard]] std::expected<std::size_t, IoFailure> read(std::span<char> buffer) override;
 
   private:
-    std::FILE *file_; // never null
+    std::FILE *file_;
 };
 
 // Writes bytes to a C stream, such as standard output.
 class FileSink final : public ByteSink {
   public:
     // Writes to file, which stays open while this sink writes to it.
-    explicit FileSink(std::FILE *file MKATOMS_LIFETIME_BOUND) noexcept;
+    explicit FileSink(std::FILE &file MKATOMS_LIFETIME_BOUND) noexcept;
 
     // Writes bytes to the stream and flushes them.
     [[nodiscard]] std::expected<void, IoFailure> write(std::string_view bytes) override;
 
   private:
-    std::FILE *file_; // never null
+    std::FILE *file_;
 };
 
 // Reads the lines of a transcript from a byte source, whatever their length.

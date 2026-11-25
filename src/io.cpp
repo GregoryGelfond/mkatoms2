@@ -12,20 +12,17 @@
 #include <string>
 #include <string_view>
 
+#include <unistd.h>
+
 namespace mkatoms {
 
 namespace {
 
 #if defined(__clang__)
 #pragma clang diagnostic push
-// Each call to fread and fwrite passes a span's or a view's own data and size.
+// The call to fwrite passes a view's own data and size.
 #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
 #endif
-
-// Reads at most buffer.size() bytes of a stream into the front of buffer, and returns how many.
-std::size_t read_bytes(std::FILE *file, std::span<char> buffer) noexcept {
-    return std::fread(buffer.data(), 1, buffer.size(), file);
-}
 
 // Writes bytes to a stream, and returns how many it wrote.
 std::size_t write_bytes(std::FILE *file, std::string_view bytes) noexcept {
@@ -47,17 +44,21 @@ ByteSource::~ByteSource() = default;
 
 ByteSink::~ByteSink() = default;
 
-FileSource::FileSource(std::FILE *file) noexcept : file_{file} {}
+FileSource::FileSource(std::FILE &file) noexcept : file_{&file} {}
 
 std::expected<std::size_t, IoFailure> FileSource::read(std::span<char> buffer) {
-    const std::size_t count = read_bytes(file_, buffer);
-    if (count < buffer.size() && std::ferror(file_) != 0) {
-        return std::unexpected(failure("cannot read the input", errno));
+    for (;;) {
+        const ::ssize_t count = ::read(::fileno(file_), buffer.data(), buffer.size());
+        if (count >= 0) {
+            return static_cast<std::size_t>(count);
+        }
+        if (errno != EINTR) {
+            return std::unexpected(failure("cannot read the input", errno));
+        }
     }
-    return count;
 }
 
-FileSink::FileSink(std::FILE *file) noexcept : file_{file} {}
+FileSink::FileSink(std::FILE &file) noexcept : file_{&file} {}
 
 std::expected<void, IoFailure> FileSink::write(std::string_view bytes) {
     if (write_bytes(file_, bytes) < bytes.size() || std::fflush(file_) != 0) {

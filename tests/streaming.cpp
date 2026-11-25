@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <expected>
+#include <optional>
 #include <ranges>
 #include <span>
 #include <string>
@@ -45,6 +46,28 @@ const std::vector<std::string> &CollectingSink::writes() const noexcept { return
 
 std::string CollectingSink::bytes() const {
     return writes_ | std::views::join | std::ranges::to<std::string>();
+}
+
+WatchingSource::WatchingSource(std::string text, const CollectingSink &output)
+    : text_{std::move(text)}, output_{&output} {}
+
+std::expected<std::size_t, mkatoms::IoFailure> WatchingSource::read(std::span<char> buffer) {
+    const std::string_view rest = std::string_view{text_}.substr(served_);
+    const std::size_t newline = rest.find('\n');
+    const std::size_t line_bytes = newline == std::string_view::npos ? rest.size() : newline + 1;
+    const std::string_view line = rest.substr(0, std::min(line_bytes, buffer.size()));
+    reads_.push_back(Read{std::string{line}, output_->bytes()});
+    std::ranges::copy(line, buffer.begin());
+    served_ += line.size();
+    return line.size();
+}
+
+std::optional<std::string> WatchingSource::output_before(std::string_view line) const {
+    const auto served = std::ranges::find(reads_, std::string{line} + "\n", &Read::line);
+    if (served == reads_.end()) {
+        return std::nullopt;
+    }
+    return served->output_before;
 }
 
 FailingSink::FailingSink(mkatoms::IoFailure failure) : failure_{std::move(failure)} {}

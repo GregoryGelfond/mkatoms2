@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <expected>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -56,6 +57,32 @@ class CollectingSink final : public mkatoms::ByteSink {
 
   private:
     std::vector<std::string> writes_;
+};
+
+// Serves a text a line at a time, keeping before each read the bytes that a sink has taken.
+class WatchingSource final : public mkatoms::ByteSource {
+  public:
+    // Serves text a line at a time, watching output.
+    WatchingSource(std::string text, const CollectingSink &output MKATOMS_LIFETIME_BOUND);
+
+    // Keeps the bytes the sink has taken, then copies the next line into the front of buffer.
+    [[nodiscard]] std::expected<std::size_t, mkatoms::IoFailure>
+    read(std::span<char> buffer) override;
+
+    // Returns the bytes the sink had taken before the read that served a line, if one did.
+    [[nodiscard]] std::optional<std::string> output_before(std::string_view line) const;
+
+  private:
+    // A read: the line it served, with its newline, and the bytes the sink had taken before it.
+    struct Read {
+        std::string line;
+        std::string output_before;
+    };
+
+    std::string text_;
+    std::size_t served_ = 0; // how many bytes of the text have been served
+    const CollectingSink *output_;
+    std::vector<Read> reads_;
 };
 
 // Fails every write, as a full disk does.

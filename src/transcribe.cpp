@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <expected>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -92,6 +93,24 @@ class RenderingSink final : public AnswerSink {
     ViewOptions view_;
     std::string gathered_;       // rendered and not yet written
     std::uint64_t rendered_ = 0; // how many answer sets have been rendered
+};
+
+// Reads from a byte source, first writing the output rendered so far.
+class FlushingSource final : public ByteSource {
+  public:
+    // Reads from source, first writing what sink has rendered.
+    FlushingSource(ByteSource &source MKATOMS_LIFETIME_BOUND,
+                   RenderingSink &sink MKATOMS_LIFETIME_BOUND) noexcept
+        : source_{&source}, sink_{&sink} {}
+
+    // Writes the output rendered so far, then reads from the source into buffer.
+    [[nodiscard]] std::expected<std::size_t, IoFailure> read(std::span<char> buffer) override {
+        return sink_->flush().and_then([this, buffer] { return source_->read(buffer); });
+    }
+
+  private:
+    ByteSource *source_;  // never null
+    RenderingSink *sink_; // never null
 };
 
 // Reads a transcript's lines, classifies each with the classifier its first non-blank line picks,
@@ -200,8 +219,10 @@ class Transcription {
 std::expected<Report, Failure> transcribe(ByteSource &input, ByteSink &output,
                                           const Options &options) {
     RenderingSink sink{output, options.view};
+    FlushingSource flushing_input{input, sink};
     Assembler assembler{options.selection, sink};
-    std::expected<Report, Failure> report = Transcription{input, assembler, options.solver}.run();
+    std::expected<Report, Failure> report =
+        Transcription{flushing_input, assembler, options.solver}.run();
     if (report && calls_for_no_models(report->outcome)) {
         sink.render_no_models();
     }

@@ -221,19 +221,25 @@ TEST_CASE("the no-models line is written in the form of the view") {
               .output == "%*** no models found.\n");
 }
 
-TEST_CASE("output is written a chunk at a time") {
+TEST_CASE("output gathers to at most a chunk before it is written") {
     constexpr std::size_t chunks = 3;
     ChunkedSource input{answer_sets_filling(chunks), io_chunk_bytes};
     CollectingSink output;
     REQUIRE(mkatoms::transcribe(input, output, {}).has_value());
     const std::vector<std::string> &writes = output.writes();
     REQUIRE(writes.size() >= chunks);
-    CHECK(std::ranges::all_of(
-        writes | std::views::take(writes.size() - 1),
-        [](const std::string &write) { return write.size() >= io_chunk_bytes; }));
     CHECK(std::ranges::all_of(writes, [](const std::string &write) {
         return write.size() < io_chunk_bytes + rendered_answer_set.size();
     }));
+}
+
+TEST_CASE("an emitted answer set is written before the next read") {
+    CollectingSink output;
+    WatchingSource input{std::string{two_answer_sets}, output};
+    REQUIRE(mkatoms::transcribe(input, output, {}).has_value());
+    const std::optional<std::string> output_before_b = input.output_before("b");
+    REQUIRE(output_before_b.has_value());
+    CHECK(*output_before_b == "a\n::endmodel\n");
 }
 
 TEST_CASE("a failure to write the output is an I/O failure") {

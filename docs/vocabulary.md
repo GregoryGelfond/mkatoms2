@@ -11,7 +11,7 @@ The registry of the names mkatoms uses: one concept, one name.
   lines it has returned.
 - **byte source** (`ByteSource`): gives the bytes of a transcript, a read at a time, and reads none
   only at the end of the input. A **file source** (`FileSource`) gives those of a C stream, such as
-  standard input.
+  standard input, as they arrive: each read returns the bytes the stream has ready.
 - **byte sink** (`ByteSink`): takes the bytes written to it, delivering each write before it
   returns. A **file sink** (`FileSink`) writes them to a C stream, such as standard output, and
   flushes them.
@@ -216,8 +216,9 @@ The registry of the names mkatoms uses: one concept, one name.
   the answer sets the selection emits, as the view writes them: the streaming entry point. The
   first non-blank line picks the classifier, the blank lines before it are skipped, and every line
   from it on is classified and consumed. A conclusive run that emitted no answer set gets the
-  no-models line. Transcription stops at the first failure, and the output rendered before a
-  refusal or a failure to read is still written.
+  no-models line. Before each read of its input, it writes the output rendered so far.
+  Transcription stops at the first failure, and the output rendered before a refusal or a failure
+  to read is still written.
 - **options** (`Options`): how to transcribe: the solver, if one is named, the selection, and the
   view options.
 - **report** (`Report`): what a transcription establishes: the run's outcome, and the solver whose
@@ -225,8 +226,10 @@ The registry of the names mkatoms uses: one concept, one name.
 - **failure** (`Failure`): why transcription stopped: a refusal, or an I/O failure, which belongs
   to no line.
 - **rendering sink**: the answer sink through which transcription renders each emitted answer set,
-  numbering them from 1, and writes the rendered bytes once an I/O chunk of them has gathered, and
-  at the end.
+  numbering them from 1, and writes the rendered bytes once an I/O chunk of them has gathered,
+  before each read of the input, and at the end.
+- **flushing source**: the byte source through which transcription reads its input. Before each
+  read, it has the rendering sink write what it has gathered.
 - **refusal** (`Refusal`): a typed statement that the input cannot be read, with line number, kind
   and excerpt. It is at the last line read, so a refusal raised at the end of the transcript, by
   its classifier's last event, the assembler's finish or an answer set emitted there, is at its
