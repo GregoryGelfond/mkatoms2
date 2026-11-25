@@ -14,9 +14,6 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
         -Wno-lifetime-safety-invalidation # treats a caller's container as invalid once it has
                                    # changed, so it refuses an output vector cleared and then
                                    # filled, as split_entries's is
-        -Wno-lifetime-safety-lifetimebound-violation # cannot follow the object through
-                                   # std::views::transform, so it rejects the mark on the answer
-                                   # set's entries() and assignments(), whose misuse it diagnoses
     )
 elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_compile_options(mkatoms_warnings INTERFACE

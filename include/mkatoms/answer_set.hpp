@@ -33,6 +33,12 @@ class AnswerSet {
     // Replaces the cost.
     void assign_cost(Cost cost);
 
+#if defined(__clang__)
+#pragma clang diagnostic push
+    // clang cannot trace a transform view back to its object, so it reports a false violation here.
+#pragma clang diagnostic ignored "-Wlifetime-safety-lifetimebound-violation"
+#endif
+
     // Returns the entries in the order reported, viewing this answer set's storage.
     [[nodiscard]] auto entries() const MKATOMS_LIFETIME_BOUND {
         return entry_spans_ | std::views::transform([this](const EntrySpan &span) {
@@ -47,6 +53,10 @@ class AnswerSet {
                                      text_of(assignment_line_, span.value)};
                });
     }
+
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 
     // Returns the cost, if one was assigned.
     [[nodiscard]] const std::optional<Cost> &cost() const noexcept MKATOMS_LIFETIME_BOUND;
