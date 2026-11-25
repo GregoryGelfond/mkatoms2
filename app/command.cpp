@@ -27,7 +27,7 @@ constexpr std::string_view diagnostic_prefix = "mkatoms: ";
 // The line that follows the diagnostic of a usage error.
 constexpr std::string_view help_hint = "Try 'mkatoms --help'.";
 
-// The whole diagnostic of exhausted memory, which is written without allocating.
+// The whole diagnostic of exhausted memory.
 constexpr std::string_view out_of_memory_diagnostic = "mkatoms: out of memory\n";
 static_assert(out_of_memory_diagnostic.starts_with(diagnostic_prefix));
 

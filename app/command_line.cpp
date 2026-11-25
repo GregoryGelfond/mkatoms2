@@ -150,14 +150,14 @@ class CommandLineParser {
                    argument.size() > short_option_prefix.size()) {
             read_short_options(argument.substr(short_option_prefix.size()));
         } else {
-            refuse_positional_argument(argument);
+            reject_positional_argument(argument);
         }
     }
 
     // Reads every argument left as a positional argument.
     void read_positional_arguments() {
         while (const std::optional<std::string_view> argument = take_argument()) {
-            refuse_positional_argument(*argument);
+            reject_positional_argument(*argument);
         }
     }
 
@@ -171,9 +171,9 @@ class CommandLineParser {
         }
         const std::optional<Flag> flag = flag_named(name, &Flag::long_name);
         if (!flag) {
-            refuse("unknown option " + quoted(argument));
+            keep_usage_error("unknown option " + quoted(argument));
         } else if (value) {
-            refuse("option " + quoted(option) + " takes no value");
+            keep_usage_error("option " + quoted(option) + " takes no value");
         } else {
             flag->set(command_line_);
         }
@@ -196,33 +196,33 @@ class CommandLineParser {
     void read_short_flag(char name) {
         const std::optional<Flag> flag = flag_named(name, &Flag::short_name);
         if (!flag) {
-            refuse("unknown option " + quoted(std::string{short_option_prefix} + name));
+            keep_usage_error("unknown option " + quoted(std::string{short_option_prefix} + name));
             return;
         }
         flag->set(command_line_);
     }
 
-    // Names the solver that an option's value names, refusing a missing value or another name.
+    // Names the solver that an option's value names; a missing or unknown name is a usage error.
     void name_solver(std::string_view option, std::optional<std::string_view> value) {
         if (!value) {
-            refuse("option " + quoted(option) + " requires a solver name");
+            keep_usage_error("option " + quoted(option) + " requires a solver name");
             return;
         }
         const std::optional<mkatoms::Solver> solver = mkatoms::solver_named(*value);
         if (!solver) {
-            refuse("unknown solver " + quoted(*value));
+            keep_usage_error("unknown solver " + quoted(*value));
             return;
         }
         command_line_.options.solver = solver;
     }
 
-    // Refuses a positional argument, since the input is standard input only.
-    void refuse_positional_argument(std::string_view argument) {
-        refuse("unexpected argument " + quoted(argument));
+    // Rejects a positional argument as a usage error.
+    void reject_positional_argument(std::string_view argument) {
+        keep_usage_error("unexpected argument " + quoted(argument));
     }
 
     // Keeps a usage error, unless an earlier one is kept.
-    void refuse(std::string message) {
+    void keep_usage_error(std::string message) {
         if (!first_error_) {
             first_error_ = UsageError{std::move(message)};
         }

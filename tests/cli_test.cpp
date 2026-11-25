@@ -13,7 +13,6 @@
 #include <filesystem>
 #include <fstream>
 #include <ios>
-#include <iterator>
 #include <ranges>
 #include <string>
 #include <string_view>
@@ -78,13 +77,6 @@ std::string shell_quoted(const std::filesystem::path &path) {
            "'";
 }
 
-// Returns the bytes of a file.
-std::string contents_of(const std::filesystem::path &path) {
-    std::ifstream file{path, std::ios::binary};
-    REQUIRE(file.is_open());
-    return std::string(std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{});
-}
-
 // Writes bytes to a new file.
 void write_file(const std::filesystem::path &path, std::string_view bytes) {
     std::ofstream file{path, std::ios::binary};
@@ -121,14 +113,9 @@ Run run_mkatoms(std::string_view arguments, const std::filesystem::path &input) 
     return Run{exit_status, contents_of(output), contents_of(diagnostics)};
 }
 
-// Returns the path of a recorded case's transcript, such as clingo/opt's.
-std::filesystem::path recorded_transcript(std::string_view recorded_case) {
-    return std::filesystem::path{MKATOMS_TRANSCRIPTS_DIR} / recorded_case / "output.txt";
-}
-
 // Runs mkatoms with arguments on a recorded case's transcript.
 Run run_on_recorded(std::string_view recorded_case, std::string_view arguments = "") {
-    return run_mkatoms(arguments, recorded_transcript(recorded_case));
+    return run_mkatoms(arguments, recorded_file_path(recorded_case, "output.txt"));
 }
 
 // How many answer sets of the atom a render to more bytes than a pipe holds.
@@ -151,6 +138,13 @@ TEST_CASE("a clingo transcript is written one entry per line") {
     const Run run = run_on_recorded("clingo/enumeration");
     CHECK(run.exit_status == 0);
     CHECK(run.output == recorded_file("clingo/enumeration", "expected-optimal.txt"));
+    CHECK(run.diagnostics.empty());
+}
+
+TEST_CASE("the option -x writes every answer set the solver reported") {
+    const Run run = run_on_recorded("clingo/opt", "-x");
+    CHECK(run.exit_status == 0);
+    CHECK(run.output == recorded_file("clingo/opt", "expected-all.txt"));
     CHECK(run.diagnostics.empty());
 }
 

@@ -3,6 +3,7 @@
 
 #include "mkatoms/event.hpp"
 #include "mkatoms/refusal.hpp"
+#include "transcribing.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -21,9 +22,7 @@ using Classified = std::expected<mkatoms::Event, mkatoms::RefusalKind>;
 
 // Returns the lines of a recorded transcript, such as clingo/enumeration, without terminators.
 inline std::vector<std::string> transcript_lines(std::string_view recorded_case) {
-    std::ifstream transcript{std::string{MKATOMS_TRANSCRIPTS_DIR} + "/" +
-                                 std::string{recorded_case} + "/output.txt",
-                             std::ios::binary};
+    std::ifstream transcript{recorded_file_path(recorded_case, "output.txt"), std::ios::binary};
     REQUIRE(transcript.is_open());
     std::vector<std::string> lines;
     for (std::string line; std::getline(transcript, line);) {

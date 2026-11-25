@@ -93,6 +93,19 @@ TEST_CASE("the arguments --solver=wasp, --solver wasp, -s wasp and -swasp name t
     CHECK(parsed(arguments) == transcribing({.solver = Solver::wasp}));
 }
 
+TEST_CASE("a flag may come before s in a cluster") {
+    const Arguments arguments = GENERATE(values<Arguments>({{"-as", "wasp"}, {"-aswasp"}}));
+    CAPTURE(arguments);
+    CHECK(parsed(arguments) ==
+          transcribing({.solver = Solver::wasp, .view = {.form = Form::facts}}));
+}
+
+TEST_CASE("the argument after --solver or -s is its value, even one that begins with -") {
+    const Arguments arguments = GENERATE(values<Arguments>({{"--solver", "-a"}, {"-s", "-a"}}));
+    CAPTURE(arguments);
+    CHECK(parsed(arguments) == misused("unknown solver '-a'"));
+}
+
 TEST_CASE("the last --solver given names the solver") {
     CHECK(parsed({"-s", "clingo", "-s", "wasp"}) == transcribing({.solver = Solver::wasp}));
 }

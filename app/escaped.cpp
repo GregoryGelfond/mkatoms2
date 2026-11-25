@@ -29,7 +29,7 @@ constexpr ByteRange printable_ascii{.first = 0x20, .last = 0x7E};
 constexpr ByteRange continuation{.first = 0x80, .last = 0xBF};
 
 // The bytes of a well-formed UTF-8 character of more than one byte: the range of its lead byte,
-// its length, and the range of its second byte, which a continuation byte follows if it is longer.
+// its length, and the range of its second byte; continuation bytes fill the rest of its length.
 struct Shape {
     ByteRange lead;
     std::size_t length;

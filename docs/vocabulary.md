@@ -288,11 +288,12 @@ The registry of the names mkatoms uses: one concept, one name.
   ends with a diagnostic, if one is due, and its exit status. `run_command` runs it on any byte
   source and sinks, and the program runs it on standard input, standard output and standard
   error.
-- **diagnostic**: a line on standard error, `mkatoms: ` and a message: what an inconclusive run
-  lacks, as its status states it; a refusal, as `line N: `, the description of its kind and, unless
-  it is empty, `: ` and its excerpt, escaped; a usage error, which quotes each argument it names
-  escaped, followed by the line `Try 'mkatoms --help'.`; an I/O failure, as it states what
-  failed; or exhausted memory, as `out of memory`.
+- **diagnostic**: what mkatoms writes on standard error: a line of `mkatoms: ` and a message,
+  followed, for a usage error alone, by the line `Try 'mkatoms --help'.`. The message states what
+  an inconclusive run lacks, as its status states it; a refusal, as `line N: `, the description of
+  its kind and, unless it is empty, `: ` and its excerpt, escaped; a usage error, quoting each
+  argument it names escaped; an I/O failure, as it states what failed; or exhausted memory, as
+  `out of memory`.
 - **escaped** (`escaped`): text as a diagnostic quotes it, so that input cannot drive the terminal:
   printable ASCII, the backslash included, and each well-formed UTF-8 character at or above U+00A0
   as they are, and every other byte as `\xHH`, in lower-case hexadecimal, one escape per byte. A

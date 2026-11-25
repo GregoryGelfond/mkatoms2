@@ -47,6 +47,8 @@ TEST_CASE("a well-formed character at or above U+00A0 passes unchanged") {
                                                 "\xEE\x80\x80",      // U+E000
                                                 "\xEF\xBF\xBF",      // U+FFFF
                                                 "\xF0\x90\x80\x80",  // U+10000
+                                                "\xF1\x80\x80\x80",  // U+40000
+                                                "\xF3\xBF\xBF\xBF",  // U+FFFFF
                                                 "\xF4\x8F\xBF\xBF"); // U+10FFFF
     CHECK(escaped(character) == character);
 }
