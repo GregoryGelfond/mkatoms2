@@ -1,5 +1,7 @@
 #include "mkatoms/io.hpp"
 
+#include "stream_reading.hpp"
+
 #include <algorithm>
 #include <cerrno>
 #include <cstddef>
@@ -40,6 +42,8 @@ IoFailure failure(std::string_view what, int error) {
 
 } // namespace
 
+IoFailure read_failure(int error) { return failure("cannot read the input", error); }
+
 ByteSource::~ByteSource() = default;
 
 ByteSink::~ByteSink() = default;
@@ -47,15 +51,8 @@ ByteSink::~ByteSink() = default;
 FileSource::FileSource(std::FILE &file) noexcept : file_{&file} {}
 
 std::expected<std::size_t, IoFailure> FileSource::read(std::span<char> buffer) {
-    for (;;) {
-        const ::ssize_t count = ::read(::fileno(file_), buffer.data(), buffer.size());
-        if (count >= 0) {
-            return static_cast<std::size_t>(count);
-        }
-        if (errno != EINTR) {
-            return std::unexpected(failure("cannot read the input", errno));
-        }
-    }
+    return uninterrupted_read(
+        [this, buffer] { return ::read(::fileno(file_), buffer.data(), buffer.size()); });
 }
 
 FileSink::FileSink(std::FILE &file) noexcept : file_{&file} {}

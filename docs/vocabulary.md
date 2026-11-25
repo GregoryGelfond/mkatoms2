@@ -13,7 +13,8 @@ The registry of the names mkatoms uses: one concept, one name.
   lines it has returned.
 - **byte source** (`ByteSource`): gives the bytes of a transcript, a read at a time, and reads none
   only at the end of the input. A **file source** (`FileSource`) gives those of a C stream, such as
-  standard input, as they arrive: each read returns the bytes the stream has ready.
+  standard input, as they arrive: each read returns the bytes the stream has ready. Its read is an
+  **uninterrupted read** (`uninterrupted_read`): one read, repeated while a signal interrupts it.
 - **byte sink** (`ByteSink`): takes the bytes written to it, delivering each write before it
   returns. A **file sink** (`FileSink`) writes them to a C stream, such as standard output, and
   flushes them.
@@ -192,6 +193,7 @@ The registry of the names mkatoms uses: one concept, one name.
   A run is **conclusive** with `Status::conclusive`, and **inconclusive** otherwise.
 - **outcome** (`Outcome`): a run's status and the number of answer sets emitted from it.
 - **I/O failure** (`IoFailure`): a failure to read or write a stream, stating what failed.
+  `read_failure` gives the failure to read the input that a C library error number states.
 - **assembly failure** (`AssemblyFailure`): why assembly stopped: a refusal kind, or a term
   refusal or an I/O failure of the answer sink.
 - **term refusal** (`TermRefusal`): the refusal of the first shown term of an emitted answer set

@@ -1,6 +1,7 @@
 #include "mkatoms/io.hpp"
 
 #include "printing.hpp" // IWYU pragma: keep
+#include "stream_reading.hpp"
 #include "streaming.hpp"
 
 #include <catch2/catch_test_macros.hpp>
@@ -8,8 +9,10 @@
 
 #include <algorithm>
 #include <array>
+#include <cerrno>
 #include <cstddef>
 #include <cstdio>
+#include <cstring>
 #include <expected>
 #include <filesystem>
 #include <memory>
@@ -20,6 +23,7 @@
 #include <utility>
 #include <vector>
 
+#include <sys/types.h>
 #include <unistd.h>
 
 namespace {
@@ -182,6 +186,29 @@ TEST_CASE("a file source returns the bytes a pipe holds without waiting for more
     std::array<char, small_file_bytes> buffer{};
     CHECK(source.read(buffer) == held.size());
     static_cast<void>(::close(ends[1]));
+}
+
+TEST_CASE("a read that a signal interrupts is repeated") {
+    constexpr ::ssize_t count = 3;
+    std::size_t reads = 0;
+    const auto interrupted_once = [&reads]() -> ::ssize_t {
+        ++reads;
+        if (reads == 1) {
+            errno = EINTR;
+            return -1;
+        }
+        return count;
+    };
+    CHECK(mkatoms::uninterrupted_read(interrupted_once) == static_cast<std::size_t>(count));
+}
+
+TEST_CASE("a read that fails otherwise is a failure stating its reason") {
+    const auto failing = []() -> ::ssize_t {
+        errno = EIO;
+        return -1;
+    };
+    CHECK(mkatoms::uninterrupted_read(failing) ==
+          std::unexpected(IoFailure{"cannot read the input: " + std::string{std::strerror(EIO)}}));
 }
 
 TEST_CASE("a file source reports a stream that cannot be read") {
