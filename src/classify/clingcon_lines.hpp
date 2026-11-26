@@ -7,7 +7,6 @@
 #include "mkatoms/event.hpp"
 
 #include <cstdint>
-#include <optional>
 #include <string_view>
 
 namespace mkatoms {
