@@ -39,15 +39,12 @@ struct Shape {
     ByteRange second;
 };
 
-// The well-formed UTF-8 characters at or above U+00A0, as the Unicode Standard's Table 3-7 shapes
-// them.
+// The well-formed UTF-8 characters of more than one byte, as the Unicode Standard's Table 3-7
+// shapes them.
 constexpr std::array shapes{
-    Shape{.lead = {.first = 0xC2, .last = 0xC2},
+    Shape{.lead = {.first = 0xC2, .last = 0xDF},
           .length = 2,
-          .second = {.first = 0xA0, .last = 0xBF}}, // U+00A0 to U+00BF
-    Shape{.lead = {.first = 0xC3, .last = 0xDF},
-          .length = 2,
-          .second = {.first = 0x80, .last = 0xBF}}, // U+00C0 to U+07FF
+          .second = {.first = 0x80, .last = 0xBF}}, // U+0080 to U+07FF
     Shape{.lead = {.first = 0xE0, .last = 0xE0},
           .length = 3,
           .second = {.first = 0xA0, .last = 0xBF}}, // U+0800 to U+0FFF
@@ -82,6 +79,9 @@ struct CodePointRange {
     }
 };
 
+// The C1 control characters.
+constexpr CodePointRange c1_controls{.first = U'\u0080', .last = U'\u009F'};
+
 // The bidirectional formatting characters, which reorder how the text around them displays.
 constexpr std::array bidirectional_formatting{
     CodePointRange{.first = U'\u061C', .last = U'\u061C'},
@@ -99,8 +99,8 @@ unsigned char first_byte(std::string_view text) noexcept {
     return static_cast<unsigned char>(text.front());
 }
 
-// Returns the length of the well-formed UTF-8 character of more than one byte, at or above U+00A0,
-// at the front of text, if one is there.
+// Returns the length of the well-formed UTF-8 character of more than one byte at the front of text,
+// if one is there.
 std::optional<std::size_t> multibyte_character_length(std::string_view text) noexcept {
     const unsigned char lead = first_byte(text);
     const auto *const shape =
@@ -131,9 +131,8 @@ char32_t code_point_of(std::string_view character) noexcept {
         });
 }
 
-// Whether a character is a bidirectional formatting character.
-bool formats_direction(std::string_view character) noexcept {
-    const char32_t code_point = code_point_of(character);
+// Whether a code point is a bidirectional formatting character's.
+bool formats_direction(char32_t code_point) noexcept {
     return std::ranges::any_of(bidirectional_formatting, [code_point](const CodePointRange &range) {
         return range.holds(code_point);
     });
@@ -148,7 +147,8 @@ std::optional<std::size_t> passing_length(std::string_view text) noexcept {
     }
     return multibyte_character_length(text).and_then(
         [text](std::size_t length) -> std::optional<std::size_t> {
-            if (formats_direction(text | std::views::take(length))) {
+            const char32_t code_point = code_point_of(text | std::views::take(length));
+            if (c1_controls.holds(code_point) || formats_direction(code_point)) {
                 return std::nullopt;
             }
             return length;
