@@ -66,6 +66,13 @@ coverage = { cmd = "sh tools/coverage.sh && python tools/coverage_floor.py --cov
 dup = "pmd cpd --language cpp --minimum-tokens 40 --dir src --dir include --dir app --dir bench --dir fuzz"
 # Fails if a function outside the tests has a CRAP score of 10 or more.
 crap = { cmd = "lizard -m -l cpp --csv src include app bench fuzz > build/clang-libcxx-coverage/lizard.csv && python tools/crap.py --lizard build/clang-libcxx-coverage/lizard.csv --coverage build/clang-libcxx-coverage/coverage.json --threshold 10", depends-on = ["coverage"] }
+# Builds every target of the default build of every preset offered here, each from an empty build
+# directory, and fails on any line of the output that warns.
+warnings = "sh tools/warnings.sh"
+# Runs the fuzz target once on each of its seeds.
+fuzz-seeds = { cmd = "cmake --preset clang-libcxx-fuzz && cmake --build --preset clang-libcxx-fuzz && build/clang-libcxx-fuzz/fuzz/transcribe_fuzz -runs=0 -rss_limit_mb=2048 -timeout=10 build/clang-libcxx-fuzz/fuzz/seeds", env = { ASAN_OPTIONS = "detect_leaks=1:leak_check_at_exit=0" } }
+# Runs every check, then lists the checks that ran.
+gate = { cmd = "echo 'The gate ran, and each passed: warnings, format-check, tidy, test-clang, test-gcc, test-asan, test-gcc-asan, test-py, coverage, crap, dup, lint-py, type-py, plain-build, fuzz-seeds.'", depends-on = ["warnings", "format-check", "tidy", "test-clang", "test-gcc", "test-asan", "test-gcc-asan", "coverage", "crap", "dup", "lint-py", "type-py", "plain-build", "fuzz-seeds"] }
 
 # Mull 0.39.1's plugin for LLVM 23 is built for macOS arm64 alone.
 [target.osx-arm64.tasks]
@@ -74,3 +81,8 @@ fetch-mull = "sh tools/fetch-mull.sh"
 # Runs the suite once for each of Mull's mutants, and fails unless those that survive are the
 # listed equivalent mutants.
 mutate = { cmd = "sh tools/mutate.sh", depends-on = ["fetch-mull"] }
+# Builds every target of the default build of every preset offered here, the mutation preset
+# included, each from an empty build directory, and fails on any line of the output that warns.
+warnings = { cmd = "sh tools/warnings.sh", depends-on = ["fetch-mull"] }
+# Runs every check, mutation testing included, then lists the checks that ran.
+gate = { cmd = "echo 'The gate ran, and each passed: fetch-mull, warnings, format-check, tidy, test-clang, test-gcc, test-asan, test-gcc-asan, test-py, coverage, crap, dup, lint-py, type-py, plain-build, fuzz-seeds, mutate.'", depends-on = ["warnings", "format-check", "tidy", "test-clang", "test-gcc", "test-asan", "test-gcc-asan", "coverage", "crap", "dup", "lint-py", "type-py", "plain-build", "fuzz-seeds", "mutate"] }

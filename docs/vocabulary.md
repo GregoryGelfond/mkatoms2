@@ -360,6 +360,17 @@ The registry of the names mkatoms uses: one concept, one name.
   benchmarks, the fuzz target and mkatoms 2.20, with their downloads. Configuring the clang debug
   preset also makes `build/compile_commands.json`, which the editor reads, a link to its
   compilation database (`MKATOMS_LINK_COMPILATION_DATABASE`).
+- **warnings check** (`tools/warnings.sh`, `pixi run warnings`): configures every preset that the
+  machine offers, each in an empty build directory, builds every target of its default build, and
+  fails on any line of CMake's, the compiler's or the linker's output that warns, or on a build
+  that fails.
+- **seed run** (`pixi run fuzz-seeds`): the fuzz target run once on each of its seeds, without
+  fuzzing.
+- **gate** (`pixi run gate`): runs every check, then lists the checks that ran: the warnings check,
+  the format check, clang-tidy, both suites and both sanitizer suites, the tools' tests, the
+  coverage floor, the CRAP scores, the duplication check, the tools' lint and types, the plain
+  build, the seed run and, on macOS arm64, the mutation run. It stops at the first check that
+  fails, and its exit status is the verdict.
 - **plain build** (`tools/plain-build.sh`, `pixi run plain-build`): mkatoms built and installed
   with `cmake -B`, `cmake --build` and `cmake --install` alone, without the development option:
   the compiler's default warnings, any compiler, no tests and no downloads, and the command
