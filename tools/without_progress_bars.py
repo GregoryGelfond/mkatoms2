@@ -14,8 +14,7 @@ def is_progress_bar(line: str) -> bool:
 
 
 def main() -> int:
-    """Copies each line of standard input but a progress bar's, as it arrives; a carriage return
-    ends a line, as it does each step of a bar drawn on a terminal."""
+    """Copies each line of standard input but a progress bar's, as it arrives."""
     for line in sys.stdin:
         if not is_progress_bar(line.rstrip("\n")):
             sys.stdout.write(line)
