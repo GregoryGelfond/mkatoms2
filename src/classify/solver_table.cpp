@@ -43,9 +43,18 @@ constexpr std::array rows{
         .protocol = Protocol::brace},
 };
 
+// The name of each solver, in the order of its row.
+constexpr std::array names = [] {
+    std::array<std::string_view, rows.size()> each{};
+    std::ranges::transform(rows, each.begin(), &SolverRow::name);
+    return each;
+}();
+
 } // namespace
 
 std::span<const SolverRow> solver_table() noexcept { return rows; }
+
+std::span<const std::string_view> solver_names() noexcept { return names; }
 
 const SolverRow &row_of(Solver solver) noexcept {
     return *std::ranges::find(rows, solver, &SolverRow::solver);

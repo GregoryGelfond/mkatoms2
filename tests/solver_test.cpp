@@ -131,6 +131,12 @@ TEST_CASE("every solver name round-trips") {
     CHECK(mkatoms::solver_named(name) == solver);
 }
 
+TEST_CASE("the solver names are clingo, clingcon, zetesis, dlv and wasp, in that order") {
+    CHECK(std::ranges::equal(
+        mkatoms::solver_names(),
+        std::vector<std::string_view>{"clingo", "clingcon", "zetesis", "dlv", "wasp"}));
+}
+
 TEST_CASE("an unknown solver name names no solver") {
     const std::string_view name = GENERATE("gringo", "Clingo", "dlv2", "");
     CAPTURE(name);

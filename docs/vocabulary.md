@@ -56,12 +56,13 @@ The registry of the names mkatoms uses: one concept, one name.
   a run, a solve call or an answer set, or states a conclusion, which is refused.
 - **solver** (`Solver`): one of the solvers whose output mkatoms reads: clingo, clingcon, zetesis,
   DLV 2 and WASP. Its **solver name** names it on the command line: `clingo`, `clingcon`,
-  `zetesis`, `dlv` or `wasp`.
+  `zetesis`, `dlv` or `wasp`, which `solver_names` gives in that order.
 - **solver table** (`solver_table`): a row (`SolverRow`) for each solver: its solver name, the test
   of whether a line is its banner, and the **protocol** (`Protocol`) it prints, one of clasp's,
   clingcon's, zetesis's and the brace lines. Every lookup reads it: a solver by its name or its
-  banner, the classifier of a solver's protocol, the usage's solver names, and the solver that an
-  options byte names. A new solver that prints a known protocol is one enumerator and one row.
+  banner, the classifier of a solver's protocol, the solver names, which the usage lists, and the
+  solver that an options byte names. A new solver that prints a known protocol is one enumerator
+  and one row.
 - **recognition**: naming the solver from a transcript's first non-blank line: by its banner,
   or, without a preamble, by its family's first protocol line. An answer header that states its
   time, as clasp prints it, is read as clingcon, whose lines include all of clingo's. One without
