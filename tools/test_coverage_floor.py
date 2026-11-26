@@ -60,7 +60,7 @@ def test_coverage_at_its_floors_passes(tmp_path: Path) -> None:
     assert coverage_floor.main(arguments(report)) == 0
 
 
-def test_the_coverage_of_each_file_and_of_the_totals_is_printed_with_the_floors(
+def test_the_coverage_of_each_file_is_printed_in_path_order(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     report = write_report(
@@ -69,9 +69,18 @@ def test_the_coverage_of_each_file_and_of_the_totals_is_printed_with_the_floors(
         summary(95.0, 85.0),
     )
     coverage_floor.main(arguments(report))
+    assert capsys.readouterr().out.splitlines()[:2] == [
+        "src/a.cpp: lines 100.00%, branches 87.50%",
+        "src/b.cpp: lines 90.00%, branches 80.00%",
+    ]
+
+
+def test_the_totals_are_printed_with_their_floors_and_those_of_every_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    report = write_report(tmp_path, {}, summary(95.0, 85.0))
+    coverage_floor.main(arguments(report))
     assert capsys.readouterr().out == (
-        "src/a.cpp: lines 100.00%, branches 87.50%\n"
-        "src/b.cpp: lines 90.00%, branches 80.00%\n"
         "total: lines 95.00% (floor 95%), branches 85.00% (floor 85%); "
         "every file: lines 90%, branches 80%\n"
     )
@@ -107,11 +116,18 @@ def test_a_file_below_the_branch_floor_of_every_file_fails(tmp_path: Path) -> No
     assert coverage_floor.main(arguments(report)) == 1
 
 
-def test_a_file_without_branches_meets_the_branch_floor_of_every_file(
+def test_a_file_without_branches_meets_the_branch_floor_of_every_file(tmp_path: Path) -> None:
+    report = write_report(
+        tmp_path, {"src/a.hpp": summary(100.0, 0.0, branch_count=0)}, summary(99.0, 99.0)
+    )
+    assert coverage_floor.main(arguments(report)) == 0
+
+
+def test_a_file_without_branches_is_printed_as_having_none(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     report = write_report(
         tmp_path, {"src/a.hpp": summary(100.0, 0.0, branch_count=0)}, summary(99.0, 99.0)
     )
-    assert coverage_floor.main(arguments(report)) == 0
+    coverage_floor.main(arguments(report))
     assert capsys.readouterr().out.startswith("src/a.hpp: lines 100.00%, no branches\n")

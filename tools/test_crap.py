@@ -122,27 +122,42 @@ def test_a_function_whose_score_reaches_the_threshold_is_printed(
     assert capsys.readouterr().out == f"{SOURCE}:10: stage: CRAP 20.0, complexity 4, coverage 0%\n"
 
 
-def test_a_function_whose_score_is_the_threshold_fails(
+def test_a_function_whose_score_is_the_threshold_fails(tmp_path: Path) -> None:
+    arguments = write_reports(tmp_path, [lizard_row("stage", 10, 10, 10)], region(10, 1))
+    assert crap.main(arguments) == 1
+
+
+def test_a_function_whose_score_is_the_threshold_is_printed(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     arguments = write_reports(tmp_path, [lizard_row("stage", 10, 10, 10)], region(10, 1))
-    assert crap.main(arguments) == 1
+    crap.main(arguments)
     assert (
         capsys.readouterr().out == f"{SOURCE}:10: stage: CRAP 10.0, complexity 10, coverage 100%\n"
     )
 
 
-def test_functions_whose_scores_stay_below_the_threshold_pass(
+def test_functions_whose_scores_stay_below_the_threshold_pass(tmp_path: Path) -> None:
+    arguments = write_reports(tmp_path, [lizard_row("stage", 3, 10, 10)], region(10, 1))
+    assert crap.main(arguments) == 0
+
+
+def test_functions_whose_scores_stay_below_the_threshold_are_not_printed(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     arguments = write_reports(tmp_path, [lizard_row("stage", 3, 10, 10)], region(10, 1))
-    assert crap.main(arguments) == 0
+    crap.main(arguments)
     assert capsys.readouterr().out == ""
+
+
+def test_a_function_missing_from_the_coverage_report_fails(tmp_path: Path) -> None:
+    arguments = write_reports(tmp_path, [lizard_row("stage", 4, 10, 13)], [])
+    assert crap.main(arguments) == 1
 
 
 def test_a_function_missing_from_the_coverage_report_is_scored_as_uncovered(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     arguments = write_reports(tmp_path, [lizard_row("stage", 4, 10, 13)], [])
-    assert crap.main(arguments) == 1
+    crap.main(arguments)
     assert "CRAP 20.0" in capsys.readouterr().out
