@@ -16,6 +16,8 @@ if [ ! -d "$transcripts" ]; then
 fi
 written=$(mktemp -d)
 trap 'rm -rf "$written"' EXIT
+# The carriage return of a line that \r\n ends.
+carriage_return=$(printf '\r')
 
 # Prints the exit status that a status, as a status file spells it, calls for.
 exit_status_for() {
@@ -58,7 +60,8 @@ diagnostic_for() {
     case $1 in
     conclusive) ;;
     no_conclusion)
-        if grep -q . "$2/output.txt"; then
+        # A non-blank line is neither empty nor only the carriage return of a \r\n ending.
+        if grep -q -v -x -e '' -e "$carriage_return" "$2/output.txt"; then
             echo "mkatoms: the solver reached no conclusion"
         else
             echo "mkatoms: no solver output"
