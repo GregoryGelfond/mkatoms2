@@ -1,8 +1,8 @@
 #!/bin/sh
 # Builds the test programs with Mull's mutants of the library and the command, runs each once for
-# each mutant, without the scaling tripwire and stopping at the first failing test, writes the
-# mutants that no program kills to mutants.txt, and fails unless they are those that
-# tests/mutation-equivalents.txt lists.
+# each mutant, without the scaling tripwire and stopping at the first failing test, writes Mull's
+# messages without its progress bars and the mutants that no program kills to mutants.txt, and fails
+# unless those mutants are the ones that tests/mutation-equivalents.txt lists.
 set -eu
 unset CDPATH
 
@@ -15,11 +15,22 @@ export MULL_CONFIG
 cmake --preset clang-libcxx-mutation
 cmake --build --preset clang-libcxx-mutation
 mull=$CONDA_PREFIX/opt/mull/bin
+
+# Runs Mull's runner with the arguments given, writes what it writes without its progress bars, and
+# fails as the runner fails.
+run_mull() {
+    {
+        status=0
+        "$mull/mull-runner" "$@" 2>&1 || status=$?
+        echo "$status" > "$build/mull-runner.status"
+    } | python tools/without_progress_bars.py
+    return "$(cat "$build/mull-runner.status")"
+}
+
 rm -f "$build/mutants.sqlite"
 for program in mkatoms_tests mkatoms_allocation_tests; do
-    "$mull/mull-runner" --no-cache --timeout 300000 --allow-surviving --no-output \
-        --reporters SQLite --report-dir "$build" --report-name mutants \
-        "$build/tests/$program" '~[scaling]' --abort
+    run_mull --no-cache --timeout 300000 --allow-surviving --no-output --reporters SQLite \
+        --report-dir "$build" --report-name mutants "$build/tests/$program" '~[scaling]' --abort
 done
 "$mull/mull-reporter" --reporters IDE --report-dir "$build" --report-name mutants \
     "$build/mutants.sqlite"

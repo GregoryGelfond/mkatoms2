@@ -368,7 +368,8 @@ The registry of the names mkatoms uses: one concept, one name.
 - **mutation run** (`tools/mutate.sh`, `pixi run mutate`): each test program, built with every
   mutant by the mutation preset (`clang-libcxx-mutation`), run once for each mutant, without the
   scaling tripwire and stopping at its first failing test. A mutant survives when no program kills
-  it, and the run writes the survivors to `mutants.txt` in the preset's build directory. It fails
+  it, and the run writes the survivors to `mutants.txt` in the preset's build directory, and every
+  message of Mull's but the lines of its progress bars (`tools/without_progress_bars.py`). It fails
   unless the survivors are the listed equivalent mutants, as `tools/equivalent_mutants.py` reads
   Mull's report of the run. The preset builds with Homebrew's clang, whose LLVM the plugin links
   (`MKATOMS_MULL_PLUGIN`), and its configure fails unless that clang is 23.1 and the plugin is in
