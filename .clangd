@@ -10,3 +10,10 @@ If:
   PathMatch: tests/lifetime_bound_check\.cpp
 Diagnostics:
   Suppress: dangling
+---
+# clangd reports here that libc++ names the parameters of operator new and delete otherwise, past
+# the NOLINT that keeps clang-tidy quiet about it.
+If:
+  PathMatch: tests/allocations\.cpp
+Diagnostics:
+  Suppress: readability-inconsistent-declaration-parameter-name
