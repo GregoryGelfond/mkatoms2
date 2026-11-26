@@ -107,7 +107,7 @@ Run run_without_its_name(const std::filesystem::path &program, const std::filesy
                                              O_WRONLY | O_CREAT | O_TRUNC, written_mode) == 0);
     REQUIRE(posix_spawn_file_actions_addopen(&streams, STDERR_FILENO, diagnostics.c_str(),
                                              O_WRONLY | O_CREAT | O_TRUNC, written_mode) == 0);
-    std::array<char *, 1> empty_argument_vector{nullptr};
+    const std::array<char *, 1> empty_argument_vector{nullptr};
     ::pid_t child = 0;
     const int spawned = posix_spawn(&child, program.c_str(), &streams, nullptr,
                                     empty_argument_vector.data(), environ);
