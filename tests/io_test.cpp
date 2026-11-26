@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <cerrno>
+#include <chrono>
 #include <cstddef>
 #include <cstdio>
 #include <expected>
@@ -19,9 +20,12 @@
 #include <ranges>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <utility>
 #include <vector>
 
+#include <signal.h> // NOLINT(modernize-deprecated-headers): POSIX declares sigaction here
+#include <sys/time.h>
 #include <sys/types.h>
 #include <unistd.h>
 
@@ -35,6 +39,46 @@ using mkatoms::LineReader;
 
 // The lines of a transcript, each copied, in order.
 using Lines = std::vector<std::string>;
+
+// A timer that sends SIGALRM every millisecond, to a handler that does nothing and lets the call it
+// interrupts fail with EINTR, while it lives.
+class InterruptingTimer {
+  public:
+    InterruptingTimer() {
+        struct sigaction ignoring{};
+        ignoring.sa_handler = [](int /*signal*/) {};
+        REQUIRE(sigemptyset(&ignoring.sa_mask) == 0);
+        REQUIRE(sigaction(SIGALRM, &ignoring, &previous_action_) == 0);
+        constexpr ::timeval millisecond{.tv_sec = 0, .tv_usec = 1000};
+        const ::itimerval every_millisecond{.it_interval = millisecond, .it_value = millisecond};
+        REQUIRE(setitimer(ITIMER_REAL, &every_millisecond, &previous_timer_) == 0);
+    }
+
+    // Restores the timer and the handler that were there before.
+    ~InterruptingTimer() {
+        static_cast<void>(setitimer(ITIMER_REAL, &previous_timer_, nullptr));
+        static_cast<void>(sigaction(SIGALRM, &previous_action_, nullptr));
+    }
+    InterruptingTimer(const InterruptingTimer &) = delete;
+    InterruptingTimer(InterruptingTimer &&) = delete;
+    InterruptingTimer &operator=(const InterruptingTimer &) = delete;
+    InterruptingTimer &operator=(InterruptingTimer &&) = delete;
+
+  private:
+    struct sigaction previous_action_{};
+    ::itimerval previous_timer_{};
+};
+
+// Writes a byte to a pipe and closes it after a pause, with SIGALRM blocked in the writing thread.
+void write_after_a_pause(int write_end) {
+    ::sigset_t alarm{};
+    sigemptyset(&alarm);
+    sigaddset(&alarm, SIGALRM);
+    pthread_sigmask(SIG_BLOCK, &alarm, nullptr);
+    std::this_thread::sleep_for(std::chrono::milliseconds{50});
+    static_cast<void>(::write(write_end, "a", 1));
+    ::close(write_end);
+}
 
 // Returns the lines a reader gives, up to the end of the input or a read failure.
 std::expected<Lines, IoFailure> lines_of(LineReader &reader) {
@@ -199,6 +243,24 @@ TEST_CASE("a read that a signal interrupts is repeated") {
         return count;
     };
     CHECK(mkatoms::uninterrupted_read(interrupted_once) == static_cast<std::size_t>(count));
+}
+
+TEST_CASE("a file source repeats a read that a signal interrupts") {
+    std::array<int, 2> pipe_ends{};
+    REQUIRE(::pipe(pipe_ends.data()) == 0);
+    const auto [read_descriptor, write_descriptor] = pipe_ends;
+    const File read_end{::fdopen(read_descriptor, "r")};
+    REQUIRE(read_end != nullptr);
+    std::thread writer{write_after_a_pause, write_descriptor};
+    std::array<char, small_file_bytes> buffer{};
+    std::expected<std::size_t, IoFailure> read = std::unexpected(IoFailure{});
+    {
+        const InterruptingTimer timer;
+        FileSource source{*read_end};
+        read = source.read(buffer);
+    }
+    writer.join();
+    CHECK(read == std::size_t{1});
 }
 
 TEST_CASE("a read that fails otherwise is a failure stating its reason") {

@@ -4,6 +4,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -14,8 +15,14 @@
 #include <string_view>
 #include <system_error>
 
+#include <fcntl.h>
+#include <spawn.h>
+#include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
+
+// The environment of this program, as POSIX declares it.
+extern "C" char **environ; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): POSIX's
 
 namespace {
 
@@ -82,6 +89,33 @@ Run run_program(const std::filesystem::path &program, std::string_view arguments
         shell_quoted(program) + " " + std::string{arguments} + " < " + shell_quoted(input) + " > " +
         shell_quoted(output) + " 2> " + shell_quoted(diagnostics));
     return Run{.exit_status = exit_status,
+               .output = contents_of(output),
+               .diagnostics = contents_of(diagnostics)};
+}
+
+Run run_without_arguments(const std::filesystem::path &program,
+                          const std::filesystem::path &input) {
+    const TemporaryDirectory directory;
+    const std::filesystem::path output = directory.file("output");
+    const std::filesystem::path diagnostics = directory.file("diagnostics");
+    constexpr ::mode_t written_mode = 0600;
+    posix_spawn_file_actions_t streams{};
+    REQUIRE(posix_spawn_file_actions_init(&streams) == 0);
+    REQUIRE(posix_spawn_file_actions_addopen(&streams, STDIN_FILENO, input.c_str(), O_RDONLY, 0) ==
+            0);
+    REQUIRE(posix_spawn_file_actions_addopen(&streams, STDOUT_FILENO, output.c_str(),
+                                             O_WRONLY | O_CREAT | O_TRUNC, written_mode) == 0);
+    REQUIRE(posix_spawn_file_actions_addopen(&streams, STDERR_FILENO, diagnostics.c_str(),
+                                             O_WRONLY | O_CREAT | O_TRUNC, written_mode) == 0);
+    std::array<char *, 1> no_arguments{nullptr};
+    ::pid_t child = 0;
+    const int spawned =
+        posix_spawn(&child, program.c_str(), &streams, nullptr, no_arguments.data(), environ);
+    posix_spawn_file_actions_destroy(&streams);
+    REQUIRE(spawned == 0);
+    int wait_status = 0;
+    REQUIRE(::waitpid(child, &wait_status, 0) == child);
+    return Run{.exit_status = exit_status_in(wait_status),
                .output = contents_of(output),
                .diagnostics = contents_of(diagnostics)};
 }

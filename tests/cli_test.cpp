@@ -55,6 +55,14 @@ TEST_CASE("a clingo transcript is written one entry per line") {
     CHECK(run.diagnostics.empty());
 }
 
+TEST_CASE("mkatoms run without even its own name transcribes as it does without options") {
+    const Run run = run_without_arguments(MKATOMS_BINARY,
+                                          recorded_file_path("clingo/enumeration", "output.txt"));
+    CHECK(run.exit_status == 0);
+    CHECK(run.output == recorded_file("clingo/enumeration", "expected-optimal.txt"));
+    CHECK(run.diagnostics.empty());
+}
+
 TEST_CASE("the option -x writes every answer set the solver reported") {
     const Run run = run_on_recorded("clingo/opt", "-x");
     CHECK(run.exit_status == 0);

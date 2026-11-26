@@ -68,4 +68,8 @@ int exit_status_of(const std::string &command);
 Run run_program(const std::filesystem::path &program, std::string_view arguments,
                 const std::filesystem::path &input);
 
+// Runs a program with no arguments, not even its name, in this program's environment, on a file as
+// its standard input, keeping what it writes.
+Run run_without_arguments(const std::filesystem::path &program, const std::filesystem::path &input);
+
 #endif // MKATOMS_TESTS_RUNNING_HPP

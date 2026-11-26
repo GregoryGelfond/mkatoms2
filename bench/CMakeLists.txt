@@ -45,6 +45,27 @@ set_tests_properties(
     "the stage benchmarks keep the date, program, CPU count, load average and context pairs"
     PROPERTIES TIMEOUT 60 LABELS bench)
 
+# Lists the stage benchmarks; the listing must name each of them.
+add_test(NAME "the stage benchmarks list each benchmark" COMMAND sh -c [[
+listing=$("$0" --benchmark_list_tests) || { echo "the listing failed"; exit 1; }
+for name in split_entries/space split_entries/comma_space ClaspLines::classify render/plain \
+    render/facts transcribe/many-small transcribe/one-huge transcribe/strings \
+    transcribe/optimisation; do
+    printf '%s\n' "$listing" | grep -q -x -F "$name" || { echo "no line names $name"; exit 1; }
+done]] $<TARGET_FILE:stages_bench>)
+set_tests_properties("the stage benchmarks list each benchmark" PROPERTIES TIMEOUT 60 LABELS bench)
+
+# Runs one stage benchmark in CSV, whose context goes to standard error as the console's does; it
+# must keep the CPU frequency figure and the CPU caches, which only the console's context loses.
+add_test(NAME "the stage benchmarks write the context of another format unchanged" COMMAND sh -c [[
+context=$("$0" --benchmark_filter=render/plain --benchmark_min_time=1x --benchmark_format=csv \
+    2>&1 > /dev/null) || { echo "the run failed"; exit 1; }
+case $context in *" MHz CPU"*"CPU Caches:"*) exit 0 ;; esac
+echo "$context"
+exit 1]] $<TARGET_FILE:stages_bench>)
+set_tests_properties("the stage benchmarks write the context of another format unchanged"
+                     PROPERTIES TIMEOUT 60 LABELS bench)
+
 # Runs the stage benchmarks with a misspelled option; the run must fail and name the option.
 add_test(NAME "the stage benchmarks fail on a misspelled option" COMMAND sh -c [[
 option=--benchmark-format=json

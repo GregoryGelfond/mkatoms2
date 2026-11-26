@@ -33,4 +33,4 @@ CheckOptions:
   # benchmark/benchmark.h, which include their other headers. On macOS the POSIX declarations live
   # in the SDK's private headers, such as sys/_types/_ssize_t.h, behind the POSIX headers that the
   # code includes, such as sys/types.h.
-  misc-include-cleaner.IgnoreHeaders: 'rapidcheck\.h;rapidcheck/.*;benchmark/.*;_stdio\.h;sys/_types/.*;sys/spawn\.h;sys/types\.h'
+  misc-include-cleaner.IgnoreHeaders: 'rapidcheck\.h;rapidcheck/.*;benchmark/.*;_stdio\.h;sys/_types/.*;sys/fcntl\.h;sys/signal\.h;sys/spawn\.h;sys/types\.h'
