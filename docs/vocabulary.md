@@ -341,10 +341,10 @@ The registry of the names mkatoms uses: one concept, one name.
   measures the time and peak memory of mkatoms and of mkatoms 2.20 on a generated transcript of
   each shape that both write alike. For any other command line, it writes its usage and fails
   before it creates anything.
-- **allocation tests** (`mkatoms_allocation_tests`): the tests that count allocations, those of
-  exhausted memory and of the line reader's storage, in a program of their own whose operator new
-  counts them. Their names begin `allocations: `, and ASan's check that memory is freed as it was
-  allocated, which the sanitizer suites switch on, is off for them alone.
+- **allocation tests** (`mkatoms_allocation_tests`): the tests that count allocations, those of the
+  diagnostic of exhausted memory and of the line reader's storage, in a program of their own whose
+  operator new counts them. Their names begin `allocations: `, and ASan's check that memory is freed
+  as it was allocated, which the sanitizer suites switch on, is off for them alone.
 - **coverage run** (`tools/coverage.sh`, `pixi run coverage`): the suite run in a build instrumented
   for coverage (`MKATOMS_COVERAGE`), with every program it runs writing its profile, and llvm-cov's
   report of the lines and branches of `src`, `include`, `app`, `bench` and `fuzz` that ran. An

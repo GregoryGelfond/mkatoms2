@@ -32,7 +32,7 @@ for program in mkatoms_tests mkatoms_allocation_tests; do
     run_mull --no-cache --timeout 300000 --allow-surviving --no-output --reporters SQLite \
         --report-dir "$build" --report-name mutants "$build/tests/$program" '~[scaling]' --abort
 done
-"$mull/mull-reporter" --reporters IDE --report-dir "$build" --report-name mutants \
-    "$build/mutants.sqlite"
+"$mull/mull-reporter" --allow-surviving --reporters IDE --report-dir "$build" \
+    --report-name mutants "$build/mutants.sqlite"
 python tools/equivalent_mutants.py --report "$build/mutants.sqlite" \
     --equivalents tests/mutation-equivalents.txt --project "$source"

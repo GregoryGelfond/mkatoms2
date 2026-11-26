@@ -19,6 +19,7 @@ add_executable(mkatoms_tests
     clingcon_lines_test.cpp
     clasp_lines_test.cpp
     command_line_test.cpp
+    command_test.cpp
     cost_test.cpp
     differential_test.cpp
     entry_property_test.cpp
@@ -63,8 +64,8 @@ catch_discover_tests(mkatoms_tests TEST_SPEC "[scaling]" EXTRA_ARGS --success AD
                      PROPERTIES TIMEOUT 300)
 
 # The tests that count allocations, in a program whose operator new counts them.
-add_executable(mkatoms_allocation_tests allocations.cpp command_test.cpp line_storage_test.cpp
-               running.cpp transcribing.cpp)
+add_executable(mkatoms_allocation_tests
+    allocations.cpp allocation_test.cpp running.cpp transcribing.cpp)
 target_include_directories(mkatoms_allocation_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(mkatoms_allocation_tests PRIVATE
     MKATOMS_TRANSCRIPTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/transcripts")
