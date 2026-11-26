@@ -31,7 +31,7 @@ struct LevelledWeight {
     std::int64_t weight;
 };
 
-// Returns the 64-bit integer that text spells.
+// Returns the 64-bit integer that text spells in decimal digits, which a minus sign may precede.
 std::expected<std::int64_t, LineRefusalKind> integer(std::string_view text) {
     return integer_spelled_by<std::int64_t>(text).transform_error([](std::errc error) {
         return error == std::errc::result_out_of_range ? LineRefusalKind::cost_out_of_range

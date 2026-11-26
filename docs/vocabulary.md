@@ -342,7 +342,7 @@ The registry of the names mkatoms uses: one concept, one name.
   lizard's modified cyclomatic complexity. Every function outside the tests scores below 10.
 - **duplication check** (`pixi run dup`): PMD's copy-paste detector over `src`, `include`, `app`,
   `bench` and `fuzz`. It fails on any block of 40 tokens or more, about five lines of this code,
-  that occurs twice.
+  found more than once.
 - **mutant**: a small change that Mull's compiler plugin makes to the library's or the command's
   own code, such as `<` made `<=`, which a run of the suite switches on alone. A test **kills** a
   mutant by failing while it is on; a mutant that no test kills **survives**. An **equivalent

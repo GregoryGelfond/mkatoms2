@@ -81,8 +81,8 @@ std::string digit_line(std::size_t length) {
            std::ranges::to<std::string>();
 }
 
-// Returns how many allocations a line reader makes reading as many lines of ten bytes as a number
-// of reads holds.
+// Returns how many allocations a line reader makes reading as many lines of ten bytes as fit in a
+// number of reads of io_chunk_bytes.
 std::size_t allocations_to_read(std::size_t reads) {
     const std::string line = digit_line(9) + "\n";
     const std::size_t lines = reads * io_chunk_bytes / line.size();

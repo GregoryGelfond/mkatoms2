@@ -24,7 +24,7 @@ inline constexpr std::string_view cost_prefix = "Optimization: ";
 // Returns the event that a cost's positional weights give, or refuses malformed weights.
 [[nodiscard]] Classification reported_cost(std::string_view weights);
 
-// Returns the decimal number that text spells, if it spells one that fits in 64 bits.
+// Returns the number that text spells in decimal digits, if it spells one that fits in 64 bits.
 [[nodiscard]] std::optional<std::uint64_t> decimal(std::string_view text);
 
 // Whether a text begins with a version: digits, a dot and digits, as in 5.8.2.

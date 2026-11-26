@@ -18,8 +18,9 @@ namespace mkatoms {
     return std::min(text.find_first_not_of(digits), text.size());
 }
 
-// Returns the integer that the whole of text spells in decimal: std::errc::result_out_of_range
-// for one beyond Integer's range, and std::errc::invalid_argument for any other text.
+// Returns the integer that the whole of text spells in decimal digits, which a minus sign may
+// precede for a signed Integer: std::errc::result_out_of_range for one beyond Integer's range, and
+// std::errc::invalid_argument for any other text.
 template <std::integral Integer>
 [[nodiscard]] std::expected<Integer, std::errc> integer_spelled_by(std::string_view text) noexcept {
     Integer value{};

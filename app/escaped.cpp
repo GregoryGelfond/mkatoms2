@@ -89,7 +89,7 @@ constexpr std::array bidirectional_formatting{
     CodePointRange{.first = U'\u2066', .last = U'\u2069'},
 };
 
-// How many top bits of a continuation byte mark it as one: 10.
+// How many top bits of a continuation byte mark it as one: the two bits 10.
 constexpr std::size_t continuation_marker_bits = 2;
 
 // How many bits of a code point each continuation byte holds: those below its marker.
