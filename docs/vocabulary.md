@@ -365,14 +365,16 @@ The registry of the names mkatoms uses: one concept, one name.
   scaling tripwire and stopping at its first failing test. A mutant survives when no program kills
   it, and the run writes the survivors to `mutants.txt` in the preset's build directory. It fails
   unless the survivors are the listed equivalent mutants, as `tools/equivalent_mutants.py` reads
-  Mull's report of the run. The preset builds with Homebrew's clang, whose LLVM the plugin links,
-  and `tools/fetch-mull.sh` (`pixi run fetch-mull`) unpacks Mull's runner and its plugin for LLVM
-  23 into the environment, each checked against its SHA-256.
+  Mull's report of the run. The preset builds with Homebrew's clang, whose LLVM the plugin links
+  (`MKATOMS_MULL_PLUGIN`), and its configure fails unless that clang is 23.1 and the plugin is in
+  place; `tools/fetch-mull.sh` (`pixi run fetch-mull`) unpacks Mull's runner and its plugin for
+  LLVM 23 into the environment, each checked against its SHA-256.
 - **development build** (`MKATOMS_DEVELOPMENT`): a build with the development option, which
   every preset switches on: every warning fatal, the g++ 16.2 check, and the tests, the
   benchmarks, the fuzz target and mkatoms 2.20, with their downloads. Configuring the clang debug
   preset also makes `build/compile_commands.json`, which the editor reads, a link to its
-  compilation database (`MKATOMS_LINK_COMPILATION_DATABASE`).
+  compilation database (`MKATOMS_LINK_COMPILATION_DATABASE`, an option of development builds
+  alone).
 - **warnings check** (`tools/warnings.sh`, `pixi run warnings`): configures every preset that the
   machine offers, each in an empty build directory, builds every target of its default build and,
   where it is defined, the **lifetime check** (`lifetime_bound_check`), which compiles views kept
@@ -391,9 +393,10 @@ The registry of the names mkatoms uses: one concept, one name.
 - **plain build** (`tools/plain-build.sh`, `pixi run plain-build`): mkatoms built and installed
   with `cmake -B`, `cmake --build` and `cmake --install` alone, without the development option:
   the compiler's default warnings, any compiler, no tests and no downloads, and the command
-  alone installed, as `bin/mkatoms`. The script makes one in a scratch directory with the system
-  compiler and a cleared environment, fails if its configure fetched anything, and runs the
-  recorded-case check on the mkatoms it installs.
+  alone installed, as `bin/mkatoms`. Given no build type, under a generator of one configuration,
+  it builds Release. The script makes one in a scratch directory with the system compiler and a
+  cleared environment, fails if its configure fetched anything or it installed another
+  configuration than Release, and runs the recorded-case check on the mkatoms it installs.
 - **recorded-case check** (`tools/check-recorded-cases.sh`): runs a given mkatoms on the
   transcript of every case under `tests/transcripts`, under each selection, naming the case's
   solver, or by recognition for a synthetic case. It fails unless each run writes the case's

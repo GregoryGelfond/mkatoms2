@@ -106,8 +106,9 @@
                 "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_C_COMPILER": "$env{MKATOMS_MUTATION_CC}",
                 "CMAKE_CXX_COMPILER": "$env{MKATOMS_MUTATION_CXX}",
-                "CMAKE_CXX_FLAGS": "-stdlib=libc++ -nostdinc++ -isystem $env{CONDA_PREFIX}/include/c++/v1 -fpass-plugin=$env{CONDA_PREFIX}/opt/mull/lib/mull-ir-frontend-23 -grecord-command-line",
-                "CMAKE_EXE_LINKER_FLAGS": "-L$env{CONDA_PREFIX}/lib -Wl,-rpath,$env{CONDA_PREFIX}/lib"
+                "CMAKE_CXX_FLAGS": "-stdlib=libc++ -nostdinc++ -isystem $env{CONDA_PREFIX}/include/c++/v1",
+                "CMAKE_EXE_LINKER_FLAGS": "-L$env{CONDA_PREFIX}/lib -Wl,-rpath,$env{CONDA_PREFIX}/lib",
+                "MKATOMS_MULL_PLUGIN": "$env{CONDA_PREFIX}/opt/mull/lib/mull-ir-frontend-23"
             }
         },
         {
