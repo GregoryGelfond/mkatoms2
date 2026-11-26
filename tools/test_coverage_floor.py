@@ -116,7 +116,7 @@ def test_a_file_below_the_branch_floor_of_every_file_fails(tmp_path: Path) -> No
     assert coverage_floor.main(arguments(report)) == 1
 
 
-def test_a_file_without_branches_meets_the_branch_floor_of_every_file(tmp_path: Path) -> None:
+def test_a_file_without_branches_reaches_the_branch_floor_of_every_file(tmp_path: Path) -> None:
     report = write_report(
         tmp_path, {"src/a.hpp": summary(100.0, 0.0, branch_count=0)}, summary(99.0, 99.0)
     )

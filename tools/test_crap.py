@@ -150,11 +150,6 @@ def test_functions_whose_scores_stay_below_the_threshold_are_not_printed(
     assert capsys.readouterr().out == ""
 
 
-def test_a_function_missing_from_the_coverage_report_fails(tmp_path: Path) -> None:
-    arguments = write_reports(tmp_path, [lizard_row("stage", 4, 10, 13)], [])
-    assert crap.main(arguments) == 1
-
-
 def test_a_function_missing_from_the_coverage_report_is_scored_as_uncovered(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
