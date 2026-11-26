@@ -144,6 +144,14 @@ TEST_CASE("rule 3: a strictly better cost replaces the candidate") {
     CHECK(assembled.outcome == Outcome{Status::conclusive, 1});
 }
 
+TEST_CASE("an ignorable event between answer sets changes nothing") {
+    const Assembled assembled =
+        run(Selection::optimal, {answer("a", "2"), ev(event::Ignorable{}), answer("b", "1"),
+                                 ev(event::Ignorable{}), ev(event::OptimumProven{})});
+    CHECK(assembled.texts == Texts{"b"});
+    CHECK(assembled.outcome == Outcome{Status::conclusive, 1});
+}
+
 TEST_CASE("rule 4: an equal cost without an answer header restates the candidate") {
     const Assembled assembled =
         run(Selection::optimal,

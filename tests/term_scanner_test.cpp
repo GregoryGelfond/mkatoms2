@@ -14,6 +14,12 @@ TEST_CASE("a term scanner reads a term after failing to read one") {
     CHECK(scanner.term_length("b") == std::optional<std::size_t>{1});
 }
 
+TEST_CASE("a character that follows z in ASCII does not begin a symbol") {
+    const std::string_view text = GENERATE("{a}", "|a|", "}a", "~a");
+    CAPTURE(text);
+    CHECK_FALSE(mkatoms::begins_with_symbol(text));
+}
+
 TEST_CASE("only a comma separates the terms of a group") {
     const std::string_view text = GENERATE("f(a;b)", "(a;b)");
     CAPTURE(text);
