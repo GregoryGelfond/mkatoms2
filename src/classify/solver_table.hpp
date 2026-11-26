@@ -26,7 +26,7 @@ struct SolverRow {
 // Returns a row for each solver that mkatoms reads.
 [[nodiscard]] std::span<const SolverRow> solver_table() noexcept;
 
-// Returns the row of a solver, which every solver has.
+// Returns the row at a solver's enumerator's index, terminating if the table has none there.
 [[nodiscard]] const SolverRow &row_of(Solver solver) noexcept;
 
 // Returns the solver whose banner a line is, if it is any solver's banner.
