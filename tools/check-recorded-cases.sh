@@ -44,7 +44,7 @@ description_of() {
     cost_worsened) echo "cost worse than the best so far" ;;
     better_after_settled) echo "better cost after settled answer sets were written" ;;
     unsupported_mode) echo "unsupported solver mode" ;;
-    shown_term_as_fact) echo "shown term cannot be written as a fact" ;;
+    ShownTermAsFact) echo "shown term cannot be written as a fact" ;;
     *)
         echo "no description is known for the refusal kind $1" >&2
         exit 1

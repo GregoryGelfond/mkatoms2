@@ -4,6 +4,7 @@
 #include "mkatoms/cost.hpp"
 #include "mkatoms/event.hpp"
 #include "mkatoms/refusal.hpp"
+#include "overloaded.hpp"
 
 #include <compare>
 #include <expected>
@@ -17,15 +18,6 @@ namespace {
 
 // The effect of an event on assembly: none, or the failure that stops it.
 using Step = std::expected<void, AssemblyFailure>;
-
-// A visitor made of the overloads of several callables.
-// NOLINTNEXTLINE(misc-multiple-inheritance): a visitor inherits the call operator of each callable
-template <typename... Callables> struct Overloaded : Callables... {
-    using Callables::operator()...;
-};
-
-// Makes a visitor of the callables it is given.
-template <typename... Callables> Overloaded(Callables...) -> Overloaded<Callables...>;
 
 // Returns the failure that refuses a transcript for a kind.
 std::unexpected<AssemblyFailure> refused(LineRefusalKind kind) {

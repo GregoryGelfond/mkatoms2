@@ -1,5 +1,6 @@
 #include "mkatoms/refusal.hpp"
 
+#include "overloaded.hpp"
 #include "utf8.hpp"
 
 #include <cstddef>
@@ -44,10 +45,14 @@ std::string_view line_refusal_description(LineRefusalKind kind) noexcept {
 
 } // namespace
 
+// NOLINTNEXTLINE(bugprone-exception-escape): kind is never valueless, so std::visit cannot throw
 std::string_view describe(const RefusalKind &kind) noexcept {
-    const auto *const line_kind = std::get_if<LineRefusalKind>(&kind);
-    return line_kind != nullptr ? line_refusal_description(*line_kind)
-                                : "shown term cannot be written as a fact";
+    return std::visit(
+        Overloaded{[](LineRefusalKind line_kind) { return line_refusal_description(line_kind); },
+                   [](const ShownTermAsFact & /*shown_term*/) -> std::string_view {
+                       return "shown term cannot be written as a fact";
+                   }},
+        kind);
 }
 
 std::string_view excerpt_of(std::string_view text) noexcept {

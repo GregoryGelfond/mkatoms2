@@ -3,6 +3,7 @@
 #include "mkatoms/assembler.hpp"
 #include "mkatoms/io.hpp"
 #include "mkatoms/refusal.hpp"
+#include "overloaded.hpp"
 #include "printing.hpp" // IWYU pragma: keep
 #include "transcribing.hpp"
 
@@ -104,8 +105,12 @@ std::string_view line_kind_text(LineRefusalKind kind) {
 
 // Returns a refusal kind as a status file spells it.
 std::string_view kind_text(const RefusalKind &kind) {
-    const auto *const line_kind = std::get_if<LineRefusalKind>(&kind);
-    return line_kind != nullptr ? line_kind_text(*line_kind) : "shown_term_as_fact";
+    return std::visit(mkatoms::Overloaded{
+                          [](LineRefusalKind line_kind) { return line_kind_text(line_kind); },
+                          [](const mkatoms::ShownTermAsFact & /*shown_term*/) -> std::string_view {
+                              return "ShownTermAsFact";
+                          }},
+                      kind);
 }
 
 // Returns a transcription's result as a status file spells it: the run's status, or the refusal's
