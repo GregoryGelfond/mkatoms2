@@ -92,7 +92,8 @@ def test_a_line_takes_the_largest_count_of_the_regions_that_start_on_it() -> Non
     segments = [
         crap.Segment(3, 1, 0, has_count=True, region_entry=True, gap=False),
         crap.Segment(3, 5, 4, has_count=True, region_entry=True, gap=False),
-        crap.Segment(3, 9, 0, has_count=False, region_entry=False, gap=False),
+        crap.Segment(3, 9, 0, has_count=True, region_entry=True, gap=False),
+        crap.Segment(3, 12, 0, has_count=False, region_entry=False, gap=False),
     ]
     assert crap.line_coverage(segments) == {3: True}
 
@@ -108,11 +109,16 @@ def test_a_function_missing_from_the_coverage_data_is_uncovered() -> None:
     assert crap.coverage_of(function, {}) == 0.0
 
 
-def test_a_function_whose_score_reaches_the_threshold_is_printed_and_fails(
+def test_a_function_whose_score_reaches_the_threshold_fails(tmp_path: Path) -> None:
+    arguments = write_reports(tmp_path, [lizard_row("stage", 4, 10, 13)], region(10, 0))
+    assert crap.main(arguments) == 1
+
+
+def test_a_function_whose_score_reaches_the_threshold_is_printed(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     arguments = write_reports(tmp_path, [lizard_row("stage", 4, 10, 13)], region(10, 0))
-    assert crap.main(arguments) == 1
+    crap.main(arguments)
     assert capsys.readouterr().out == f"{SOURCE}:10: stage: CRAP 20.0, complexity 4, coverage 0%\n"
 
 

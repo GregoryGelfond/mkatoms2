@@ -51,7 +51,16 @@ def arguments(report: Path, file_lines: int = 90, file_branches: int = 80) -> li
     ]
 
 
-def test_coverage_at_its_floors_passes_and_prints_each_file(
+def test_coverage_at_its_floors_passes(tmp_path: Path) -> None:
+    report = write_report(
+        tmp_path,
+        {"src/b.cpp": summary(90.0, 80.0), "src/a.cpp": summary(100.0, 87.5)},
+        summary(95.0, 85.0),
+    )
+    assert coverage_floor.main(arguments(report)) == 0
+
+
+def test_the_coverage_of_each_file_and_of_the_totals_is_printed_with_the_floors(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     report = write_report(
@@ -59,7 +68,7 @@ def test_coverage_at_its_floors_passes_and_prints_each_file(
         {"src/b.cpp": summary(90.0, 80.0), "src/a.cpp": summary(100.0, 87.5)},
         summary(95.0, 85.0),
     )
-    assert coverage_floor.main(arguments(report)) == 0
+    coverage_floor.main(arguments(report))
     assert capsys.readouterr().out == (
         "src/a.cpp: lines 100.00%, branches 87.50%\n"
         "src/b.cpp: lines 90.00%, branches 80.00%\n"
@@ -78,11 +87,16 @@ def test_branch_coverage_below_its_floor_fails(tmp_path: Path) -> None:
     assert coverage_floor.main(arguments(report)) == 1
 
 
-def test_a_file_below_the_line_floor_of_every_file_fails_and_is_marked(
+def test_a_file_below_the_line_floor_of_every_file_fails(tmp_path: Path) -> None:
+    report = write_report(tmp_path, {"src/a.cpp": summary(89.99, 90.0)}, summary(99.0, 99.0))
+    assert coverage_floor.main(arguments(report)) == 1
+
+
+def test_a_file_below_the_line_floor_of_every_file_is_marked(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     report = write_report(tmp_path, {"src/a.cpp": summary(89.99, 90.0)}, summary(99.0, 99.0))
-    assert coverage_floor.main(arguments(report)) == 1
+    coverage_floor.main(arguments(report))
     assert capsys.readouterr().out.startswith(
         "src/a.cpp: lines 89.99%, branches 90.00%, below the floor of every file\n"
     )
