@@ -71,9 +71,12 @@ target_compile_definitions(mkatoms_allocation_tests PRIVATE
 target_link_libraries(mkatoms_allocation_tests PRIVATE
     mkatoms mkatoms_cli streaming mkatoms_warnings Catch2::Catch2WithMain)
 # Memory that libc++ allocates through ASan's operator new returns through this program's delete,
-# so ASan's check that each allocation is freed in its own way is off for it.
-catch_discover_tests(mkatoms_allocation_tests ADD_TAGS_AS_LABELS PROPERTIES TIMEOUT 60
-                     ENVIRONMENT_MODIFICATION "ASAN_OPTIONS=string_append::alloc_dealloc_mismatch=0")
+# so ASan's check that each allocation is freed in its own way is off for its tests, whose names
+# begin with its prefix.
+catch_discover_tests(
+    mkatoms_allocation_tests TEST_PREFIX "allocations: " ADD_TAGS_AS_LABELS
+    PROPERTIES TIMEOUT 60
+               ENVIRONMENT_MODIFICATION "ASAN_OPTIONS=string_append::alloc_dealloc_mismatch=0")
 
 # clang verifies that views outliving an answer set or a cost are diagnosed; g++ has no such check.
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
