@@ -155,7 +155,10 @@
         },
         {
             "name": "clang-libcxx-coverage",
-            "configurePreset": "clang-libcxx-coverage"
+            "configurePreset": "clang-libcxx-coverage",
+            "environment": {
+                "LLVM_PROFILE_FILE": "/dev/null"
+            }
         },
         {
             "name": "clang-libcxx-fuzz",
