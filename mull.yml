@@ -1,0 +1,13 @@
+# The mutants that Mull makes of the library's and the command's own files, and its workers.
+mutators:
+  - cxx_all
+includePaths:
+  - /(src|src/classify|app|include/mkatoms)/[^/]+$
+excludePaths:
+  - /_deps/
+# Junk detection parses each file again with the command that compiled it, whose -c it does not use.
+compilerFlags:
+  - -Qunused-arguments
+parallelization:
+  workers: 8
+  executionWorkers: 8

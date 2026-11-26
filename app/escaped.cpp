@@ -175,7 +175,6 @@ void append_escape(std::string &written, unsigned char byte) {
 
 std::string escaped(std::string_view text) {
     std::string written;
-    written.reserve(text.size());
     std::string_view unwritten = text;
     while (!unwritten.empty()) {
         if (const std::optional<std::size_t> length = passing_length(unwritten)) {

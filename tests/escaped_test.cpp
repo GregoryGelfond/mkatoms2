@@ -53,6 +53,13 @@ TEST_CASE("a well-formed character at or above U+00A0 passes unchanged") {
     CHECK(escaped(character) == character);
 }
 
+TEST_CASE("a well-formed character followed by printable ASCII passes unchanged") {
+    const std::string_view text = GENERATE("\xC3\xA9z",          // é, then z
+                                           "\xE2\x82\xAC!",      // €, then !
+                                           "\xF0\x90\x80\x80~"); // U+10000, then ~
+    CHECK(escaped(text) == text);
+}
+
 TEST_CASE("a bidirectional formatting character is written as an escape per byte") {
     // NOLINTBEGIN(misc-misleading-bidirectional): each character is spelled in escapes
     const auto [character, escapes] = GENERATE(table<std::string_view, std::string_view>({
@@ -108,6 +115,7 @@ TEST_CASE("malformed UTF-8 is written as one escape per byte") {
         {"\xF8\x88\x80\x80\x80", R"(\xf8\x88\x80\x80\x80)"}, // a lead byte of no character
         {"\x80", R"(\x80)"},                                 // a continuation without a lead
         {"\xE2\x82(", R"(\xe2\x82()"},                       // a character cut short
+        {"\xE2\x82", R"(\xe2\x82)"},                         // a character the text ends inside
         {"\xC3\xC3\xA9", "\\xc3\xC3\xA9"},                   // a lone lead, then é
     }));
     CHECK(escaped(malformed) == escapes);

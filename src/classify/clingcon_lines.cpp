@@ -58,11 +58,10 @@ Classification ClingconLines::outside_line(std::string_view line) {
 }
 
 Classification ClingconLines::clasp_line(std::string_view line) {
-    Classification classified = clasp_.classify(line);
-    if (classified) {
-        block_ = block_after(*classified);
-    }
-    return classified;
+    return clasp_.classify(line).transform([this](Event classified) {
+        block_ = block_after(classified);
+        return classified;
+    });
 }
 
 ClingconLines::Block ClingconLines::block_after(const Event &event) noexcept {

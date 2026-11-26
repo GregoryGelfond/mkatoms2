@@ -126,10 +126,13 @@ std::optional<Event> conclusion_of(std::string_view line) {
     return clingo_family::shared_conclusion(line);
 }
 
-// An answer header: its answer set's number, and the time it was found if the header states it.
+// Whether an answer header states the time its answer set was found.
+enum class Timing : std::uint8_t { untimed, timed };
+
+// An answer header: its answer set's number, and whether it states the time it was found.
 struct AnswerHeader {
     std::uint64_t number;
-    std::optional<std::string_view> time;
+    Timing timing;
 };
 
 // Returns the answer header a line is, Answer: N or Answer: N (Time: …), if it is one.
@@ -141,17 +144,16 @@ std::optional<AnswerHeader> answer_header_of(std::string_view line) {
     const std::size_t time_start = rest.find(time_prefix);
     if (time_start == std::string_view::npos) {
         return clingo_family::decimal(rest).transform([](std::uint64_t number) {
-            return AnswerHeader{.number = number, .time = std::nullopt};
+            return AnswerHeader{.number = number, .timing = Timing::untimed};
         });
     }
     if (!rest.ends_with(time_suffix)) {
         return std::nullopt;
     }
-    std::string_view time = rest | std::views::drop(time_start + time_prefix.size());
-    time.remove_suffix(time_suffix.size());
     return clingo_family::decimal(rest | std::views::take(time_start))
-        .transform(
-            [time](std::uint64_t number) { return AnswerHeader{.number = number, .time = time}; });
+        .transform([](std::uint64_t number) {
+            return AnswerHeader{.number = number, .timing = Timing::timed};
+        });
 }
 
 } // namespace
@@ -167,8 +169,8 @@ bool is_clasp_banner(std::string_view line, std::string_view banner_name) noexce
 
 // NOLINTNEXTLINE(bugprone-exception-escape): transform reads the value only once there is one
 bool is_timed_answer_header(std::string_view line) noexcept {
-    const std::optional<AnswerHeader> header = answer_header_of(line);
-    return header.has_value() && header->time.has_value();
+    return answer_header_of(line).transform(
+               [](const AnswerHeader &header) { return header.timing; }) == Timing::timed;
 }
 
 Classification ClaspLines::classify(std::string_view line) {

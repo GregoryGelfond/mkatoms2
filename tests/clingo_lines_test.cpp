@@ -218,6 +218,31 @@ TEST_CASE("a protocol line after the conclusion is refused") {
           std::vector<Classification>{std::unexpected(LineRefusalKind::unsupported_mode)});
 }
 
+TEST_CASE("a protocol line in the detailed statistics is refused") {
+    const std::string_view line =
+        GENERATE("Reading from program.lp", "Solving...", "Answer: 1 (Time: 0.000s)",
+                 "Update: 1 (Time: 0.000s)", "SATISFIABLE");
+    CAPTURE(line);
+    ClaspLines classifier = after_conclusion();
+    CHECK(classify_lines(classifier, {"Clingcon", line}) ==
+          std::vector<Classification>{event::Postamble{},
+                                      std::unexpected(LineRefusalKind::unsupported_mode)});
+}
+
+TEST_CASE("an unrecognised line after an answer set's cost line is refused") {
+    ClaspLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "a", "Optimization: 1", "b"}) ==
+          std::vector<Classification>{event::AnswerBegins{}, event::Entries{"a", space},
+                                      event::CostReported{Cost::positional("1").value()},
+                                      std::unexpected(LineRefusalKind::unrecognised_line)});
+}
+
+TEST_CASE("a numbered line without the answer prefix is refused") {
+    ClaspLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {"Answers 1"}) ==
+          std::vector<Classification>{std::unexpected(LineRefusalKind::unrecognised_line)});
+}
+
 TEST_CASE("an unrecognised protocol line is refused") {
     const std::string_view line = GENERATE("b", "", "Answer: one", "Answer: 2 x",
                                            "Answer: 2 (Time: 0.000s", "Optimization : 1");
@@ -251,7 +276,8 @@ TEST_CASE("a line without a key begins the detailed statistics") {
 
 TEST_CASE("a model count that is not a number is refused") {
     const std::string_view count =
-        GENERATE("Models       : ", "Models       : x", "Models       : 1++", "Models       : +");
+        GENERATE("Models       : ", "Models       : x", "Models       : 1++", "Models       : +",
+                 "Models       : 12x");
     ClaspLines classifier = after_conclusion();
     CHECK(classify_lines(classifier, {count}) ==
           std::vector<Classification>{std::unexpected(LineRefusalKind::unrecognised_line)});

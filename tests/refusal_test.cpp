@@ -60,7 +60,11 @@ TEST_CASE("each line refusal kind is the refusal kind of its name") {
 }
 
 TEST_CASE("an excerpt holds the whole of a text of at most 80 bytes") {
-    const std::string text(excerpt_bytes, 'x');
+    const std::string_view last_character = GENERATE(std::string_view{"x"}, two_byte_character,
+                                                     three_byte_character, four_byte_character);
+    CAPTURE(last_character.size());
+    const std::string text =
+        std::string(excerpt_bytes - last_character.size(), 'x') + std::string{last_character};
     CHECK(mkatoms::excerpt_of(text) == text);
 }
 

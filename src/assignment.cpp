@@ -18,21 +18,26 @@ namespace {
 // The text between an assignment's variable and its value.
 constexpr std::string_view equals_sign = "=";
 
-} // namespace
-
-std::optional<Assignment> leading_assignment(TermScanner &scanner, std::string_view text) {
-    const std::optional<std::size_t> variable_length = scanner.term_length(text);
-    if (!variable_length) {
-        return std::nullopt;
-    }
-    const std::string_view after_variable = text | std::views::drop(*variable_length);
+// Returns the assignment that text begins with, if it begins with one whose variable is as long as
+// variable_length.
+std::optional<Assignment> assignment_with_variable(std::string_view text,
+                                                   std::size_t variable_length) {
+    const std::string_view after_variable = text | std::views::drop(variable_length);
     if (!after_variable.starts_with(equals_sign)) {
         return std::nullopt;
     }
     const std::string_view after_equals = after_variable | std::views::drop(equals_sign.size());
     return integer_length(after_equals).transform([&](std::size_t value_length) {
-        return Assignment{.variable = text | std::views::take(*variable_length),
+        return Assignment{.variable = text | std::views::take(variable_length),
                           .value = after_equals | std::views::take(value_length)};
+    });
+}
+
+} // namespace
+
+std::optional<Assignment> leading_assignment(TermScanner &scanner, std::string_view text) {
+    return scanner.term_length(text).and_then([text](std::size_t variable_length) {
+        return assignment_with_variable(text, variable_length);
     });
 }
 

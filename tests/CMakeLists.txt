@@ -36,6 +36,7 @@ add_executable(mkatoms_tests
     scaling_test.cpp
     separated_test.cpp
     solver_test.cpp
+    term_scanner_test.cpp
     transcribe_test.cpp
     transcribing.cpp
     transcript_recorder_test.cpp

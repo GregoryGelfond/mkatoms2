@@ -34,8 +34,7 @@ std::expected<Solver, LineRefusalKind> solver_for(std::string_view first_non_bla
         }
         return *recognised;
     }
-    const std::optional<Solver> banner = solver_of_banner(first_non_blank_line);
-    if (banner && *banner != *named) {
+    if (solver_of_banner(first_non_blank_line).value_or(*named) != *named) {
         return std::unexpected(LineRefusalKind::contradicting_banner);
     }
     return *named;
@@ -142,9 +141,10 @@ class Transcription {
 
     // Returns the first non-blank line, past the blank lines before it, or none if there is none.
     std::expected<std::optional<std::string_view>, Failure> first_non_blank_line() {
+        const std::optional<std::string_view> blank_line = std::string_view{};
         for (;;) {
             std::expected<std::optional<std::string_view>, Failure> line = next_line();
-            if (!line || !*line || !(*line)->empty()) {
+            if (line != blank_line) {
                 return line;
             }
         }
@@ -237,10 +237,13 @@ std::expected<Report, Failure> transcribe(ByteSource &input, ByteSink &output,
     FlushingSource flushing_input{input, sink};
     Assembler assembler{options.selection, sink};
     std::expected<Report, Failure> report =
-        Transcription{flushing_input, assembler, options.solver}.run();
-    if (report && calls_for_no_models(report->outcome)) {
-        sink.render_no_models();
-    }
+        Transcription{flushing_input, assembler, options.solver}.run().transform(
+            [&sink](const Report &done) {
+                if (calls_for_no_models(done.outcome)) {
+                    sink.render_no_models();
+                }
+                return done;
+            });
     const std::expected<void, IoFailure> flushed = sink.flush();
     if (report && !flushed) {
         report = std::unexpected(Failure{flushed.error()});

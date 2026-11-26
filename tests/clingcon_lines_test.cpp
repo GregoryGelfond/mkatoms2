@@ -25,6 +25,7 @@ namespace event = mkatoms::event;
 using mkatoms::ClaspLines;
 using mkatoms::ClingconLines;
 using mkatoms::Cost;
+using mkatoms::Event;
 using mkatoms::LineRefusalKind;
 using enum mkatoms::Separator;
 
@@ -99,6 +100,19 @@ TEST_CASE("a clingcon cost line after the conclusion is a summary statistic") {
                                       event::AssignmentsFollow{}, event::Assignments{"x=1"},
                                       event::Satisfiable{}, event::Postamble{},
                                       event::Postamble{}});
+}
+
+TEST_CASE("a clingcon cost line after any conclusion is a summary statistic") {
+    const auto [conclusion, concluded] = GENERATE(table<std::string_view, Event>({
+        {"SATISFIABLE", event::Satisfiable{}},
+        {"UNSATISFIABLE", event::Unsatisfiable{}},
+        {"OPTIMUM FOUND", event::OptimumProven{}},
+        {"UNKNOWN", event::Unknown{}},
+    }));
+    CAPTURE(conclusion);
+    ClingconLines classifier = after_preamble();
+    CHECK(classify_lines(classifier, {conclusion, "", "Cost: 2"}) ==
+          std::vector<Classification>{concluded, event::Postamble{}, event::Postamble{}});
 }
 
 TEST_CASE("an assignment header follows only an entry line") {

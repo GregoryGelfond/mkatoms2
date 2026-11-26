@@ -209,8 +209,14 @@ TEST_CASE("a named solver that another solver's banner contradicts is refused") 
 }
 
 TEST_CASE("a named solver is not contradicted by a first non-blank line that is not a banner") {
-    CHECK(transcribed("Answer: 1 (Time: 0.000s)\na\nSATISFIABLE\n", {.solver = Solver::clingo})
-              .result == Report{{Status::conclusive, 1}, Solver::clingo});
+    const auto [solver, transcript] = GENERATE(table<Solver, std::string_view>({
+        {Solver::clingo, "Answer: 1 (Time: 0.000s)\na\nSATISFIABLE\n"},
+        {Solver::dlv, "{a}\n"},
+        {Solver::wasp, "{a}\n"},
+    }));
+    CAPTURE(solver);
+    CHECK(transcribed(std::string{transcript}, {.solver = solver}).result ==
+          Report{{Status::conclusive, 1}, solver});
 }
 
 TEST_CASE("the first non-blank line picks the classifier") {

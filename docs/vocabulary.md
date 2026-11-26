@@ -343,6 +343,18 @@ The registry of the names mkatoms uses: one concept, one name.
 - **duplication check** (`pixi run dup`): PMD's copy-paste detector over `src`, `include`, `app`,
   `bench` and `fuzz`. It fails on any block of 40 tokens or more, about five lines of this code,
   that occurs twice.
+- **mutant**: a small change that Mull's compiler plugin makes to the library's or the command's
+  own code, such as `<` made `<=`, which a run of the suite switches on alone. A test **kills** a
+  mutant by failing while it is on; a mutant that no test kills **survives**. An **equivalent
+  mutant** changes nothing that mkatoms does, so no test can kill it.
+  `tests/mutation-equivalents.txt` lists each, as its file, line, column and mutator, with why.
+- **mutation run** (`tools/mutate.sh`, `pixi run mutate`): the suite, built with every mutant by the
+  mutation preset (`clang-libcxx-mutation`), run once for each, without the scaling tripwire and
+  stopping at its first failing test. It fails unless the mutants that survive are the listed
+  equivalent mutants, as `tools/equivalent_mutants.py` reads Mull's report of the run. The preset
+  builds with Homebrew's clang, whose LLVM the plugin links, and `tools/fetch-mull.sh`
+  (`pixi run fetch-mull`) unpacks Mull's runner and its plugin for LLVM 23 into the environment,
+  each checked against its SHA-256.
 - **development build** (`MKATOMS_DEVELOPMENT`): a build with the development option, which
   every preset switches on: every warning fatal, the g++ 16.2 check, and the tests, the
   benchmarks, the fuzz target and mkatoms 2.20, with their downloads. Configuring the clang debug

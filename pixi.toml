@@ -24,10 +24,13 @@ mypy = "*"
 [target.linux-64.dependencies]
 gxx = "16.2.*"
 
-# The g++ with libstdc++ and the gcc that the gcc presets build with.
+# The g++ with libstdc++ and the gcc that the gcc presets build with, and the clang++ and clang
+# that the mutation preset builds with: Homebrew's, whose LLVM Mull's plugin for LLVM 23 links.
 [target.osx-arm64.activation.env]
 MKATOMS_GXX = "/opt/homebrew/bin/g++-16"
 MKATOMS_GCC = "/opt/homebrew/bin/gcc-16"
+MKATOMS_MUTATION_CXX = "/opt/homebrew/opt/llvm/bin/clang++"
+MKATOMS_MUTATION_CC = "/opt/homebrew/opt/llvm/bin/clang"
 
 [target.linux-64.activation.env]
 MKATOMS_GXX = "$CONDA_PREFIX/bin/g++"
@@ -62,3 +65,11 @@ coverage = { cmd = "sh tools/coverage.sh && python tools/coverage_floor.py --cov
 dup = "pmd cpd --language cpp --minimum-tokens 40 --dir src --dir include --dir app --dir bench --dir fuzz"
 # Fails if a function outside the tests has a CRAP score of 10 or more.
 crap = { cmd = "lizard -m -l cpp --csv src include app bench fuzz > build/clang-libcxx-coverage/lizard.csv && python tools/crap.py --lizard build/clang-libcxx-coverage/lizard.csv --coverage build/clang-libcxx-coverage/coverage.json --threshold 10", depends-on = ["coverage"] }
+
+# Mull 0.39.1's plugin for LLVM 23 is built for macOS arm64 alone.
+[target.osx-arm64.tasks]
+# Unpacks Mull's runner and its plugin for LLVM 23 into the environment, each checked by SHA-256.
+fetch-mull = "sh tools/fetch-mull.sh"
+# Runs the suite once for each of Mull's mutants, and fails unless those that survive are the
+# listed equivalent mutants.
+mutate = { cmd = "sh tools/mutate.sh", depends-on = ["fetch-mull"] }

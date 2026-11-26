@@ -17,9 +17,7 @@
 namespace mkatoms {
 
 void AnswerSet::clear() noexcept {
-    entry_line_.clear();
     entry_spans_.clear();
-    assignment_line_.clear();
     assignment_spans_.clear();
     cost_.reset();
 }
@@ -34,7 +32,6 @@ std::expected<void, LineRefusalKind> AnswerSet::assign_entries(std::string_view 
     };
     return read_entries(entry_line_, separator, keep)
         .or_else([this](LineRefusalKind refusal) -> std::expected<void, LineRefusalKind> {
-            entry_line_.clear();
             entry_spans_.clear();
             return std::unexpected(refusal);
         });
@@ -50,7 +47,6 @@ std::expected<void, LineRefusalKind> AnswerSet::assign_assignments(std::string_v
     };
     return read_assignments(assignment_line_, keep)
         .or_else([this](LineRefusalKind refusal) -> std::expected<void, LineRefusalKind> {
-            assignment_line_.clear();
             assignment_spans_.clear();
             return std::unexpected(refusal);
         });

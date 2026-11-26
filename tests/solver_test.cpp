@@ -109,11 +109,12 @@ TEST_CASE("a program line is not recognised") {
 }
 
 TEST_CASE("a line resembling a banner is not recognised") {
-    const std::string_view line =
-        GENERATE("clingo version release", "", "clingo version", "clingo 5.8.2", "clingo version 5",
-                 "clingcon version 5.", "clingcon version .2", "zetesis f(\" |\")", "zetesis 0.8.0",
-                 "zetesis 0.8.0 x", "zetesis  | MIT License", "zetesis 0. |", "DLV 2", "DLV x.1",
-                 "DLV .1", "DLV 2 x", "WASP 2", "WASP x.0", "WASP2.0", "answer: 1", "a, b}");
+    const std::string_view line = GENERATE(
+        "clingo version release", "", "clingo version", "clingo 5.8.2", "clingo version 5",
+        "clingcon version 5.", "clingcon version .2", "zetesis f(\" |\")", "zetesis 0.8.0",
+        "zetesis 0.8.0 x", "zetesis  | MIT License", "zetesis 0. |", "DLV 2", "DLV x.1", "DLV .1",
+        "DLV 2 x", "WASP 2", "WASP x.0", "WASP2.0", "answer: 1", "a, b}", "gringo version 5.8.2",
+        "clingo release 5.8.2", "Zetesis 0.8.0 | MIT License", "clingo version 5x8");
     CAPTURE(line);
     CHECK_FALSE(mkatoms::recognise(line).has_value());
 }

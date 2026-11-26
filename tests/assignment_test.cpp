@@ -46,7 +46,7 @@ TEST_CASE("an empty assignment line has no assignments") {
 TEST_CASE("malformed assignments are refused") {
     const std::string_view line =
         GENERATE("x=", "x=1a", "=1", "x", "x=1 ", " x=1", "x=1  y=3", "x==1", "x=--1", "x=-",
-                 "x=1=2", "X=1", "x=+1", "f(=1", "x=1,y=3", "x =1", "x= 1", "x=1\ty=3");
+                 "x=1=2", "X=1", "x=+1", "f(=1", "x=1,y=3", "x =1", "x= 1", "x=1\ty=3", "x:1");
     CAPTURE(line);
     CHECK(split(line) == std::unexpected(LineRefusalKind::malformed_assignment));
 }
