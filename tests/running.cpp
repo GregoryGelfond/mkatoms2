@@ -22,7 +22,8 @@
 #include <unistd.h>
 
 // The environment of this program, as POSIX declares it.
-extern "C" char **environ; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables): POSIX's
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): POSIX declares it non-const
+extern "C" char **environ;
 
 namespace {
 
@@ -93,8 +94,7 @@ Run run_program(const std::filesystem::path &program, std::string_view arguments
                .diagnostics = contents_of(diagnostics)};
 }
 
-Run run_without_arguments(const std::filesystem::path &program,
-                          const std::filesystem::path &input) {
+Run run_without_its_name(const std::filesystem::path &program, const std::filesystem::path &input) {
     const TemporaryDirectory directory;
     const std::filesystem::path output = directory.file("output");
     const std::filesystem::path diagnostics = directory.file("diagnostics");
