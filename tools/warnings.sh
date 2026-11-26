@@ -14,7 +14,7 @@ MULL_CONFIG=$source/mull.yml
 export MULL_CONFIG
 # Builds the lifetime check, which no build makes by default, in a build directory that defines it.
 build_lifetime_check() {
-    if cmake --build "$1" --target help | grep -q '^lifetime_bound_check:'; then
+    if cmake --build "$1" --target help | grep '^lifetime_bound_check:' > /dev/null; then
         cmake --build "$1" --target lifetime_bound_check
     fi
 }
