@@ -21,7 +21,7 @@ struct IoFailure {
     enum class Act : std::uint8_t { read_input, write_output };
 
     Act act;
-    int error;
+    int error_number;
 
     friend bool operator==(const IoFailure &, const IoFailure &) = default;
 };

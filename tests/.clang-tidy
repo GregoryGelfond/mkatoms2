@@ -7,3 +7,5 @@ CheckOptions:
   # Catch2's REQUIRE ends a test that lacks a value, which the check cannot see, so value() after it
   # reads a value that the test has required.
   bugprone-unchecked-optional-access.IgnoreValueCalls: true
+  # Catch2's assertion macros expand to branches and handlers, which are not the test's own.
+  readability-function-cognitive-complexity.IgnoreMacros: true

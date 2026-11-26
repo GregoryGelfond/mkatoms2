@@ -1,4 +1,4 @@
-#include "classify/digits.hpp"
+#include "digits.hpp"
 #include "mkatoms/io.hpp"
 #include "transcript_shapes.hpp"
 
@@ -50,7 +50,7 @@ std::optional<Generation> generation_asked_by(const std::vector<std::string_view
 } // namespace
 
 // Writes a clingo transcript of the shape and count that the arguments name to standard output.
-// NOLINTNEXTLINE(bugprone-exception-escape): std::terminate names what ends the generator
+// NOLINTNEXTLINE(bugprone-exception-escape): std::terminate writes the exception that ends it
 int main(int argc, char **argv) {
     const std::vector<std::string_view> arguments =
         std::views::counted(argv, argc) | std::views::drop(1) |

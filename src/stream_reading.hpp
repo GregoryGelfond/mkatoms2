@@ -21,7 +21,8 @@ template <std::invocable SingleRead>
             return static_cast<std::size_t>(count);
         }
         if (errno != EINTR) {
-            return std::unexpected(IoFailure{.act = IoFailure::Act::read_input, .error = errno});
+            return std::unexpected(
+                IoFailure{.act = IoFailure::Act::read_input, .error_number = errno});
         }
     }
 }

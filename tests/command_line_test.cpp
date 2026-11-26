@@ -1,5 +1,6 @@
 #include "command_line.hpp"
 
+#include "classify/solver_table.hpp"
 #include "mkatoms/assembler.hpp"
 #include "mkatoms/solver.hpp"
 #include "mkatoms/transcribe.hpp"
@@ -200,6 +201,13 @@ TEST_CASE("the usage shows the synopsis and every option") {
           "recognise)\n"
           "  -h, --help               print usage and exit\n"
           "  -V, --version            print the version and exit\n");
+}
+
+TEST_CASE("the usage names each solver that --solver takes") {
+    for (const mkatoms::SolverRow &row : mkatoms::solver_table()) {
+        CAPTURE(row.name);
+        CHECK(usage_text().contains(std::string{" "} + std::string{row.name} + " "));
+    }
 }
 
 TEST_CASE("the version text is mkatoms 3.0.0") { CHECK(version_text() == "mkatoms 3.0.0\n"); }

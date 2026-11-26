@@ -1,6 +1,7 @@
 #include "mkatoms/transcribe.hpp"
 
 #include "classify/classifier.hpp"
+#include "classify/solver_table.hpp"
 #include "mkatoms/answer_set.hpp"
 #include "mkatoms/assembler.hpp"
 #include "mkatoms/event.hpp"
@@ -154,8 +155,7 @@ class Transcription {
     // and every line after it.
     std::expected<Report, Failure> transcribe_from(std::string_view first_line) {
         return solver_for(first_line, named_)
-            .transform_error(
-                [this](LineRefusalKind kind) { return refusal(refusal_kind(kind), excerpt_); })
+            .transform_error([this](LineRefusalKind kind) { return refusal(kind, excerpt_); })
             .and_then([this, first_line](Solver solver) {
                 Classifier classifier{solver};
                 return transcribe_line(classifier, first_line).and_then([this, &classifier] {
@@ -209,10 +209,10 @@ class Transcription {
     // Returns a failure of assembly as one of transcription, refusing at the last line read.
     [[nodiscard]] Failure at_last_line(const AssemblyFailure &failure) const {
         if (const auto *kind = std::get_if<LineRefusalKind>(&failure)) {
-            return refusal(refusal_kind(*kind), excerpt_);
+            return refusal(*kind, excerpt_);
         }
         if (const auto *term_refusal = std::get_if<TermRefusal>(&failure)) {
-            return refusal(RefusalKind::shown_term_as_fact, excerpt_of(term_refusal->term));
+            return refusal(ShownTermAsFact{}, excerpt_of(term_refusal->term));
         }
         return std::get<IoFailure>(failure);
     }

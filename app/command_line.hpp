@@ -32,8 +32,9 @@ struct UsageError {
 [[nodiscard]] std::expected<CommandLine, UsageError>
 parse_command_line(std::span<const std::string_view> arguments);
 
-// Returns the usage that --help prints: the synopsis and the options.
-[[nodiscard]] std::string_view usage_text() noexcept;
+// Returns the usage that --help prints: the synopsis and the options, with the name of each solver
+// that --solver takes.
+[[nodiscard]] std::string usage_text();
 
 // Returns the line that --version prints: mkatoms and its version.
 [[nodiscard]] std::string_view version_text() noexcept;

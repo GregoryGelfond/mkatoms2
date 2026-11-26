@@ -15,7 +15,7 @@ std::atomic<std::size_t> allocations{0};
 
 std::size_t allocations_made() noexcept { return allocations.load(std::memory_order_relaxed); }
 
-// NOLINTBEGIN(readability-inconsistent-declaration-parameter-name): reserved in the library
+// NOLINTBEGIN(readability-inconsistent-declaration-parameter-name): libc++ uses reserved names
 // NOLINTBEGIN(cppcoreguidelines-no-malloc,cppcoreguidelines-owning-memory): malloc backs new
 
 // Allocates storage of a size, counting the allocation.

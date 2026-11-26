@@ -2,12 +2,12 @@
 
 #include "printing.hpp" // IWYU pragma: keep
 
-#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_tostring.hpp>
-#include <cstddef>
 #include <rapidcheck.h>
 
+#include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <ostream>
 #include <ranges>

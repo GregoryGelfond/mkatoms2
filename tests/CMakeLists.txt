@@ -18,7 +18,7 @@ add_executable(mkatoms_tests
     brace_lines_test.cpp
     cli_test.cpp
     clingcon_lines_test.cpp
-    clingo_lines_test.cpp
+    clasp_lines_test.cpp
     command_line_test.cpp
     command_test.cpp
     cost_test.cpp

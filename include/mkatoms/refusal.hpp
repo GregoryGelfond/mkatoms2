@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <variant>
 
 namespace mkatoms {
 
@@ -25,28 +26,17 @@ enum class LineRefusalKind : std::uint8_t {
     unsupported_mode,
 };
 
-// The kinds of refusal: each kind of line that mkatoms refuses to read, and a shown term that the
-// facts view cannot write.
-enum class RefusalKind : std::uint8_t {
-    unrecognised_input,
-    contradicting_banner,
-    unrecognised_line,
-    malformed_entry,
-    malformed_assignment,
-    malformed_cost,
-    cost_out_of_range,
-    cost_shape_changed,
-    cost_worsened,
-    better_after_settled,
-    unsupported_mode,
-    shown_term_as_fact,
+// The kind of refusal of a shown term that the facts view cannot write as a fact.
+struct ShownTermAsFact {
+    friend bool operator==(const ShownTermAsFact &, const ShownTermAsFact &) = default;
 };
 
-// Returns the refusal kind of a line refusal kind, which has its name.
-[[nodiscard]] RefusalKind refusal_kind(LineRefusalKind kind) noexcept;
+// The kinds of refusal: each kind of line that mkatoms refuses to read, and a shown term that the
+// facts view cannot write.
+using RefusalKind = std::variant<LineRefusalKind, ShownTermAsFact>;
 
 // Returns the phrase that describes a refusal kind.
-[[nodiscard]] std::string_view describe(RefusalKind kind) noexcept;
+[[nodiscard]] std::string_view describe(const RefusalKind &kind) noexcept;
 
 // A refusal of the shown term of an emitted answer set that the facts view cannot write.
 struct TermRefusal {

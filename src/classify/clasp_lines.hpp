@@ -2,6 +2,7 @@
 #define MKATOMS_CLASP_LINES_HPP
 
 #include "classification.hpp"
+#include "clingo_family.hpp"
 #include "mkatoms/event.hpp"
 
 #include <cstdint>
@@ -17,7 +18,7 @@ namespace mkatoms {
 [[nodiscard]] bool is_timed_answer_header(std::string_view line) noexcept;
 
 // Classifies the lines that clasp's text output prints for a clasp-based solver.
-class ClaspLines {
+class ClaspLines : public clingo_family::EndGivesNoEvent {
   public:
     // Returns a line's event or refuses a misplaced line; an Entries event views the line.
     [[nodiscard]] Classification classify(std::string_view line);
@@ -55,13 +56,13 @@ class ClaspLines {
     // Returns the event of a line the protocol lists, if it does, where no answer set is open.
     std::optional<Classification> listed_event(std::string_view line);
 
-    // Refuses a cost line, or a line that begins like an answer header but is none, where no answer
-    // set is open, if the line is one.
-    [[nodiscard]] std::optional<Classification> answer_line_refusal(std::string_view line) const;
+    // Returns the kind of refusal of a cost line, or of a line that begins like an answer header
+    // but is none, where no answer set is open, if the line is one.
+    [[nodiscard]] std::optional<LineRefusalKind> answer_line_refusal(std::string_view line) const;
 
     // Returns the event of the conclusion that a line states, if it states one, and begins the
     // summary.
-    std::optional<Classification> conclusion_event(std::string_view line);
+    std::optional<Event> conclusion_event(std::string_view line);
 
     // Classifies a line of the summary, which right after Optimum shows whether the run optimised.
     Classification summary_line(std::string_view line);

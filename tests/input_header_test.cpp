@@ -1,5 +1,6 @@
 #include "input_header.hpp"
 
+#include "classify/solver_table.hpp"
 #include "mkatoms/assembler.hpp"
 #include "mkatoms/io.hpp"
 #include "mkatoms/solver.hpp"
@@ -53,8 +54,10 @@ TEST_CASE("an options byte's four high bits name clingo, clingcon, zetesis, dlv 
     CHECK(options_selected_by(static_cast<std::uint8_t>(byte)) == Options{.solver = solver});
 }
 
-TEST_CASE("an options byte's four high bits select recognition for every number above wasp's") {
-    const unsigned byte = GENERATE(range(0x50U, 0x100U, 0x10U));
+TEST_CASE("an options byte's four high bits select recognition for every number past the last "
+          "solver's") {
+    const unsigned first_unnamed = static_cast<unsigned>(mkatoms::solver_table().size()) << 4U;
+    const unsigned byte = GENERATE_COPY(range(first_unnamed, 0x100U, 0x10U));
     CAPTURE(byte);
     CHECK(options_selected_by(static_cast<std::uint8_t>(byte)) == Options{.solver = std::nullopt});
 }

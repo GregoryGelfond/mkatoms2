@@ -24,8 +24,6 @@
 CATCH_REGISTER_ENUM(mkatoms::EntryKind, mkatoms::EntryKind::positive_atom,
                     mkatoms::EntryKind::negated_atom, mkatoms::EntryKind::shown_term)
 CATCH_REGISTER_ENUM(mkatoms::Separator, mkatoms::Separator::space, mkatoms::Separator::comma_space)
-CATCH_REGISTER_ENUM(mkatoms::Solver, mkatoms::Solver::clingo, mkatoms::Solver::clingcon,
-                    mkatoms::Solver::zetesis, mkatoms::Solver::dlv, mkatoms::Solver::wasp)
 CATCH_REGISTER_ENUM(mkatoms::Selection, mkatoms::Selection::optimal,
                     mkatoms::Selection::every_reported)
 CATCH_REGISTER_ENUM(mkatoms::Status, mkatoms::Status::conclusive, mkatoms::Status::no_conclusion,
@@ -40,17 +38,24 @@ CATCH_REGISTER_ENUM(ExitStatus, ExitStatus::success, ExitStatus::inconclusive,
 
 namespace Catch {
 
+// Prints a solver as its name on the command line.
+template <> struct StringMaker<mkatoms::Solver> {
+    static std::string convert(mkatoms::Solver solver) {
+        return std::string{mkatoms::solver_name(solver)};
+    }
+};
+
 // Prints a refusal kind as its description.
 template <> struct StringMaker<mkatoms::RefusalKind> {
-    static std::string convert(mkatoms::RefusalKind kind) {
+    static std::string convert(const mkatoms::RefusalKind &kind) {
         return std::string{mkatoms::describe(kind)};
     }
 };
 
-// Prints a line refusal kind as the description of its refusal kind.
+// Prints a line refusal kind as its description.
 template <> struct StringMaker<mkatoms::LineRefusalKind> {
     static std::string convert(mkatoms::LineRefusalKind kind) {
-        return std::string{mkatoms::describe(mkatoms::refusal_kind(kind))};
+        return std::string{mkatoms::describe(kind)};
     }
 };
 

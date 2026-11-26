@@ -1,5 +1,6 @@
 #include "command_line.hpp"
 
+#include "classify/solver_table.hpp"
 #include "escaped.hpp"
 #include "mkatoms/assembler.hpp"
 #include "mkatoms/lifetime.hpp"
@@ -10,6 +11,7 @@
 #include <array>
 #include <cstddef>
 #include <expected>
+#include <format>
 #include <iterator>
 #include <optional>
 #include <ranges>
@@ -244,17 +246,21 @@ parse_command_line(std::span<const std::string_view> arguments) {
     return CommandLineParser{arguments}.parse();
 }
 
-std::string_view usage_text() noexcept {
-    return R"(mkatoms [OPTION]... < SOLVER-OUTPUT
+std::string usage_text() {
+    const std::string solver_names =
+        mkatoms::solver_table() | std::views::transform(&mkatoms::SolverRow::name) |
+        std::views::join_with(std::string_view{" | "}) | std::ranges::to<std::string>();
+    return std::format(R"(mkatoms [OPTION]... < SOLVER-OUTPUT
 
   -a, --facts              write each atom as a fact; marker %%endmodel
   -m, --meta-model         write entries as holds_in(E,K), K numbering the answer sets
   -n, --no-marker          omit the end-of-answer-set marker
   -x, --all-answer-sets    keep every reported answer set; ignore optimisation
-  -s, --solver=NAME        clingo | clingcon | zetesis | dlv | wasp   (default: recognise)
+  -s, --solver=NAME        {}   (default: recognise)
   -h, --help               print usage and exit
   -V, --version            print the version and exit
-)";
+)",
+                       solver_names);
 }
 
 std::string_view version_text() noexcept { return "mkatoms " MKATOMS_VERSION "\n"; }

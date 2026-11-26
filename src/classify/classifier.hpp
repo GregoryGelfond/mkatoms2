@@ -7,6 +7,7 @@
 #include "clingcon_lines.hpp"
 #include "mkatoms/event.hpp"
 #include "mkatoms/solver.hpp"
+#include "solver_table.hpp"
 #include "zetesis_lines.hpp"
 
 #include <cstdint>
@@ -15,9 +16,6 @@
 #include <variant>
 
 namespace mkatoms {
-
-// Returns the solver whose banner a line is, if it is any solver's banner.
-[[nodiscard]] std::optional<Solver> solver_of_banner(std::string_view line) noexcept;
 
 // Classifies the lines of a solver's transcript with the classifier of the protocol it prints.
 class Classifier {
@@ -35,15 +33,14 @@ class Classifier {
     [[nodiscard]] std::optional<Event> finish() const noexcept;
 
   private:
-    // The classifier of each protocol: clasp's, which clingo prints, clingcon's, zetesis's, or the
-    // brace lines that DLV 2 and WASP print.
+    // The classifier of each protocol: clasp's, clingcon's, zetesis's, or the brace lines.
     using Lines = std::variant<ClaspLines, ClingconLines, ZetesisLines, BraceLines>;
 
     // Whether the transcript's first non-blank line, the only one that may be a banner, was read.
     enum class FirstNonBlankLine : std::uint8_t { unread, read };
 
-    // Returns the classifier of the protocol a solver prints, before it has read any line.
-    static Lines lines_of(Solver solver) noexcept;
+    // Returns the classifier of a protocol, before it has read any line.
+    static Lines lines_of(Protocol protocol) noexcept;
 
     Solver solver_;
     Lines lines_;

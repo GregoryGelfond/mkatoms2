@@ -21,6 +21,7 @@
 
 namespace {
 
+using mkatoms::LineRefusalKind;
 using mkatoms::Options;
 using mkatoms::RefusalKind;
 using mkatoms::Selection;
@@ -72,35 +73,39 @@ std::string_view status_text(Status status) {
     std::unreachable();
 }
 
-// Returns a refusal kind as a status file spells it.
-std::string_view kind_text(RefusalKind kind) {
+// Returns a kind of line that mkatoms refuses to read, as a status file spells it.
+std::string_view line_kind_text(LineRefusalKind kind) {
     switch (kind) {
-    case RefusalKind::unrecognised_input:
+    case LineRefusalKind::unrecognised_input:
         return "unrecognised_input";
-    case RefusalKind::contradicting_banner:
+    case LineRefusalKind::contradicting_banner:
         return "contradicting_banner";
-    case RefusalKind::unrecognised_line:
+    case LineRefusalKind::unrecognised_line:
         return "unrecognised_line";
-    case RefusalKind::malformed_entry:
+    case LineRefusalKind::malformed_entry:
         return "malformed_entry";
-    case RefusalKind::malformed_assignment:
+    case LineRefusalKind::malformed_assignment:
         return "malformed_assignment";
-    case RefusalKind::malformed_cost:
+    case LineRefusalKind::malformed_cost:
         return "malformed_cost";
-    case RefusalKind::cost_out_of_range:
+    case LineRefusalKind::cost_out_of_range:
         return "cost_out_of_range";
-    case RefusalKind::cost_shape_changed:
+    case LineRefusalKind::cost_shape_changed:
         return "cost_shape_changed";
-    case RefusalKind::cost_worsened:
+    case LineRefusalKind::cost_worsened:
         return "cost_worsened";
-    case RefusalKind::better_after_settled:
+    case LineRefusalKind::better_after_settled:
         return "better_after_settled";
-    case RefusalKind::unsupported_mode:
+    case LineRefusalKind::unsupported_mode:
         return "unsupported_mode";
-    case RefusalKind::shown_term_as_fact:
-        return "shown_term_as_fact";
     }
     std::unreachable();
+}
+
+// Returns a refusal kind as a status file spells it.
+std::string_view kind_text(const RefusalKind &kind) {
+    const auto *const line_kind = std::get_if<LineRefusalKind>(&kind);
+    return line_kind != nullptr ? line_kind_text(*line_kind) : "shown_term_as_fact";
 }
 
 // Returns a transcription's result as a status file spells it: the run's status, or the refusal's

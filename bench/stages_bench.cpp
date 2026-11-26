@@ -188,7 +188,7 @@ class ConsoleContextCorrectingReporter final : public benchmark::BenchmarkReport
 } // namespace
 
 // Measures each stage of transcription, and transcription itself on each transcript shape.
-// NOLINTNEXTLINE(bugprone-exception-escape): std::terminate names what ends the benchmarks
+// NOLINTNEXTLINE(bugprone-exception-escape): std::terminate writes the exception that ends it
 int main(int argc, char **argv) {
     benchmark::Initialize(&argc, argv);
     if (benchmark::ReportUnrecognizedArguments(argc, argv)) {

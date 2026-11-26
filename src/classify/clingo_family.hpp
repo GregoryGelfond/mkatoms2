@@ -18,6 +18,12 @@ inline constexpr std::string_view answer_prefix = "Answer: ";
 // The start of a cost line.
 inline constexpr std::string_view cost_prefix = "Optimization: ";
 
+// A classifier of the family, whose transcript's end gives no event.
+struct EndGivesNoEvent {
+    // Returns the event that the end of the transcript gives, which is none.
+    [[nodiscard]] static std::optional<Event> finish() noexcept { return std::nullopt; }
+};
+
 // Returns the conclusion that a status word the family shares states, if the line is one.
 [[nodiscard]] std::optional<Event> shared_conclusion(std::string_view line);
 
@@ -33,14 +39,14 @@ inline constexpr std::string_view cost_prefix = "Optimization: ";
 // Returns a conclusion's event, if there is one, and moves stage into the postamble: to
 // after_unknown for an unknown result, and otherwise to after_conclusion.
 template <typename Stage>
-[[nodiscard]] std::optional<Classification> enter_postamble(std::optional<Event> conclusion,
-                                                            Stage &stage, Stage after_unknown,
-                                                            Stage after_conclusion) {
-    if (!conclusion) {
-        return std::nullopt;
-    }
-    stage = std::holds_alternative<event::Unknown>(*conclusion) ? after_unknown : after_conclusion;
-    return *std::move(conclusion);
+[[nodiscard]] std::optional<Event> enter_postamble(std::optional<Event> conclusion, Stage &stage,
+                                                   Stage after_unknown, Stage after_conclusion) {
+    return std::move(conclusion)
+        .transform([&stage, after_unknown, after_conclusion](Event &&event) {
+            stage =
+                std::holds_alternative<event::Unknown>(event) ? after_unknown : after_conclusion;
+            return std::move(event);
+        });
 }
 
 } // namespace mkatoms::clingo_family

@@ -66,14 +66,14 @@ std::optional<Event> conclusion_of(std::string_view line) {
 
 // Returns the event a model count gives: N, N (answer limit reached) or N (search incomplete).
 Classification model_count(std::string_view count) {
-    const std::size_t space = count.find(' ');
-    if (!clingo_family::decimal(std::string_view{count.begin(), std::ranges::find(count, ' ')})) {
+    const auto *const space = std::ranges::find(count, ' ');
+    if (!clingo_family::decimal(std::string_view{count.begin(), space})) {
         return std::unexpected(LineRefusalKind::unrecognised_line);
     }
-    if (space == std::string_view::npos) {
+    if (space == count.end()) {
         return event::SearchExhausted{};
     }
-    const std::string_view qualification = count | std::views::drop(space);
+    const std::string_view qualification{space, count.end()};
     if (qualification == answer_limit_reached) {
         return event::SearchStoppedAtLimit{};
     }

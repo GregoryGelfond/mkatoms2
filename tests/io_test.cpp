@@ -181,7 +181,7 @@ TEST_CASE("the end of the input keeps the last line's number") {
 }
 
 TEST_CASE("a read failure is reported") {
-    FailingSource source{"a\nb", IoFailure{.act = IoFailure::Act::read_input, .error = EIO}};
+    FailingSource source{"a\nb", IoFailure{.act = IoFailure::Act::read_input, .error_number = EIO}};
     CHECK(lines_of(source) == std::unexpected(IoFailure{IoFailure::Act::read_input, EIO}));
 }
 

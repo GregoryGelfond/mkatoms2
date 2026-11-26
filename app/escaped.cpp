@@ -1,5 +1,7 @@
 #include "escaped.hpp"
 
+#include "utf8.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -26,9 +28,6 @@ struct ByteRange {
 
 // The bytes of printable ASCII, from the space to the tilde.
 constexpr ByteRange printable_ascii{.first = 0x20, .last = 0x7E};
-
-// The bytes that continue a UTF-8 character.
-constexpr ByteRange continuation{.first = 0x80, .last = 0xBF};
 
 // The bytes of a well-formed UTF-8 character of more than one byte: the range of its lead byte,
 // its length, and the range of its second byte; continuation bytes fill the rest of its length.
@@ -89,13 +88,6 @@ constexpr std::array bidirectional_formatting{
     CodePointRange{.first = U'\u2066', .last = U'\u2069'},
 };
 
-// How many top bits of a continuation byte mark it as one: the two bits 10.
-constexpr std::size_t continuation_marker_bits = 2;
-
-// How many bits of a code point each continuation byte holds: those below its marker.
-constexpr std::size_t continuation_payload_bits =
-    std::size_t{std::numeric_limits<unsigned char>::digits} - continuation_marker_bits;
-
 // Returns how many top bits of the lead byte of a character of a length mark it: as many ones as
 // the length, then a zero.
 constexpr std::size_t lead_marker_bits(std::size_t length) noexcept { return length + 1; }
@@ -105,21 +97,16 @@ unsigned char first_byte(std::string_view text) noexcept {
     return static_cast<unsigned char>(text.front());
 }
 
-// Whether a byte continues a UTF-8 character.
-bool continues_character(char byte) noexcept {
-    return continuation.holds(static_cast<unsigned char>(byte));
-}
-
 // Returns the length of the well-formed UTF-8 character of more than one byte, at or above U+00A0,
 // at the front of text, if one is there.
-std::optional<std::size_t> character_length(std::string_view text) noexcept {
+std::optional<std::size_t> multibyte_character_length(std::string_view text) noexcept {
     const unsigned char lead = first_byte(text);
     const auto *const shape =
         std::ranges::find_if(shapes, [lead](const Shape &each) { return each.lead.holds(lead); });
     if (shape == shapes.end() || text.size() < shape->length ||
         !shape->second.holds(first_byte(text | std::views::drop(1))) ||
         !std::ranges::all_of(text | std::views::drop(2) | std::views::take(shape->length - 2),
-                             continues_character)) {
+                             mkatoms::continues_character)) {
         return std::nullopt;
     }
     return shape->length;
@@ -137,8 +124,8 @@ char32_t code_point_of(std::string_view character) noexcept {
         character | std::views::drop(1),
         bits_below_marker(character.front(), lead_marker_bits(character.size())),
         [](char32_t code_point, char byte) {
-            return (code_point << continuation_payload_bits) |
-                   bits_below_marker(byte, continuation_marker_bits);
+            return (code_point << mkatoms::continuation_payload_bits) |
+                   bits_below_marker(byte, mkatoms::continuation_marker.width);
         });
 }
 
@@ -157,7 +144,7 @@ std::optional<std::size_t> passing_length(std::string_view text) noexcept {
     if (printable_ascii.holds(first_byte(text))) {
         return 1;
     }
-    return character_length(text).and_then(
+    return multibyte_character_length(text).and_then(
         [text](std::size_t length) -> std::optional<std::size_t> {
             if (formats_direction(text | std::views::take(length))) {
                 return std::nullopt;

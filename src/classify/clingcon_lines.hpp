@@ -3,15 +3,17 @@
 
 #include "clasp_lines.hpp"
 #include "classification.hpp"
+#include "clingo_family.hpp"
 #include "mkatoms/event.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <string_view>
 
 namespace mkatoms {
 
 // Classifies clingcon's output lines: clasp's, with each answer set's assignments and cost.
-class ClingconLines {
+class ClingconLines : public clingo_family::EndGivesNoEvent {
   public:
     // Returns a line's event or refuses a misplaced line; Entries and Assignments view the line.
     [[nodiscard]] Classification classify(std::string_view line);

@@ -64,7 +64,7 @@ std::string_view failed_act(IoFailure::Act act) noexcept {
 } // namespace
 
 std::string describe(const IoFailure &failure) {
-    return std::string{failed_act(failure.act)} + ": " + std::strerror(failure.error);
+    return std::string{failed_act(failure.act)} + ": " + std::strerror(failure.error_number);
 }
 
 ByteSource::~ByteSource() = default;
@@ -82,7 +82,8 @@ FileSink::FileSink(std::FILE &file) noexcept : file_{&file} {}
 
 std::expected<void, IoFailure> FileSink::write(std::string_view bytes) {
     if (write_bytes(file_, bytes) < bytes.size() || std::fflush(file_) != 0) {
-        return std::unexpected(IoFailure{.act = IoFailure::Act::write_output, .error = errno});
+        return std::unexpected(
+            IoFailure{.act = IoFailure::Act::write_output, .error_number = errno});
     }
     return {};
 }

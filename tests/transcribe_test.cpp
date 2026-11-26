@@ -30,9 +30,11 @@ namespace {
 using mkatoms::Failure;
 using mkatoms::io_chunk_bytes;
 using mkatoms::IoFailure;
+using mkatoms::LineRefusalKind;
 using mkatoms::Refusal;
 using mkatoms::RefusalKind;
 using mkatoms::Report;
+using mkatoms::ShownTermAsFact;
 using mkatoms::Solver;
 using mkatoms::Status;
 
@@ -74,10 +76,10 @@ constexpr std::string_view refused_after_output = "clingo version 5.8.2\n"
 constexpr std::string_view e_acute = "\xC3\xA9";
 
 // A failure to write the output to a full disk.
-constexpr IoFailure disk_full{.act = IoFailure::Act::write_output, .error = ENOSPC};
+constexpr IoFailure disk_full{.act = IoFailure::Act::write_output, .error_number = ENOSPC};
 
 // A failure to read the input from a pipe whose writer has gone.
-constexpr IoFailure broken_pipe{.act = IoFailure::Act::read_input, .error = EPIPE};
+constexpr IoFailure broken_pipe{.act = IoFailure::Act::read_input, .error_number = EPIPE};
 
 // What the plain view writes for an answer set of the atom a.
 constexpr std::string_view rendered_answer_set = "a\n::endmodel\n";
@@ -148,18 +150,18 @@ TEST_CASE("text that is not solver output is refused at its first non-blank line
     }));
     CAPTURE(text);
     CHECK(transcribed(std::string{text}).result ==
-          refused(line, RefusalKind::unrecognised_input, "a :- not b."));
+          refused(line, LineRefusalKind::unrecognised_input, "a :- not b."));
 }
 
 TEST_CASE("the excerpt of a refused line ends at a character boundary") {
     const std::string before(mkatoms::excerpt_bytes - 1, 'x');
     CHECK(transcribed(before + std::string{e_acute} + "\n").result ==
-          refused(1, RefusalKind::unrecognised_input, before));
+          refused(1, LineRefusalKind::unrecognised_input, before));
 }
 
 TEST_CASE("a second transcript after the first is refused") {
     CHECK(transcribed(std::string{two_answer_sets} + std::string{two_answer_sets}).result ==
-          refused(9, RefusalKind::unsupported_mode, "clingo version 5.8.2"));
+          refused(9, LineRefusalKind::unsupported_mode, "clingo version 5.8.2"));
 }
 
 TEST_CASE("crlf and lf transcripts give the same bytes") {
@@ -175,23 +177,24 @@ TEST_CASE("output before a refusal is written") {
         transcribed(std::string{refused_after_output} + "Answer: 3 (Time: 0.000s)\n"
                                                         "c\n"
                                                         "SATISFIABLE\n");
-    REQUIRE(refusal.result == refused(8, RefusalKind::unrecognised_line, "not a line of clingo's"));
+    REQUIRE(refusal.result ==
+            refused(8, LineRefusalKind::unrecognised_line, "not a line of clingo's"));
     CHECK(refusal.output == "a\n::endmodel\n");
 }
 
 TEST_CASE("a refusal at the end of input is reported at its last line") {
     const auto [transcript, view, failure] =
         GENERATE(table<std::string_view, mkatoms::ViewOptions, std::unexpected<Failure>>({
-            {worse_cost_at_end, {}, refused(6, RefusalKind::cost_worsened, "COST 2@1")},
+            {worse_cost_at_end, {}, refused(6, LineRefusalKind::cost_worsened, "COST 2@1")},
             {"clingo version 5.8.2\nReading from program.lp\nSolving...\n"
              "Answer: 1 (Time: 0.000s)\na\nOptimization: 1\n"
              "Answer: 2 (Time: 0.000s)\nb\nOptimization: 2\n",
              {},
-             refused(9, RefusalKind::cost_worsened, "Optimization: 2")},
+             refused(9, LineRefusalKind::cost_worsened, "Optimization: 2")},
             {"clingo version 5.8.2\nReading from program.lp\nSolving...\n"
              "Answer: 1 (Time: 0.000s)\n3\nOptimization: 1\n",
              {.form = mkatoms::Form::facts},
-             refused(6, RefusalKind::shown_term_as_fact, "3")},
+             refused(6, ShownTermAsFact{}, "3")},
         }));
     CAPTURE(transcript);
     CHECK(transcribed(std::string{transcript}, {.view = view}).result == failure);
@@ -205,7 +208,7 @@ TEST_CASE("a refusal leaves the pending candidate unwritten") {
 
 TEST_CASE("a named solver that another solver's banner contradicts is refused") {
     CHECK(transcribed(recorded_file("clingo/opt", "output.txt"), {.solver = Solver::wasp}).result ==
-          refused(1, RefusalKind::contradicting_banner, "clingo version 5.8.2"));
+          refused(1, LineRefusalKind::contradicting_banner, "clingo version 5.8.2"));
 }
 
 TEST_CASE("a named solver is not contradicted by a first non-blank line that is not a banner") {
@@ -227,7 +230,7 @@ TEST_CASE("the first non-blank line picks the classifier") {
 TEST_CASE("a shown term written as a fact is refused at the line that emits it") {
     CHECK(transcribed(std::string{clingo_preamble} + "Answer: 1 (Time: 0.000s)\n3\nSATISFIABLE\n",
                       {.view = {.form = mkatoms::Form::facts}})
-              .result == refused(6, RefusalKind::shown_term_as_fact, "3"));
+              .result == refused(6, ShownTermAsFact{}, "3"));
 }
 
 TEST_CASE("the excerpt of a shown term refused as a fact is the term's first 80 bytes") {
@@ -235,8 +238,7 @@ TEST_CASE("the excerpt of a shown term refused as a fact is the term's first 80 
     CHECK(transcribed(std::string{clingo_preamble} + "Answer: 1 (Time: 0.000s)\na " + term +
                           "\nSATISFIABLE\n",
                       {.view = {.form = mkatoms::Form::facts}})
-              .result ==
-          refused(6, RefusalKind::shown_term_as_fact, term.substr(0, mkatoms::excerpt_bytes)));
+              .result == refused(6, ShownTermAsFact{}, term.substr(0, mkatoms::excerpt_bytes)));
 }
 
 TEST_CASE("an answer set never emitted is never refused for its shown term") {
@@ -322,7 +324,7 @@ TEST_CASE("a refusal is reported rather than a later failure to write") {
     ChunkedSource input{std::string{refused_after_output}, io_chunk_bytes};
     FailingSink output{disk_full};
     CHECK(mkatoms::transcribe(input, output, {}) ==
-          refused(8, RefusalKind::unrecognised_line, "not a line of clingo's"));
+          refused(8, LineRefusalKind::unrecognised_line, "not a line of clingo's"));
 }
 
 TEST_CASE("a failure to read the input is an I/O failure") {

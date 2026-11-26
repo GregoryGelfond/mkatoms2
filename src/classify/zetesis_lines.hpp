@@ -2,6 +2,7 @@
 #define MKATOMS_ZETESIS_LINES_HPP
 
 #include "classification.hpp"
+#include "clingo_family.hpp"
 #include "mkatoms/event.hpp"
 
 #include <cstdint>
@@ -14,7 +15,7 @@ namespace mkatoms {
 [[nodiscard]] bool is_zetesis_banner(std::string_view line) noexcept;
 
 // Classifies zetesis's output lines.
-class ZetesisLines {
+class ZetesisLines : public clingo_family::EndGivesNoEvent {
   public:
     // Returns a line's event or refuses a misplaced line; an Entries event views the line.
     [[nodiscard]] Classification classify(std::string_view line);

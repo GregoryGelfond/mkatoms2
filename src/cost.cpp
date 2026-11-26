@@ -1,6 +1,6 @@
 #include "mkatoms/cost.hpp"
 
-#include "classify/digits.hpp"
+#include "digits.hpp"
 #include "mkatoms/refusal.hpp"
 
 #include <algorithm>

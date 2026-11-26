@@ -37,6 +37,7 @@ add_library(mkatoms STATIC
     src/classify/classifier.cpp
     src/classify/clingcon_lines.cpp
     src/classify/clingo_family.cpp
+    src/classify/solver_table.cpp
     src/classify/zetesis_lines.cpp
     src/cost.cpp
     src/entry.cpp
@@ -48,12 +49,12 @@ add_library(mkatoms STATIC
     src/version.cpp
     src/view.cpp
 )
-target_include_directories(mkatoms PUBLIC include)
+target_include_directories(mkatoms PUBLIC include PRIVATE src)
 target_compile_definitions(mkatoms PRIVATE MKATOMS_VERSION="${PROJECT_VERSION}")
 target_link_libraries(mkatoms PRIVATE mkatoms_warnings)
 
 add_library(mkatoms_cli STATIC app/command.cpp app/command_line.cpp app/escaped.cpp)
-target_include_directories(mkatoms_cli PUBLIC app)
+target_include_directories(mkatoms_cli PUBLIC app PRIVATE src)
 target_compile_definitions(mkatoms_cli PRIVATE MKATOMS_VERSION="${PROJECT_VERSION}")
 target_link_libraries(mkatoms_cli PUBLIC mkatoms PRIVATE mkatoms_warnings)
 

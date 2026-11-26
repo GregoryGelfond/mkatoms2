@@ -45,7 +45,7 @@ class ClosedSink final : public mkatoms::AnswerSink {
     [[nodiscard]] std::expected<void, AssemblyFailure>
     accept(const AnswerSet & /*answer_set*/) override {
         return std::unexpected<AssemblyFailure>{
-            IoFailure{.act = IoFailure::Act::write_output, .error = EBADF}};
+            IoFailure{.act = IoFailure::Act::write_output, .error_number = EBADF}};
     }
 };
 
@@ -83,6 +83,8 @@ Events cost(std::string_view weights) { return ev(cost_reported(Cost::positional
 
 TEST_CASE("an assembly failure cannot be made from a refusal kind") {
     STATIC_REQUIRE_FALSE(std::is_constructible_v<mkatoms::AssemblyFailure, mkatoms::RefusalKind>);
+    STATIC_REQUIRE_FALSE(
+        std::is_constructible_v<mkatoms::AssemblyFailure, mkatoms::ShownTermAsFact>);
 }
 
 TEST_CASE("rule 1: answer sets without costs are emitted when complete") {

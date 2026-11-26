@@ -57,6 +57,11 @@ The registry of the names mkatoms uses: one concept, one name.
 - **solver** (`Solver`): one of the solvers whose output mkatoms reads: clingo, clingcon, zetesis,
   DLV 2 and WASP. Its **solver name** names it on the command line: `clingo`, `clingcon`,
   `zetesis`, `dlv` or `wasp`.
+- **solver table** (`solver_table`): a row (`SolverRow`) for each solver: its solver name, the test
+  of whether a line is its banner, and the **protocol** (`Protocol`) it prints, one of clasp's,
+  clingcon's, zetesis's and the brace lines. Every lookup reads it: a solver by its name or its
+  banner, the classifier of a solver's protocol, the usage's solver names, and the solver that an
+  options byte names. A new solver that prints a known protocol is one enumerator and one row.
 - **recognition**: naming the solver from a transcript's first non-blank line: by its banner,
   or, without a preamble, by its family's first protocol line. An answer header that states its
   time, as clasp prints it, is read as clingcon, whose lines include all of clingo's. One without
@@ -64,11 +69,13 @@ The registry of the names mkatoms uses: one concept, one name.
   differently. A brace line is read as DLV 2. When the options name a solver, its classifier reads
   the transcript instead, unless the first non-blank line is another solver's banner, which is
   refused as `contradicting_banner`.
-- **classifier**: a map from the lines of a protocol to events: clasp's (`ClaspLines`), which
-  clingo prints, clingcon's (`ClingconLines`), zetesis's (`ZetesisLines`), or the brace lines
-  (`BraceLines`) that DLV 2 and WASP print. A `Classifier` holds the solver it was made for and the
-  classifier of the protocol that solver prints. A line's **classification** (`Classification`)
-  is its event, or the kind of its refusal.
+- **classifier**: a map from the lines of a protocol to events: clasp's (`ClaspLines`),
+  clingcon's (`ClingconLines`), zetesis's (`ZetesisLines`), or the brace lines (`BraceLines`).
+  Each declares the event, if any, that the end of the transcript gives (`finish`); only the brace
+  lines give one, and the clingo family's three share the finish that gives none
+  (`clingo_family::EndGivesNoEvent`). A `Classifier` holds the solver it was made for and the
+  classifier of the protocol that the solver's row names. A line's **classification** (`Classification`) is its
+  event, or the kind of its refusal.
 - **event**: a classified line, one of:
   - `event::Preamble`: a line of the preamble, such as the solver's banner.
   - `event::Ignorable`: an informational protocol line, such as clasp's `Progression` or WASP's
@@ -203,7 +210,7 @@ The registry of the names mkatoms uses: one concept, one name.
   refusal or an I/O failure of the answer sink.
 - **term refusal** (`TermRefusal`): the refusal of the first shown term of an emitted answer set
   that the facts view cannot write, which names the term. Transcription refuses it as
-  `shown_term_as_fact`.
+  `ShownTermAsFact`.
 - **view**: a function from an emitted answer set to bytes: *plain*, *facts* or *meta-model*. It
   writes each entry on its own line, in the order reported, then each assignment as the atom
   `clingcon_assignment(V,N)`, then the marker. Its **view options** (`ViewOptions`) are:
@@ -244,8 +251,10 @@ The registry of the names mkatoms uses: one concept, one name.
   its classifier's last event, the assembler's finish or an answer set emitted there, is at its
   last line. Its **excerpt** (`excerpt_of`) is the start of that line, or, for a shown term that
   cannot be written as a fact, of the term: at most 80 bytes (`excerpt_bytes`), ending at a UTF-8
-  character boundary. Its kinds
-  (`RefusalKind`):
+  character boundary. Its kind (`RefusalKind`) is a **line refusal kind** (`LineRefusalKind`), a
+  kind of line that mkatoms refuses to read, which the refusal's excerpt quotes, or a shown term
+  that the facts view cannot write (`ShownTermAsFact`). The classifiers, the readers of entries,
+  assignments and costs, and the assembler refuse with a line refusal kind. The kinds:
   - `unrecognised_input`: the transcript is not the output of a supported solver.
   - `contradicting_banner`: the transcript's first non-blank line is the banner of another solver
     than the one the options name.
@@ -264,14 +273,9 @@ The registry of the names mkatoms uses: one concept, one name.
     that cannot be ranked: an optimum proven as the conclusion, or an optimisation statistic, in a
     run that reported no cost, a second cost for one answer set, and a run that did not optimise
     its costs.
-  - `shown_term_as_fact`: a shown term under the facts view, which cannot write it as a fact. It
-    is refused when its answer set is emitted, so an answer set never emitted is never refused
-    for it.
-
-  Every kind but `shown_term_as_fact` is a **line refusal kind** (`LineRefusalKind`): a kind of
-  line that mkatoms refuses to read, which the refusal's excerpt quotes. The classifiers, the
-  readers of entries, assignments and costs, and the assembler refuse with one, and
-  `refusal_kind` gives the refusal kind of its name.
+  - `ShownTermAsFact`: a shown term under the facts view, which cannot write it as a fact. It is
+    refused when its answer set is emitted, so an answer set never emitted is never refused for
+    it.
 - **command line** (`CommandLine`): the arguments after the program's name, as
   `parse_command_line` reads them, one at a time, with a **command-line parser**
   (`CommandLineParser`): a request, and the options of the transcription it asks for. It follows
@@ -313,6 +317,10 @@ The registry of the names mkatoms uses: one concept, one name.
   U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069), which reorders how the text around it
   displays, is an escape per byte; and so is a malformed or cut-short character. A refusal's
   excerpt stays as the input had it; only its diagnostic escapes it.
+- **continuation marker** (`continuation_marker`): the top two bits, 10, that mark a byte which
+  continues a UTF-8 character (`continues_character`); the bits below it
+  (`continuation_payload_bits`) hold part of the character's code point. A refusal's excerpt and
+  the escaped form both read it.
 - **exit status** (`ExitStatus`): how the command ends: `0` (`ExitStatus::success`) for a
   conclusive run, or for the usage or the version text printed; `1` (`ExitStatus::inconclusive`)
   for an inconclusive run; `2` (`ExitStatus::usage_error`); `3` (`ExitStatus::refused`), which
@@ -392,7 +400,8 @@ The registry of the names mkatoms uses: one concept, one name.
 - **input header** (`input_header`): the bytes that begin each input of the fuzz target,
   `input_header_bytes` of them, before its transcript: the options byte, then the read-size byte.
 - **options byte** (`options_selected_by`): the input header's first byte. Its four low bits select
-  the selection, the form, the wrapping and the marker; its four high bits name clingo, clingcon,
-  zetesis, dlv and wasp in turn, and any higher number selects recognition.
+  the selection, the form, the wrapping and the marker; its four high bits name the solvers of the
+  solver table in turn, clingo, clingcon, zetesis, dlv and wasp, and any number past the last
+  selects recognition.
 - **read-size byte** (`read_size_selected_by`): the input header's second byte: the size of each
   read of the transcript, from 1 to 255 bytes, or an I/O chunk for 0.

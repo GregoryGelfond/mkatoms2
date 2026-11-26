@@ -1,15 +1,17 @@
 #include "input_header.hpp"
 
+#include "classify/solver_table.hpp"
 #include "mkatoms/assembler.hpp"
 #include "mkatoms/io.hpp"
 #include "mkatoms/solver.hpp"
 #include "mkatoms/transcribe.hpp"
 #include "mkatoms/view.hpp"
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <ranges>
+#include <span>
 
 namespace {
 
@@ -18,10 +20,6 @@ using mkatoms::Marker;
 using mkatoms::Selection;
 using mkatoms::Solver;
 using mkatoms::Wrapping;
-
-// The solvers that an options byte names by their number; any other number selects recognition.
-constexpr std::array named_solvers{Solver::clingo, Solver::clingcon, Solver::zetesis, Solver::dlv,
-                                   Solver::wasp};
 
 // The bits of an options byte that select the selection, the form, the wrapping and the marker.
 constexpr unsigned selection_bit = 0;
@@ -38,13 +36,16 @@ Choice chosen_by(std::uint8_t byte, unsigned bit, Choice when_clear, Choice when
     return ((static_cast<unsigned>(byte) >> bit) & 1U) != 0U ? when_set : when_clear;
 }
 
-// Returns the solver that an options byte names, or none for recognition.
+// Returns the solver that an options byte names by its row in the solver table, or none for
+// recognition, which any other number selects.
 std::optional<Solver> solver_named_by(std::uint8_t byte) {
     const std::size_t number = static_cast<unsigned>(byte) >> solver_shift;
-    if (number >= named_solvers.size()) {
+    const std::span<const mkatoms::SolverRow> rows_from_number =
+        mkatoms::solver_table() | std::views::drop(number);
+    if (rows_from_number.empty()) {
         return std::nullopt;
     }
-    return named_solvers.at(number);
+    return rows_from_number.front().solver;
 }
 
 } // namespace

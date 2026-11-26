@@ -5,11 +5,11 @@ app/command.cpp:90:9: cxx_remove_void_call: std::unreachable() follows a switch 
 src/assembler.cpp:120:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every position
 src/classify/brace_lines.cpp:82:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every stage
 src/classify/clasp_lines.cpp:192:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every stage
-src/classify/clasp_lines.cpp:305:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every meaning
-src/classify/classifier.cpp:92:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every solver
+src/classify/clasp_lines.cpp:307:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every meaning
+src/classify/classifier.cpp:52:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every protocol
 src/classify/clingcon_lines.cpp:50:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every block
 src/classify/clingcon_lines.cpp:98:12: cxx_assign_const: after a cost line, the entry line block it sets hands every line to clasp's classifier, which refuses Assignment: and Cost: lines there as unrecognised, as the outside block does
 src/classify/zetesis_lines.cpp:125:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every stage
-src/refusal.cpp:51:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every line refusal kind
+src/refusal.cpp:42:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every line refusal kind
 src/term_scanner.cpp:127:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every state
 src/term_scanner.cpp:169:5: cxx_remove_void_call: the mutant removes the call to std::terminate on the path where pop_back throws, which it never does

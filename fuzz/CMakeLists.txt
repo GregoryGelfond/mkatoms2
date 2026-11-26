@@ -1,6 +1,7 @@
 # The input header of the fuzz target's inputs: the options and the read size that it selects.
 add_library(input_header STATIC input_header.cpp)
-target_include_directories(input_header PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(input_header PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
+                           PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(input_header PUBLIC mkatoms PRIVATE mkatoms_warnings)
 
 # Only clang builds the fuzz target and its seeds.
@@ -20,9 +21,9 @@ file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/corpus")
 # recognition, then a read-size byte that selects reads of a whole chunk (0) or of 7 bytes.
 set(seed_input_headers "${CMAKE_CURRENT_BINARY_DIR}/seed-input-headers")
 file(MAKE_DIRECTORY "${seed_input_headers}")
-execute_process(COMMAND printf "\\140\\000" OUTPUT_FILE "${seed_input_headers}/whole-chunks"
+execute_process(COMMAND printf "\\360\\000" OUTPUT_FILE "${seed_input_headers}/whole-chunks"
                 COMMAND_ERROR_IS_FATAL ANY)
-execute_process(COMMAND printf "\\140\\007" OUTPUT_FILE "${seed_input_headers}/reads-of-7"
+execute_process(COMMAND printf "\\360\\007" OUTPUT_FILE "${seed_input_headers}/reads-of-7"
                 COMMAND_ERROR_IS_FATAL ANY)
 
 # Each seed is an input header followed by a recorded transcript, byte for byte: every recorded

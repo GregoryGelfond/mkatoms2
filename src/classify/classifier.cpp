@@ -7,10 +7,9 @@
 #include "mkatoms/event.hpp"
 #include "mkatoms/refusal.hpp"
 #include "mkatoms/solver.hpp"
+#include "solver_table.hpp"
 #include "zetesis_lines.hpp"
 
-#include <algorithm>
-#include <array>
 #include <expected>
 #include <optional>
 #include <string_view>
@@ -19,44 +18,8 @@
 
 namespace mkatoms {
 
-namespace {
-
-// A solver and the test of whether a line is its banner.
-struct Banner {
-    bool (*is_banner)(std::string_view line) noexcept;
-    Solver solver;
-};
-
-// Each solver's banner: clasp's with clingo's or clingcon's name, zetesis's, or the DLV family's
-// with DLV 2's or WASP's prefix.
-constexpr std::array banners{
-    Banner{
-        .is_banner = [](std::string_view line) noexcept { return is_clasp_banner(line, "clingo"); },
-        .solver = Solver::clingo},
-    Banner{.is_banner =
-               [](std::string_view line) noexcept { return is_clasp_banner(line, "clingcon"); },
-           .solver = Solver::clingcon},
-    Banner{.is_banner = is_zetesis_banner, .solver = Solver::zetesis},
-    Banner{
-        .is_banner = [](std::string_view line) noexcept { return is_brace_banner(line, "DLV "); },
-        .solver = Solver::dlv},
-    Banner{
-        .is_banner = [](std::string_view line) noexcept { return is_brace_banner(line, "WASP "); },
-        .solver = Solver::wasp},
-};
-
-} // namespace
-
-std::optional<Solver> solver_of_banner(std::string_view line) noexcept {
-    const auto *const found = std::ranges::find_if(
-        banners, [line](const Banner &banner) { return banner.is_banner(line); });
-    if (found == banners.end()) {
-        return std::nullopt;
-    }
-    return found->solver;
-}
-
-Classifier::Classifier(Solver solver) : solver_{solver}, lines_{lines_of(solver)} {}
+Classifier::Classifier(Solver solver)
+    : solver_{solver}, lines_{lines_of(row_of(solver).protocol)} {}
 
 Solver Classifier::solver() const noexcept { return solver_; }
 
@@ -70,23 +33,20 @@ Classification Classifier::classify(std::string_view line) {
     return std::visit([line](auto &lines) { return lines.classify(line); }, lines_);
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape): lines_ is never valueless, so std::visit cannot throw
 std::optional<Event> Classifier::finish() const noexcept {
-    if (const auto *const brace = std::get_if<BraceLines>(&lines_)) {
-        return brace->finish();
-    }
-    return std::nullopt;
+    return std::visit([](const auto &lines) { return lines.finish(); }, lines_);
 }
 
-Classifier::Lines Classifier::lines_of(Solver solver) noexcept {
-    switch (solver) {
-    case Solver::clingo:
+Classifier::Lines Classifier::lines_of(Protocol protocol) noexcept {
+    switch (protocol) {
+    case Protocol::clasp:
         return ClaspLines{};
-    case Solver::clingcon:
+    case Protocol::clingcon:
         return ClingconLines{};
-    case Solver::zetesis:
+    case Protocol::zetesis:
         return ZetesisLines{};
-    case Solver::dlv:
-    case Solver::wasp:
+    case Protocol::brace:
         return BraceLines{};
     }
     std::unreachable();

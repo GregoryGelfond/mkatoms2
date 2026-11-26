@@ -16,6 +16,7 @@ namespace {
 using mkatoms::excerpt_bytes;
 using mkatoms::LineRefusalKind;
 using mkatoms::RefusalKind;
+using mkatoms::ShownTermAsFact;
 
 // Characters of two, three and four bytes in UTF-8: é, € and an emoji.
 constexpr std::string_view two_byte_character = "\xC3\xA9";
@@ -26,37 +27,22 @@ constexpr std::string_view four_byte_character = "\xF0\x9F\x98\x80";
 
 TEST_CASE("each refusal kind is described by its own phrase") {
     const auto [kind, phrase] = GENERATE(table<RefusalKind, std::string_view>({
-        {RefusalKind::unrecognised_input, "not the output of a supported solver"},
-        {RefusalKind::contradicting_banner, "another solver's banner contradicts the named solver"},
-        {RefusalKind::unrecognised_line, "unrecognised line"},
-        {RefusalKind::malformed_entry, "malformed entry"},
-        {RefusalKind::malformed_assignment, "malformed assignment"},
-        {RefusalKind::malformed_cost, "malformed cost"},
-        {RefusalKind::cost_out_of_range, "cost out of range"},
-        {RefusalKind::cost_shape_changed, "cost with different priorities from earlier costs"},
-        {RefusalKind::cost_worsened, "cost worse than the best so far"},
-        {RefusalKind::better_after_settled, "better cost after settled answer sets were written"},
-        {RefusalKind::unsupported_mode, "unsupported solver mode"},
-        {RefusalKind::shown_term_as_fact, "shown term cannot be written as a fact"},
+        {LineRefusalKind::unrecognised_input, "not the output of a supported solver"},
+        {LineRefusalKind::contradicting_banner,
+         "another solver's banner contradicts the named solver"},
+        {LineRefusalKind::unrecognised_line, "unrecognised line"},
+        {LineRefusalKind::malformed_entry, "malformed entry"},
+        {LineRefusalKind::malformed_assignment, "malformed assignment"},
+        {LineRefusalKind::malformed_cost, "malformed cost"},
+        {LineRefusalKind::cost_out_of_range, "cost out of range"},
+        {LineRefusalKind::cost_shape_changed, "cost with different priorities from earlier costs"},
+        {LineRefusalKind::cost_worsened, "cost worse than the best so far"},
+        {LineRefusalKind::better_after_settled,
+         "better cost after settled answer sets were written"},
+        {LineRefusalKind::unsupported_mode, "unsupported solver mode"},
+        {ShownTermAsFact{}, "shown term cannot be written as a fact"},
     }));
     CHECK(mkatoms::describe(kind) == phrase);
-}
-
-TEST_CASE("each line refusal kind is the refusal kind of its name") {
-    const auto [line_kind, kind] = GENERATE(table<LineRefusalKind, RefusalKind>({
-        {LineRefusalKind::unrecognised_input, RefusalKind::unrecognised_input},
-        {LineRefusalKind::contradicting_banner, RefusalKind::contradicting_banner},
-        {LineRefusalKind::unrecognised_line, RefusalKind::unrecognised_line},
-        {LineRefusalKind::malformed_entry, RefusalKind::malformed_entry},
-        {LineRefusalKind::malformed_assignment, RefusalKind::malformed_assignment},
-        {LineRefusalKind::malformed_cost, RefusalKind::malformed_cost},
-        {LineRefusalKind::cost_out_of_range, RefusalKind::cost_out_of_range},
-        {LineRefusalKind::cost_shape_changed, RefusalKind::cost_shape_changed},
-        {LineRefusalKind::cost_worsened, RefusalKind::cost_worsened},
-        {LineRefusalKind::better_after_settled, RefusalKind::better_after_settled},
-        {LineRefusalKind::unsupported_mode, RefusalKind::unsupported_mode},
-    }));
-    CHECK(mkatoms::refusal_kind(line_kind) == kind);
 }
 
 TEST_CASE("an excerpt holds the whole of a text of at most 80 bytes") {
