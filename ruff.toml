@@ -1,0 +1,6 @@
+# The tools' Python, at the width of the C++ code.
+line-length = 100
+
+[lint]
+# Lines longer than that, docstrings and comments included.
+extend-select = ["E501"]

@@ -34,7 +34,8 @@ MUTANT_TABLE = """create table mutant (
 
 
 def write_report(tmp_path: Path, mutants: list[tuple[str, int, int, str, int]]) -> Path:
-    """Writes Mull's SQLite report of mutants, each as its file, line, column, mutator and status."""
+    """Writes Mull's SQLite report of mutants, each as its file, line, column, mutator and
+    status."""
     report = tmp_path / "mutants.sqlite"
     with closing(sqlite3.connect(report)) as database:
         database.execute(MUTANT_TABLE)
@@ -69,9 +70,7 @@ def arguments(report: Path, listing: Path) -> list[str]:
     ]
 
 
-def test_a_listed_survivor_passes(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_a_listed_survivor_passes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     report = write_report(
         tmp_path,
         [("src/io.cpp", 3, 5, "cxx_remove_void_call", equivalent_mutants.SURVIVED)],
@@ -120,6 +119,21 @@ def test_a_listed_mutant_that_mull_did_not_make_is_printed_and_fails(
         capsys.readouterr().out
         == "src/io.cpp:3:5: cxx_eq_to_ne: listed as equivalent, but Mull made no such mutant\n"
     )
+
+
+def test_a_mutant_that_one_program_kills_and_another_does_not_is_killed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    report = write_report(
+        tmp_path,
+        [
+            ("src/io.cpp", 3, 5, "cxx_eq_to_ne", equivalent_mutants.SURVIVED),
+            ("src/io.cpp", 3, 5, "cxx_eq_to_ne", KILLED),
+        ],
+    )
+    listing = write_list(tmp_path, "")
+    assert equivalent_mutants.main(arguments(report, listing)) == 0
+    assert capsys.readouterr().out == ""
 
 
 def test_a_killed_mutant_that_is_not_listed_passes(tmp_path: Path) -> None:

@@ -342,9 +342,13 @@ The registry of the names mkatoms uses: one concept, one name.
   before it creates anything.
 - **coverage run** (`tools/coverage.sh`, `pixi run coverage`): the suite run in a build instrumented
   for coverage (`MKATOMS_COVERAGE`), with every program it runs writing its profile, and llvm-cov's
-  report of the lines and branches of `src`, `include`, `app`, `bench` and `fuzz` that ran. The
-  **coverage floor** (`tools/coverage_floor.py`) is the least line and branch coverage that the run
-  must reach.
+  report of the lines and branches of `src`, `include`, `app`, `bench` and `fuzz` that ran. An
+  unused function has a record only in the object of its own source file, so an inline function of
+  a header that no program uses has none, and drops out of the coverage rather than counting as
+  lines that never ran. The **coverage floor** (`tools/coverage_floor.py`) prints each file's line
+  and branch coverage and the totals', and holds two floors: one that the totals must reach, and
+  one that every file must reach, a file without branches reaching any floor of branches. Each is
+  the measured figure rounded down, and is raised deliberately.
 - **CRAP score** (`tools/crap.py`, `pixi run crap`): a function's complexity squared, times the cube
   of the fraction of its lines that did not run, plus its complexity, where its complexity is
   lizard's modified cyclomatic complexity. Every function outside the tests scores below 10.
@@ -369,16 +373,20 @@ The registry of the names mkatoms uses: one concept, one name.
   preset also makes `build/compile_commands.json`, which the editor reads, a link to its
   compilation database (`MKATOMS_LINK_COMPILATION_DATABASE`).
 - **warnings check** (`tools/warnings.sh`, `pixi run warnings`): configures every preset that the
-  machine offers, each in an empty build directory, builds every target of its default build, and
-  fails on any line of CMake's, the compiler's or the linker's output that warns, or on a build
-  that fails.
+  machine offers, each in an empty build directory, builds every target of its default build and,
+  where it is defined, the **lifetime check** (`lifetime_bound_check`), which compiles views kept
+  past their answer set or cost under clang's `-verify`, and fails on any line of CMake's, the
+  compiler's or the linker's output that warns, or on a build that fails.
 - **seed run** (`pixi run fuzz-seeds`): the fuzz target run once on each of its seeds, without
   fuzzing.
-- **gate** (`pixi run gate`): runs every check, then lists the checks that ran: the warnings check,
-  the format check, clang-tidy, both suites and both sanitizer suites, the tools' tests, the
-  coverage floor, the CRAP scores, the duplication check, the tools' lint and types, the plain
-  build, the seed run and, on macOS arm64, the mutation run. It stops at the first check that
-  fails, and its exit status is the verdict.
+- **gate** (`tools/gate.sh`, `pixi run gate`): runs every check, the cheap ones first, then lists
+  those that passed: the format check, the duplication check, the tools' lint, types and tests,
+  clang-tidy, both suites and both sanitizer suites, the plain build, the seed run, the coverage
+  floor, the CRAP scores, the warnings check and, on macOS arm64, Mull's fetch first and the
+  mutation run last. It stops at the first check that fails, and its exit status is the verdict.
+- **format check** (`tools/format.sh`, `pixi run format-check`): clang-format over every C++ file
+  that git tracks or would track, failing on a file whose layout differs; `pixi run format`
+  applies the layout. It fails if git fails or lists no file.
 - **plain build** (`tools/plain-build.sh`, `pixi run plain-build`): mkatoms built and installed
   with `cmake -B`, `cmake --build` and `cmake --install` alone, without the development option:
   the compiler's default warnings, any compiler, no tests and no downloads, and the command
@@ -388,8 +396,10 @@ The registry of the names mkatoms uses: one concept, one name.
 - **recorded-case check** (`tools/check-recorded-cases.sh`): runs a given mkatoms on the
   transcript of every case under `tests/transcripts`, under each selection, naming the case's
   solver, or by recognition for a synthetic case. It fails unless each run writes the case's
-  expected output and exits with the status that the case's status calls for, a refusal's
-  diagnostic naming the refused line. For any other command line, it writes its usage and fails.
+  expected output, exits with the status that the case's status calls for, and begins its
+  diagnostic as that status calls for: a refusal's with its line and the description of its kind,
+  an inconclusive run's with what the run lacks, and a conclusive run's with nothing. For any
+  other command line, it writes its usage and fails.
 - **transcript recorder** (`tools/record-transcripts.sh`): records the transcript of every case
   under `tests/transcripts` that has a command. It runs the command in the case's directory and
   keeps what the command prints on standard output, whatever status it exits with, as the case's

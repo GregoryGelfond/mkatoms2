@@ -11,6 +11,21 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
+# The columns of lizard's CSV report, which has no header row.
+LIZARD_COLUMNS = (
+    "nloc",
+    "complexity",
+    "tokens",
+    "parameters",
+    "length",
+    "location",
+    "file",
+    "function",
+    "long_name",
+    "first_line",
+    "last_line",
+)
+
 
 class Segment(NamedTuple):
     """A segment of llvm-cov's export: where a region begins or ends, and its count."""
@@ -43,13 +58,9 @@ def line_ran(starting: Sequence[Segment], wrapping: Segment | None) -> bool | No
     """Returns whether a line ran, as llvm-cov counts it from the segments that start on it and
     the one that wraps into it, or None for a line that is not mapped."""
     region_starts = [
-        each
-        for each in starting
-        if each.has_count and each.region_entry and not each.gap
+        each for each in starting if each.has_count and each.region_entry and not each.gap
     ]
-    starts_skipped = (
-        bool(starting) and not starting[0].has_count and starting[0].region_entry
-    )
+    starts_skipped = bool(starting) and not starting[0].has_count and starting[0].region_entry
     wrapped_counted = wrapping is not None and wrapping.has_count
     entered = any(each.has_count and each.region_entry for each in starting)
     if not entered and (starts_skipped or not (wrapped_counted or region_starts)):
@@ -63,8 +74,7 @@ def line_coverage(segments: Sequence[Segment]) -> dict[int, bool]:
     if not segments:
         return {}
     starting_on = {
-        line: list(group)
-        for line, group in itertools.groupby(segments, lambda each: each.line)
+        line: list(group) for line, group in itertools.groupby(segments, lambda each: each.line)
     }
     covered: dict[int, bool] = {}
     wrapping: Segment | None = None
@@ -78,15 +88,11 @@ def line_coverage(segments: Sequence[Segment]) -> dict[int, bool]:
     return covered
 
 
-def coverage_of(
-    function: Function, coverage: Mapping[Path, Mapping[int, bool]]
-) -> float:
-    """Returns the fraction of a function's mapped lines that ran, which is none if it has none."""
+def coverage_of(function: Function, coverage: Mapping[Path, Mapping[int, bool]]) -> float:
+    """Returns the fraction of a function's mapped lines that ran, which is 0 if it has none."""
     lines = coverage.get(function.path.resolve(), {})
     ran = [
-        lines[line]
-        for line in range(function.first_line, function.last_line + 1)
-        if line in lines
+        lines[line] for line in range(function.first_line, function.last_line + 1) if line in lines
     ]
     return sum(ran) / len(ran) if ran else 0.0
 
@@ -96,13 +102,13 @@ def functions_in(lizard_report: Path) -> list[Function]:
     with lizard_report.open(newline="") as report:
         return [
             Function(
-                name=row[7],
-                path=Path(row[6]),
-                first_line=int(row[9]),
-                last_line=int(row[10]),
-                complexity=int(row[1]),
+                name=row["function"],
+                path=Path(row["file"]),
+                first_line=int(row["first_line"]),
+                last_line=int(row["last_line"]),
+                complexity=int(row["complexity"]),
             )
-            for row in csv.reader(report)
+            for row in csv.DictReader(report, fieldnames=LIZARD_COLUMNS)
         ]
 
 
@@ -128,15 +134,9 @@ class Score(NamedTuple):
 def main(arguments: Sequence[str]) -> int:
     """Prints each function whose CRAP score reaches the threshold, and fails if there is one."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--lizard", type=Path, required=True, help="lizard's CSV report"
-    )
-    parser.add_argument(
-        "--coverage", type=Path, required=True, help="llvm-cov's JSON export"
-    )
-    parser.add_argument(
-        "--threshold", type=float, required=True, help="the least failing score"
-    )
+    parser.add_argument("--lizard", type=Path, required=True, help="lizard's CSV report")
+    parser.add_argument("--coverage", type=Path, required=True, help="llvm-cov's JSON export")
+    parser.add_argument("--threshold", type=float, required=True, help="the least failing score")
     options = parser.parse_args(arguments)
     coverage = coverage_in(options.coverage)
     scores = [

@@ -27,18 +27,18 @@ class Mutant(NamedTuple):
 
 
 class MutationRun(NamedTuple):
-    """The mutants of a mutation run: those that Mull made, and those of them that survived."""
+    """The mutants of a mutation run: those that Mull made, and those of them that no test program
+    killed."""
 
     made: set[Mutant]
     survivors: set[Mutant]
 
 
 def mutation_run_in(report: Path, project: Path) -> MutationRun:
-    """Returns the mutation run that Mull's SQLite report records."""
+    """Returns the mutation run that Mull's SQLite report records, over each test program."""
     with closing(sqlite3.connect(report)) as database:
         rows = database.execute(
-            "select filename, line_number, column_number, mutator, execution_status "
-            "from mutant"
+            "select filename, line_number, column_number, mutator, execution_status from mutant"
         ).fetchall()
     statuses = [
         (
@@ -47,17 +47,16 @@ def mutation_run_in(report: Path, project: Path) -> MutationRun:
         )
         for filename, line, column, mutator, status in rows
     ]
+    killed = {mutant for mutant, status in statuses if status != SURVIVED}
     return MutationRun(
         made={mutant for mutant, _status in statuses},
-        survivors={mutant for mutant, status in statuses if status == SURVIVED},
+        survivors={mutant for mutant, status in statuses if status == SURVIVED} - killed,
     )
 
 
 def mutant_named(entry: str) -> Mutant:
     """Returns the mutant that an entry of the list names, as path:line:column: mutator: reason."""
-    path, line, column, mutator, _reason = (
-        part.strip() for part in entry.split(":", 4)
-    )
+    path, line, column, mutator, _reason = (part.strip() for part in entry.split(":", 4))
     return Mutant(path, int(line), int(column), mutator)
 
 
@@ -74,9 +73,7 @@ def main(arguments: Sequence[str]) -> int:
     """Prints each survivor the list does not name, and each named mutant that was killed or that
     Mull did not make."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--report", type=Path, required=True, help="Mull's SQLite report"
-    )
+    parser.add_argument("--report", type=Path, required=True, help="Mull's SQLite report")
     parser.add_argument(
         "--equivalents", type=Path, required=True, help="the list of equivalent mutants"
     )

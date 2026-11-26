@@ -24,9 +24,7 @@ def region(line: int, count: int) -> list[crap.Segment]:
     ]
 
 
-def write_reports(
-    tmp_path: Path, rows: list[str], segments: list[crap.Segment]
-) -> list[str]:
+def write_reports(tmp_path: Path, rows: list[str], segments: list[crap.Segment]) -> list[str]:
     """Writes the reports of SOURCE and returns crap.py's arguments with a threshold of 10."""
     lizard = tmp_path / "lizard.csv"
     lizard.write_text("".join(rows))
@@ -72,6 +70,33 @@ def test_a_line_where_a_skipped_region_starts_is_not_mapped() -> None:
     assert crap.line_coverage(skipped) == {}
 
 
+def test_a_gap_region_that_starts_on_a_line_gives_it_no_count() -> None:
+    segments = [
+        crap.Segment(3, 1, 0, has_count=True, region_entry=True, gap=False),
+        crap.Segment(4, 5, 3, has_count=True, region_entry=True, gap=True),
+        crap.Segment(4, 9, 0, has_count=False, region_entry=False, gap=False),
+    ]
+    assert crap.line_coverage(segments) == {3: False, 4: False}
+
+
+def test_a_line_where_a_counted_region_starts_is_mapped_after_a_skipped_one() -> None:
+    segments = [
+        crap.Segment(3, 1, 0, has_count=False, region_entry=True, gap=False),
+        crap.Segment(3, 5, 2, has_count=True, region_entry=True, gap=False),
+        crap.Segment(3, 9, 0, has_count=False, region_entry=False, gap=False),
+    ]
+    assert crap.line_coverage(segments) == {3: True}
+
+
+def test_a_line_takes_the_largest_count_of_the_regions_that_start_on_it() -> None:
+    segments = [
+        crap.Segment(3, 1, 0, has_count=True, region_entry=True, gap=False),
+        crap.Segment(3, 5, 4, has_count=True, region_entry=True, gap=False),
+        crap.Segment(3, 9, 0, has_count=False, region_entry=False, gap=False),
+    ]
+    assert crap.line_coverage(segments) == {3: True}
+
+
 def test_a_function_half_of_whose_lines_ran_has_coverage_one_half() -> None:
     segments = region(10, 5) + region(11, 5) + region(12, 0) + region(13, 0)
     function = crap.Function("stage", SOURCE, 10, 13, 10)
@@ -88,9 +113,16 @@ def test_a_function_whose_score_reaches_the_threshold_is_printed_and_fails(
 ) -> None:
     arguments = write_reports(tmp_path, [lizard_row("stage", 4, 10, 13)], region(10, 0))
     assert crap.main(arguments) == 1
+    assert capsys.readouterr().out == f"{SOURCE}:10: stage: CRAP 20.0, complexity 4, coverage 0%\n"
+
+
+def test_a_function_whose_score_is_the_threshold_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    arguments = write_reports(tmp_path, [lizard_row("stage", 10, 10, 10)], region(10, 1))
+    assert crap.main(arguments) == 1
     assert (
-        capsys.readouterr().out
-        == f"{SOURCE}:10: stage: CRAP 20.0, complexity 4, coverage 0%\n"
+        capsys.readouterr().out == f"{SOURCE}:10: stage: CRAP 10.0, complexity 10, coverage 100%\n"
     )
 
 
