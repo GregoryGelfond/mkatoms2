@@ -105,12 +105,11 @@ std::string_view line_kind_text(LineRefusalKind kind) {
 
 // Returns a refusal kind as a status file spells it.
 std::string_view kind_text(const RefusalKind &kind) {
-    return std::visit(mkatoms::Overloaded{
-                          [](LineRefusalKind line_kind) { return line_kind_text(line_kind); },
-                          [](const mkatoms::ShownTermAsFact & /*shown_term*/) -> std::string_view {
-                              return "ShownTermAsFact";
-                          }},
-                      kind);
+    return std::visit(
+        mkatoms::Overloaded{
+            [](LineRefusalKind line_kind) { return line_kind_text(line_kind); },
+            [](const mkatoms::ShownTermAsFact &) -> std::string_view { return "ShownTermAsFact"; }},
+        kind);
 }
 
 // Returns a transcription's result as a status file spells it: the run's status, or the refusal's

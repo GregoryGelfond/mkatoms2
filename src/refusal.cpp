@@ -49,7 +49,7 @@ std::string_view line_refusal_description(LineRefusalKind kind) noexcept {
 std::string_view describe(const RefusalKind &kind) noexcept {
     return std::visit(
         Overloaded{[](LineRefusalKind line_kind) { return line_refusal_description(line_kind); },
-                   [](const ShownTermAsFact & /*shown_term*/) -> std::string_view {
+                   [](const ShownTermAsFact &) -> std::string_view {
                        return "shown term cannot be written as a fact";
                    }},
         kind);

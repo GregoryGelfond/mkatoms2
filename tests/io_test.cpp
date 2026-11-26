@@ -36,7 +36,7 @@ using mkatoms::LineReader;
 // The lines of a transcript, each copied, in order.
 using Lines = std::vector<std::string>;
 
-// A descriptor that no read opens, for a read function that reads none.
+// The descriptor that no open file has, which a real read rejects with EBADF.
 constexpr int no_descriptor = -1;
 
 // Fails with EINTR at every other call, beginning with the first, and otherwise gives as many bytes
