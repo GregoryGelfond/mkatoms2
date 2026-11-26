@@ -1,6 +1,5 @@
 #include "mkatoms/io.hpp"
 
-#include "allocations.hpp"
 #include "printing.hpp" // IWYU pragma: keep
 #include "running.hpp"
 #include "stream_reading.hpp"
@@ -64,37 +63,12 @@ std::expected<Lines, IoFailure> lines_of(std::string text, std::size_t chunk_byt
     return lines_of(source);
 }
 
-// Returns how many lines a reader gives, up to the end of the input or a read failure.
-std::size_t lines_read(LineReader &reader) {
-    std::size_t count = 0;
-    while (reader.next().value_or(std::nullopt)) {
-        ++count;
-    }
-    return count;
-}
-
 // Returns a line of a length, cycling through the decimal digits.
 std::string digit_line(std::size_t length) {
     return std::views::iota(std::size_t{0}, length) | std::views::transform([](std::size_t index) {
                return static_cast<char>('0' + (index % 10));
            }) |
            std::ranges::to<std::string>();
-}
-
-// Returns how many allocations a line reader makes reading as many lines of ten bytes as fit in a
-// number of reads of io_chunk_bytes.
-std::size_t allocations_to_read(std::size_t reads) {
-    const std::string line = digit_line(9) + "\n";
-    const std::size_t lines = reads * io_chunk_bytes / line.size();
-    ChunkedSource source{std::views::repeat(line, lines) | std::views::join |
-                             std::ranges::to<std::string>(),
-                         io_chunk_bytes};
-    const std::size_t before = allocations_made();
-    LineReader reader{source};
-    const std::size_t read = lines_read(reader);
-    const std::size_t made = allocations_made() - before;
-    REQUIRE(read == lines);
-    return made;
 }
 
 // The size of the buffer a test reads a small file or pipe into.
@@ -152,10 +126,6 @@ TEST_CASE("a line longer than a read is returned whole") {
     constexpr std::size_t read_bytes = std::size_t{1} << 10U;
     const std::string line = digit_line(line_bytes);
     CHECK((lines_of(line + "\nb\n", read_bytes) == Lines{line, "b"}));
-}
-
-TEST_CASE("a line reader's storage does not grow with its input") {
-    CHECK(allocations_to_read(32) == allocations_to_read(4));
 }
 
 TEST_CASE("an empty input has no lines") { CHECK(lines_of("", io_chunk_bytes) == Lines{}); }

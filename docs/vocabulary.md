@@ -360,13 +360,14 @@ The registry of the names mkatoms uses: one concept, one name.
   mutant by failing while it is on; a mutant that no test kills **survives**. An **equivalent
   mutant** changes nothing that mkatoms does, so no test can kill it.
   `tests/mutation-equivalents.txt` lists each, as its file, line, column and mutator, with why.
-- **mutation run** (`tools/mutate.sh`, `pixi run mutate`): the suite, built with every mutant by the
-  mutation preset (`clang-libcxx-mutation`), run once for each, without the scaling tripwire and
-  stopping at its first failing test. It fails unless the mutants that survive are the listed
-  equivalent mutants, as `tools/equivalent_mutants.py` reads Mull's report of the run. The preset
-  builds with Homebrew's clang, whose LLVM the plugin links, and `tools/fetch-mull.sh`
-  (`pixi run fetch-mull`) unpacks Mull's runner and its plugin for LLVM 23 into the environment,
-  each checked against its SHA-256.
+- **mutation run** (`tools/mutate.sh`, `pixi run mutate`): each test program, built with every
+  mutant by the mutation preset (`clang-libcxx-mutation`), run once for each mutant, without the
+  scaling tripwire and stopping at its first failing test. A mutant survives when no program kills
+  it, and the run writes the survivors to `mutants.txt` in the preset's build directory. It fails
+  unless the survivors are the listed equivalent mutants, as `tools/equivalent_mutants.py` reads
+  Mull's report of the run. The preset builds with Homebrew's clang, whose LLVM the plugin links,
+  and `tools/fetch-mull.sh` (`pixi run fetch-mull`) unpacks Mull's runner and its plugin for LLVM
+  23 into the environment, each checked against its SHA-256.
 - **development build** (`MKATOMS_DEVELOPMENT`): a build with the development option, which
   every preset switches on: every warning fatal, the g++ 16.2 check, and the tests, the
   benchmarks, the fuzz target and mkatoms 2.20, with their downloads. Configuring the clang debug

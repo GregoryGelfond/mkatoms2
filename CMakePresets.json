@@ -207,7 +207,7 @@
             "inherits": "common",
             "configurePreset": "clang-libcxx-asan",
             "environment": {
-                "ASAN_OPTIONS": "detect_leaks=1"
+                "ASAN_OPTIONS": "detect_leaks=1:alloc_dealloc_mismatch=1"
             }
         },
         {
@@ -226,7 +226,10 @@
         {
             "name": "gcc-libstdcxx-asan",
             "inherits": "common",
-            "configurePreset": "gcc-libstdcxx-asan"
+            "configurePreset": "gcc-libstdcxx-asan",
+            "environment": {
+                "ASAN_OPTIONS": "alloc_dealloc_mismatch=1"
+            }
         }
     ]
 }

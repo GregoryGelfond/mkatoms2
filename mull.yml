@@ -11,3 +11,5 @@ compilerFlags:
 parallelization:
   workers: 8
   executionWorkers: 8
+# Mull writes its errors alone.
+silent: true

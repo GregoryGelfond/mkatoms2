@@ -9,7 +9,6 @@ target_include_directories(streaming PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(streaming PUBLIC mkatoms PRIVATE mkatoms_warnings)
 
 add_executable(mkatoms_tests
-    allocations.cpp
     answer_set_test.cpp
     assembler_property_test.cpp
     assembler_test.cpp
@@ -20,7 +19,6 @@ add_executable(mkatoms_tests
     clingcon_lines_test.cpp
     clasp_lines_test.cpp
     command_line_test.cpp
-    command_test.cpp
     cost_test.cpp
     differential_test.cpp
     entry_property_test.cpp
@@ -63,6 +61,19 @@ target_link_libraries(mkatoms_tests PRIVATE
 catch_discover_tests(mkatoms_tests TEST_SPEC "~[scaling]" ADD_TAGS_AS_LABELS PROPERTIES TIMEOUT 60)
 catch_discover_tests(mkatoms_tests TEST_SPEC "[scaling]" EXTRA_ARGS --success ADD_TAGS_AS_LABELS
                      PROPERTIES TIMEOUT 300)
+
+# The tests that count allocations, in a program whose operator new counts them.
+add_executable(mkatoms_allocation_tests allocations.cpp command_test.cpp line_storage_test.cpp
+               running.cpp transcribing.cpp)
+target_include_directories(mkatoms_allocation_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(mkatoms_allocation_tests PRIVATE
+    MKATOMS_TRANSCRIPTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/transcripts")
+target_link_libraries(mkatoms_allocation_tests PRIVATE
+    mkatoms mkatoms_cli streaming mkatoms_warnings Catch2::Catch2WithMain)
+# Memory that libc++ allocates through ASan's operator new returns through this program's delete,
+# so ASan's check that each allocation is freed in its own way is off for it.
+catch_discover_tests(mkatoms_allocation_tests ADD_TAGS_AS_LABELS PROPERTIES TIMEOUT 60
+                     ENVIRONMENT_MODIFICATION "ASAN_OPTIONS=string_append::alloc_dealloc_mismatch=0")
 
 # clang verifies that views outliving an answer set or a cost are diagnosed; g++ has no such check.
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
