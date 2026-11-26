@@ -73,9 +73,22 @@ ByteSink::~ByteSink() = default;
 
 FileSource::FileSource(std::FILE &file) noexcept : file_{&file} {}
 
+std::expected<std::size_t, IoFailure> uninterrupted_read(ReadFunction single_read, int descriptor,
+                                                         std::span<char> buffer) {
+    for (;;) {
+        const ::ssize_t count = single_read(descriptor, buffer.data(), buffer.size());
+        if (count >= 0) {
+            return static_cast<std::size_t>(count);
+        }
+        if (errno != EINTR) {
+            return std::unexpected(
+                IoFailure{.act = IoFailure::Act::read_input, .error_number = errno});
+        }
+    }
+}
+
 std::expected<std::size_t, IoFailure> FileSource::read(std::span<char> buffer) {
-    return uninterrupted_read(
-        [this, buffer] { return ::read(::fileno(file_), buffer.data(), buffer.size()); });
+    return uninterrupted_read(::read, ::fileno(file_), buffer);
 }
 
 FileSink::FileSink(std::FILE &file) noexcept : file_{&file} {}
