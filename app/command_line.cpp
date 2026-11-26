@@ -1,7 +1,7 @@
 #include "command_line.hpp"
 
-#include "escaped.hpp"
 #include "mkatoms/assembler.hpp"
+#include "mkatoms/escaped.hpp"
 #include "mkatoms/lifetime.hpp"
 #include "mkatoms/solver.hpp"
 #include "mkatoms/view.hpp"
@@ -112,7 +112,7 @@ template <typename Name> std::optional<Flag> flag_named(Name name, Name Flag::*n
 }
 
 // Returns a text quoted and escaped, as a usage error quotes an argument.
-std::string quoted(std::string_view text) { return "'" + escaped(text) + "'"; }
+std::string quoted(std::string_view text) { return "'" + mkatoms::escaped(text) + "'"; }
 
 // Reads the arguments of a command line, one at a time, into the command line they give.
 class CommandLineParser {

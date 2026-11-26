@@ -1,6 +1,6 @@
 #include "mkatoms/refusal.hpp"
 
-#include "mkatoms/utf8.hpp"
+#include "utf8.hpp"
 
 #include <cstddef>
 #include <iterator>

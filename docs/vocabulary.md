@@ -310,14 +310,14 @@ The registry of the names mkatoms uses: one concept, one name.
   its kind and, unless it is empty, `: ` and its excerpt, escaped; a usage error, quoting each
   argument it names escaped; an I/O failure, as its description; or exhausted memory, as
   `out of memory`, which is written without allocating.
-- **escaped** (`escaped`): text as a diagnostic quotes it, so that input can neither drive the
-  terminal nor reorder how the text displays: printable ASCII, the backslash included, and each
-  well-formed UTF-8 character at or above U+00A0 but a bidirectional formatting character as they
-  are, and every other byte as `\xHH`, in lower-case hexadecimal, one escape per byte. A C1
-  control, such as U+0085, is two escapes; a **bidirectional formatting character** (U+061C,
-  U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069), which reorders how the text around it
-  displays, is an escape per byte; and so is a malformed or cut-short character. A refusal's
-  excerpt stays as the input had it; only its diagnostic escapes it.
+- **escaped** (`mkatoms::escaped`, in `mkatoms/escaped.hpp`): text as a diagnostic quotes it, so
+  that input can neither drive the terminal nor reorder how the text displays: printable ASCII, the
+  backslash included, and each well-formed UTF-8 character at or above U+00A0 but a bidirectional
+  formatting character as they are, and every other byte as `\xHH`, in lower-case hexadecimal, one
+  escape per byte. A C1 control, such as U+0085, is two escapes; a **bidirectional formatting
+  character** (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069), which reorders how the
+  text around it displays, is an escape per byte; and so is a malformed or cut-short character. A
+  refusal's excerpt stays as the input had it; only its diagnostic escapes it.
 - **continuation marker** (`continuation_marker`): the top two bits, 10, that mark a byte which
   continues a UTF-8 character (`continues_character`); the bits below it
   (`continuation_payload_bits`) hold part of the character's code point. A refusal's excerpt and

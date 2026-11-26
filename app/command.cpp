@@ -1,8 +1,8 @@
 #include "command.hpp"
 
 #include "command_line.hpp"
-#include "escaped.hpp"
 #include "mkatoms/assembler.hpp"
+#include "mkatoms/escaped.hpp"
 #include "mkatoms/io.hpp"
 #include "mkatoms/lifetime.hpp"
 #include "mkatoms/refusal.hpp"
@@ -55,7 +55,7 @@ std::optional<std::string_view> missing_from(const mkatoms::Report &report) noex
 std::string refusal_message(const mkatoms::Refusal &refusal) {
     const std::string located = "line " + std::to_string(refusal.line) + ": " +
                                 std::string{mkatoms::describe(refusal.kind)};
-    return refusal.excerpt.empty() ? located : located + ": " + escaped(refusal.excerpt);
+    return refusal.excerpt.empty() ? located : located + ": " + mkatoms::escaped(refusal.excerpt);
 }
 
 // The command, answering a command line from its input to its output, with its diagnostics.

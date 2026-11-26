@@ -1,6 +1,6 @@
-#include "escaped.hpp"
+#include "mkatoms/escaped.hpp"
 
-#include "mkatoms/utf8.hpp"
+#include "utf8.hpp"
 
 #include <algorithm>
 #include <array>
@@ -12,6 +12,8 @@
 #include <ranges>
 #include <string>
 #include <string_view>
+
+namespace mkatoms {
 
 namespace {
 
@@ -106,7 +108,7 @@ std::optional<std::size_t> multibyte_character_length(std::string_view text) noe
     if (shape == shapes.end() || text.size() < shape->length ||
         !shape->second.holds(first_byte(text | std::views::drop(1))) ||
         !std::ranges::all_of(text | std::views::drop(2) | std::views::take(shape->length - 2),
-                             mkatoms::continues_character)) {
+                             continues_character)) {
         return std::nullopt;
     }
     return shape->length;
@@ -124,8 +126,8 @@ char32_t code_point_of(std::string_view character) noexcept {
         character | std::views::drop(1),
         bits_below_marker(character.front(), lead_marker_bits(character.size())),
         [](char32_t code_point, char byte) {
-            return (code_point << mkatoms::continuation_payload_bits) |
-                   bits_below_marker(byte, mkatoms::continuation_marker.width);
+            return (code_point << continuation_payload_bits) |
+                   bits_below_marker(byte, continuation_marker.width);
         });
 }
 
@@ -174,3 +176,5 @@ std::string escaped(std::string_view text) {
     }
     return written;
 }
+
+} // namespace mkatoms
