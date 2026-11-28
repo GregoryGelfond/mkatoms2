@@ -61,14 +61,17 @@ def program(path: Path, script: str) -> Path:
 
 def check(
     tmp_path: Path,
-    readme: str,
+    readme: str | bytes,
     mkatoms: str = "cat\n",
     cmake: str = SILENT_BUILD,
     plain_build: str | None = PLAIN_BUILD,
 ) -> int:
     """Runs readme_examples.py on a README in tmp_path, beside a plain build, if one is given, with
     programs that run the given scripts as mkatoms and as CMake."""
-    (tmp_path / "README.md").write_text(readme)
+    if isinstance(readme, bytes):
+        (tmp_path / "README.md").write_bytes(readme)
+    else:
+        (tmp_path / "README.md").write_text(readme)
     if plain_build is not None:
         (tmp_path / "tools").mkdir(exist_ok=True)
         (tmp_path / "tools" / "plain-build.sh").write_text(plain_build)
@@ -507,3 +510,56 @@ def test_a_program_through_the_source_trees_link_fails(tmp_path: Path) -> None:
 def test_a_program_at_an_absolute_path_fails(tmp_path: Path) -> None:
     readme = session("$ /bin/echo shown", "shown") + CONSUMER
     assert check(tmp_path, readme) == 1
+
+
+def test_a_command_that_runs_past_its_time_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(readme_examples, "COMMAND_SECONDS", 0.5)
+    readme = session("$ mkatoms") + CONSUMER
+    assert check(tmp_path, readme, mkatoms="exec sleep 30\n") == 1
+
+
+def test_a_command_whose_output_is_not_utf_8_is_refused_at_its_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    readme = session("$ mkatoms", "shown") + CONSUMER
+    check(tmp_path, readme, mkatoms="printf '\\377\\n'\n")
+    assert capsys.readouterr().err == "README.md:2: mkatoms writes text that is not UTF-8\n"
+
+
+def test_a_readme_that_is_not_utf_8_is_refused_at_its_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    check(tmp_path, b"# A README\n\xff\n" + CONSUMER.encode())
+    assert capsys.readouterr().err == "README.md:2: the line is not UTF-8\n"
+
+
+def test_a_listing_of_a_recorded_cases_file_that_is_not_utf_8_fails(tmp_path: Path) -> None:
+    record_case(tmp_path, "clingo/opt", "clingo program.lp", "")
+    (tmp_path / "tests" / "transcripts" / "clingo" / "opt" / "program.lp").write_bytes(b"\xff\n")
+    readme = case_link("clingo/opt") + "`program.lp`:\n\n```clingo\na.\n```\n" + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_pipeline_whose_recorded_command_is_not_utf_8_fails(tmp_path: Path) -> None:
+    record_case(tmp_path, "clingo/opt", "clingo program.lp", "in(1)\n")
+    (tmp_path / "tests" / "transcripts" / "clingo" / "opt" / "command").write_bytes(b"\xff\n")
+    readme = case_link("clingo/opt") + session("$ clingo program.lp | mkatoms", "in(1)") + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_the_differences_of_a_session_before_an_unrunnable_command_are_reported(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    readme = session("$ mkatoms --version", "mkatoms 3.0.0", "$ true") + CONSUMER
+    check(tmp_path, readme, mkatoms="echo 'mkatoms 2.20'\n")
+    assert capsys.readouterr().err.startswith("README.md:2: mkatoms --version\n")
+
+
+def test_the_differences_of_earlier_examples_are_reported_with_an_unrunnable_one(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    readme = session("$ mkatoms --version", "mkatoms 3.0.0") + session("$ true") + CONSUMER
+    check(tmp_path, readme, mkatoms="echo 'mkatoms 2.20'\n")
+    assert capsys.readouterr().err.startswith("README.md:2: mkatoms --version\n")

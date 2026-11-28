@@ -74,6 +74,9 @@ SYSTEM_PATH = "/usr/bin:/bin"
 # The exit status that a shell gives a command whose program it cannot run.
 CANNOT_RUN = 127
 
+# The most seconds that a command may run.
+COMMAND_SECONDS: float = 600
+
 # The files of a recorded case that a pipeline reads: its solver command and its transcript.
 COMMAND_FILE = "command"
 TRANSCRIPT_FILE = "output.txt"
@@ -192,6 +195,24 @@ class Context(NamedTuple):
         return label[1] if label else None
 
 
+def utf_8_text(written: bytes, line_number: int, subject: str) -> str:
+    """Returns the text of bytes read as UTF-8; refuses, at a line, a subject whose bytes are not
+    UTF-8."""
+    try:
+        return written.decode("utf-8")
+    except UnicodeDecodeError as failure:
+        raise UnrunnableExample(line_number, f"{subject} is not UTF-8") from failure
+
+
+def readme_text(readme: bytes) -> str:
+    """Returns the text of a README; refuses, at its line, a byte that is not UTF-8."""
+    try:
+        return readme.decode("utf-8")
+    except UnicodeDecodeError as failure:
+        line_number = readme[: failure.start].count(b"\n") + 1
+        raise UnrunnableExample(line_number, "the line is not UTF-8") from failure
+
+
 def case_name(case: Path) -> str:
     """Returns the name of a recorded case: its solver's directory and its own, as in clingo/opt."""
     return f"{case.parent.name}/{case.name}"
@@ -242,17 +263,21 @@ def run_program(
             cwd=workspace.directory,
             env=plain_environment(),
             check=False,
+            timeout=COMMAND_SECONDS,
         )
+    except subprocess.TimeoutExpired as failure:
+        explanation = f"{program} runs past {COMMAND_SECONDS:g} seconds"
+        raise UnrunnableExample(line_number, explanation) from failure
     except OSError as failure:
         return Completion(f"{program}: {failure.strerror}\n".encode(), CANNOT_RUN)
     return Completion(ran.stdout, ran.returncode)
 
 
-def written_otherwise(typed: str, shown: str, written: bytes) -> str:
+def written_otherwise(typed: str, shown: str, written: str) -> str:
     """Returns how what a command wrote differs from what the README shows after it."""
     lines = difflib.unified_diff(
         shown.splitlines(keepends=True),
-        written.decode(errors="backslashreplace").splitlines(keepends=True),
+        written.splitlines(keepends=True),
         fromfile="shown",
         tofile="written",
     )
@@ -292,7 +317,9 @@ class Command(NamedTuple):
         if not all((case / name).is_file() for name in (COMMAND_FILE, TRANSCRIPT_FILE)):
             explanation = f"{case_name(case)} records no solver command and transcript"
             raise UnrunnableExample(self.line_number, explanation)
-        recorded = (case / COMMAND_FILE).read_text().removesuffix("\n")
+        command_file = (case / COMMAND_FILE).read_bytes()
+        recorded = utf_8_text(command_file, self.line_number, f"{case_name(case)}'s command")
+        recorded = recorded.removesuffix("\n")
         if recorded != solver:
             explanation = f"{case_name(case)} records {recorded}, not {solver}"
             raise UnrunnableExample(self.line_number, explanation)
@@ -309,17 +336,19 @@ class Session(NamedTuple):
         """Returns how many examples the session holds: one for each command."""
         return len(self.commands)
 
-    def run(self, workspace: Workspace) -> list[Difference]:
-        """Runs each command in turn, returning each that writes other than the README shows."""
-        found: list[Difference] = []
+    def run(self, workspace: Workspace) -> Iterator[Difference]:
+        """Runs each command in turn, yielding each that writes other than the README shows;
+        refuses a command whose output is not UTF-8."""
         previous: Completion | None = None
         for command in self.commands:
             completion = command.run(self.case, previous, workspace)
-            if completion.written != command.shown.encode():
-                explanation = written_otherwise(command.typed, command.shown, completion.written)
-                found.append(Difference(command.line_number, explanation))
+            written = utf_8_text(
+                completion.written, command.line_number, f"{command.typed} writes text that"
+            )
+            if written != command.shown:
+                explanation = written_otherwise(command.typed, command.shown, written)
+                yield Difference(command.line_number, explanation)
             previous = completion
-        return found
 
 
 class CaseListing(NamedTuple):
@@ -329,14 +358,14 @@ class CaseListing(NamedTuple):
     path: Path
     text: str
 
-    def run(self, workspace: Workspace) -> list[Difference]:
-        """Returns how the file differs from the listing, if it does."""
+    def run(self, workspace: Workspace) -> Iterator[Difference]:
+        """Yields how the file differs from the listing, if it does; refuses a file that is not
+        UTF-8."""
         if not self.path.is_file():
             explanation = f"{case_name(self.path.parent)} holds no {self.path.name}"
-            return [Difference(self.line_number, explanation)]
-        if self.path.read_text() != self.text:
-            return [Difference(self.line_number, f"{self.path.name} differs from its listing")]
-        return []
+            yield Difference(self.line_number, explanation)
+        elif utf_8_text(self.path.read_bytes(), self.line_number, self.path.name) != self.text:
+            yield Difference(self.line_number, f"{self.path.name} differs from its listing")
 
     def example_count(self) -> int:
         """Returns how many examples the listing holds: one."""
@@ -351,7 +380,7 @@ class ConsumerListing(NamedTuple):
     name: str
     text: str
 
-    def run(self, workspace: Workspace) -> list[Difference]:
+    def run(self, workspace: Workspace) -> Iterator[Difference]:
         """Writes the file into the workspace, in its directory there; refuses a file outside the
         workspace, as in the source tree."""
         path = workspace.directory / self.name
@@ -359,7 +388,7 @@ class ConsumerListing(NamedTuple):
             raise UnrunnableExample(self.line_number, f"{self.name} lies outside the workspace")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(self.text)
-        return []
+        yield from ()
 
     def example_count(self) -> int:
         """Returns how many examples the listing holds: one."""
@@ -373,15 +402,14 @@ class BuildCommand(NamedTuple):
     line_number: int
     typed: str
 
-    def run(self, workspace: Workspace) -> list[Difference]:
-        """Runs the command in the workspace, returning its failure, if it fails."""
+    def run(self, workspace: Workspace) -> Iterator[Difference]:
+        """Runs the command in the workspace, yielding its failure, if it fails."""
         words = words_of(self.typed, self.line_number)
         completion = run_program(words, b"", self.line_number, workspace)
         if completion.status != 0:
             written = completion.written.decode(errors="backslashreplace")
             explanation = f"{self.typed} exits {completion.status}:\n{written}"
-            return [Difference(self.line_number, explanation)]
-        return []
+            yield Difference(self.line_number, explanation)
 
 
 class ConsumerBuild(NamedTuple):
@@ -389,9 +417,10 @@ class ConsumerBuild(NamedTuple):
 
     commands: tuple[BuildCommand, ...]
 
-    def run(self, workspace: Workspace) -> list[Difference]:
-        """Runs each command in turn, returning the failure of each that fails."""
-        return [found for command in self.commands for found in command.run(workspace)]
+    def run(self, workspace: Workspace) -> Iterator[Difference]:
+        """Runs each command in turn, yielding the failure of each that fails."""
+        for command in self.commands:
+            yield from command.run(workspace)
 
     def example_count(self) -> int:
         """Returns how many examples the build holds: one for each command."""
@@ -453,8 +482,8 @@ class InstallBlock(NamedTuple):
     line_number: int
     lines: tuple[str, ...]
 
-    def run(self, workspace: Workspace) -> list[Difference]:
-        """Returns how the block's commands differ from those the plain build runs, but for their
+    def run(self, workspace: Workspace) -> Iterator[Difference]:
+        """Yields how the block's commands differ from those the plain build runs, but for their
         build directory, prefix and parallel jobs, if they do."""
         plain = plain_build_commands(
             workspace.directory / SOURCE_TREE / PLAIN_BUILD, self.line_number
@@ -464,13 +493,12 @@ class InstallBlock(NamedTuple):
             for offset, line in enumerate(self.lines, start=1)
             if line.strip()
         ]
-        if given == plain:
-            return []
-        explanation = (
-            f"the install block gives {shown_commands(given)}, "
-            f"where the plain build runs {shown_commands(plain)}"
-        )
-        return [Difference(self.line_number, explanation)]
+        if given != plain:
+            explanation = (
+                f"the install block gives {shown_commands(given)}, "
+                f"where the plain build runs {shown_commands(plain)}"
+            )
+            yield Difference(self.line_number, explanation)
 
     def example_count(self) -> int:
         """Returns how many examples the block holds: one."""
@@ -482,9 +510,9 @@ class ShownBlock(NamedTuple):
 
     line_number: int
 
-    def run(self, workspace: Workspace) -> list[Difference]:
-        """Runs nothing."""
-        return []
+    def run(self, workspace: Workspace) -> Iterator[Difference]:
+        """Runs nothing, and so yields nothing."""
+        yield from ()
 
     def example_count(self) -> int:
         """Returns how many examples the block holds: none."""
@@ -630,25 +658,34 @@ def require_consumer(classified: Sequence[tuple[Block, Example]]) -> None:
 
 
 class Findings(NamedTuple):
-    """What running a README's examples found: how many examples it ran, and each difference."""
+    """What running a README's examples found: how many examples it ran, each difference, and the
+    example it could not run, if it stopped at one."""
 
     examples: int
     differences: list[Difference]
+    unrunnable: UnrunnableExample | None
 
 
 def run_readme(readme: Path, programs: Mapping[str, Path]) -> Findings:
     """Runs every example of a README in a fresh workspace, with the executables of the programs
     that its commands name."""
     root = readme.parent.absolute()
-    classified = [(block, example_of(block)) for block in blocks_in(readme.read_text(), root)]
+    blocks = blocks_in(readme_text(readme.read_bytes()), root)
+    classified = [(block, example_of(block)) for block in blocks]
     require_install_block(classified)
     require_consumer(classified)
     examples = [example for _block, example in classified]
+    example_count = sum(example.example_count() for example in examples)
     with tempfile.TemporaryDirectory(prefix="readme-examples-") as directory:
         workspace = Workspace(Path(directory), programs)
         (workspace.directory / SOURCE_TREE).symlink_to(root, target_is_directory=True)
-        differences = [found for example in examples for found in example.run(workspace)]
-    return Findings(sum(example.example_count() for example in examples), differences)
+        differences: list[Difference] = []
+        try:
+            for example in examples:
+                differences.extend(example.run(workspace))
+        except UnrunnableExample as unrunnable:
+            return Findings(example_count, differences, unrunnable)
+    return Findings(example_count, differences, None)
 
 
 def main(arguments: Sequence[str]) -> int:
@@ -663,12 +700,14 @@ def main(arguments: Sequence[str]) -> int:
     try:
         findings = run_readme(readme, programs)
     except UnrunnableExample as unrunnable:
-        located = "" if unrunnable.line_number is None else f"{unrunnable.line_number}:"
-        print(f"{readme.name}:{located} {unrunnable.reason}", file=sys.stderr)
-        return 1
+        findings = Findings(0, [], unrunnable)
     for difference in findings.differences:
         print(f"{readme.name}:{difference.line_number}: {difference.explanation}", file=sys.stderr)
-    if findings.differences:
+    if findings.unrunnable is not None:
+        line_number = findings.unrunnable.line_number
+        located = "" if line_number is None else f"{line_number}:"
+        print(f"{readme.name}:{located} {findings.unrunnable.reason}", file=sys.stderr)
+    if findings.differences or findings.unrunnable is not None:
         return 1
     print(f"{readme.name}: {findings.examples} examples as shown")
     return 0
