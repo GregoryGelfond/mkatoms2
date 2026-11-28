@@ -187,9 +187,11 @@ in(2)
 
 ## Runs that conclude nothing
 
-A run is conclusive when the solver states its conclusion and, in an optimisation, proves its
-optimum. For an inconclusive run, mkatoms writes what the run established, names on standard error
-what it lacks, and exits 1. The recorded case
+A run is conclusive when the solver states its conclusion, its statistics do not show its search
+cut short, and, in an optimisation, the solver proves its optimum. DLV 2 and WASP print no
+conclusion for a satisfiable run: the end of their output after one or more answer sets concludes
+it. For an inconclusive run, mkatoms writes what the run established, names on standard error what
+it lacks, and exits 1. The recorded case
 [`tests/transcripts/clingo/opt-limited`](tests/transcripts/clingo/opt-limited) stops clingo at its
 first answer set, before the optimum is proven:
 
@@ -255,10 +257,10 @@ solver's name as the rest of its cluster or as the next argument, as in `-swasp`
 abbreviated, and an unknown option is a usage error.
 
 Without `--solver`, mkatoms recognises the solver from the banner that begins its output, such as
-`clingo version 5.8.2`. A transcript without a banner is recognised by its first answer set:
-clasp's `Answer: 1 (Time: 0.000s)`, which clingo and clingcon print, or a brace line such as
-`{a, b}`, which DLV 2 and WASP print. zetesis's `Answer: 1` states no time, so a zetesis
-transcript without its banner needs `--solver zetesis`.
+`clingo version 5.8.2`, or, in a transcript without a preamble, from its first non-blank line:
+clasp's answer header, as in `Answer: 1 (Time: 0.000s)`, which clingo and clingcon print, or a
+brace line such as `{a, b}`, which DLV 2 and WASP print. zetesis's answer header, `Answer: 1`,
+states no time, so a zetesis transcript without its preamble needs `--solver zetesis`.
 
 ## Exit statuses
 
@@ -268,10 +270,11 @@ transcript without its banner needs `--solver zetesis`.
 | `1` | An inconclusive run: the input held no solver output, the solver reached no conclusion or stated that its result is unknown, the input ended inside an answer set, the search was cut short, or optimality was not proven. What the run established is written, and a diagnostic names what it lacks. |
 | `2` | A usage error, reported with `Try 'mkatoms --help'.` |
 | `3` | A refused transcript, reported with the line, what was refused and an excerpt. Output written before the refusal must not be trusted. |
-| `4` | A failure to read the input or to write the output, or memory exhausted (`mkatoms: out of memory`). |
+| `4` | A failure to read the input or to write the output, or memory exhausted (`mkatoms: out of memory`). A pipe whose reader has closed it, as `\| head` closes it, ends mkatoms instead by the signal SIGPIPE, with no diagnostic. |
 
 Answer sets go to standard output and diagnostics to standard error, each diagnostic a line that
-begins `mkatoms: `. A diagnostic writes as `\xHH` each byte it quotes that is neither printable
+begins `mkatoms: `, which a usage error follows with the line `Try 'mkatoms --help'.`. A
+diagnostic writes as `\xHH` each byte it quotes that is neither printable
 ASCII nor part of a well-formed UTF-8 character at or above U+00A0, and each byte of a
 bidirectional formatting character, so that input can neither drive the terminal nor reorder how a
 line displays.
@@ -286,7 +289,7 @@ print them:
 | --- | --- | --- |
 | clingo | `clingo version 5.8.2` | `clingo` |
 | clingcon | `clingcon version 5.2.1` | `clingcon` |
-| zetesis | `zetesis 0.8.0` | `zetesis` |
+| zetesis | `zetesis 0.8.0 \| …` | `zetesis` |
 | DLV 2 | `DLV 2.1.2` | `dlv` |
 | WASP | `WASP 2.0` | `wasp` |
 
@@ -379,7 +382,7 @@ target_link_libraries(facts PRIVATE mkatoms)
 #include <cstdlib>
 #include <expected>
 
-// Writes the optimal answer sets on standard input as facts; fails unless the run is conclusive.
+// Writes as facts the optimal answer sets read from standard input; fails unless conclusive.
 int main() {
     mkatoms::FileSource input{*stdin};
     mkatoms::FileSink output{*stdout};
@@ -407,6 +410,8 @@ in(1).
 %%endmodel
 in(2).
 %%endmodel
+$ echo $?
+0
 ```
 
 The design of record, [`docs/design/mkatoms.md`](docs/design/mkatoms.md), describes the library's
@@ -414,11 +419,12 @@ surface in its §6.7.
 
 ## Development
 
-The CMake presets make development builds, which switch on what a plain build never needs: every
-warning fatal, the pinned compiler checks, and the tests, the benchmarks, the fuzz target and
-mkatoms 2.20, with their downloads. For development, [pixi](https://pixi.sh) is an option that
-provides the pinned toolchain, clang 23.1.6 with libc++ 23.1.6, CMake 4.5, Ninja, the LLVM tools,
-Python and the analysis tools; the environment in which the presets build; and the gate:
+The CMake presets make development builds, which switch on what a plain build never needs: fatal
+warnings, every one of clang's and a broad set of g++'s; the g++ 16.2 check; and the tests, the
+benchmarks, the fuzz target and mkatoms 2.20, with their downloads. For development,
+[pixi](https://pixi.sh) is an option that provides the pinned toolchain, clang 23.1.6 with libc++
+23.1.6, CMake 4.5, Ninja, the LLVM tools, Python and the analysis tools; the environment in which
+the presets build; and the gate:
 
 ```sh
 pixi run test
@@ -455,8 +461,8 @@ docs/               the design of record, the vocabulary and the threat model
 
 ## Credit
 
-mkatoms is Marcello Balduccini's, from its first version in 1999 to release 2.20 in 2024, and this
-version is a new implementation of his. mkatoms 2.20 ships unmodified in
+mkatoms is Marcello Balduccini's, from its first version in 1999 to release 2.20 in 2024; this
+version is a new implementation of the program. mkatoms 2.20 ships unmodified in
 [`original/`](original/), with his permission; [`original/README.md`](original/README.md) gives its
 provenance and its licence.
 
