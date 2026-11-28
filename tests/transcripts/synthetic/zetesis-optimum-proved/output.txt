@@ -1,0 +1,9 @@
+zetesis 0.8.0 | Copyright (c) 2026 Gregory Gelfond | MIT License
+Backend: CPU · 1 thread · eager grounding
+
+INCOMPLETE: publication record preparation: operation deadline expired
+Publication: incomplete; complete model records: 0
+Search coverage: Some(Exhausted)
+Optimum proved; delivery incomplete
+
+Time: grounding 0.500 ms · solving 1000.000 ms
