@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Iterator, Mapping, Sequence
+from itertools import takewhile
 from pathlib import Path
 from typing import NamedTuple
 
@@ -28,6 +29,29 @@ SHELL_LANGUAGE = "sh"
 
 # The directory that holds the recorded cases.
 RECORDED_CASES = "tests/transcripts"
+
+# The script of the plain build, in the source tree, which runs the commands of the install block.
+PLAIN_BUILD = Path("tools/plain-build.sh")
+
+# The word by which the plain build's script runs CMake.
+PLAIN_BUILD_CMAKE = "$cmake"
+
+# The options of a CMake command whose value is a build directory, in which the install block and
+# the plain build may differ.
+BUILD_DIRECTORY_OPTIONS = frozenset({"-B", "--build", "--install"})
+
+# What stands for a build directory when the install block and the plain build are compared.
+ANY_BUILD_DIRECTORY = "DIR"
+
+# The option whose value is the prefix, in which they may differ too.
+PREFIX_OPTION = "--prefix"
+
+# The option whose value is the plain build's number of parallel jobs, which the install block
+# does not give.
+PARALLEL_OPTION = "--parallel"
+
+# The characters of a shell's operators, such as ")" and ">", which end the words of a command.
+SHELL_OPERATORS = "();<>|&"
 
 # The name under which the workspace holds the mkatoms source tree.
 SOURCE_TREE = "mkatoms"
@@ -363,6 +387,54 @@ class ConsumerBuild(NamedTuple):
         return len(self.commands)
 
 
+def without_option(words: Sequence[str], option: str) -> tuple[str, ...]:
+    """Returns the words of a command without an option and the value after it."""
+    if option not in words:
+        return tuple(words)
+    at = list(words).index(option)
+    return (*words[:at], *words[at + 2 :])
+
+
+def compared_command(words: Sequence[str]) -> tuple[str, ...]:
+    """Returns a CMake command as the install block and the plain build are compared: with any build
+    directory, and without its prefix."""
+    directories = (
+        ANY_BUILD_DIRECTORY if index > 0 and words[index - 1] in BUILD_DIRECTORY_OPTIONS else word
+        for index, word in enumerate(words)
+    )
+    return without_option(tuple(directories), PREFIX_OPTION)
+
+
+def plain_build_command(line: str) -> tuple[str, ...] | None:
+    """Returns the CMake command that a line of the plain build's script runs, if it runs one, as
+    compared with the install block: without the plain build's parallel jobs."""
+    words = list(shlex.shlex(line, posix=True, punctuation_chars=SHELL_OPERATORS))
+    if PLAIN_BUILD_CMAKE not in words:
+        return None
+    after_cmake = words[words.index(PLAIN_BUILD_CMAKE) + 1 :]
+    arguments = takewhile(lambda word: not set(word) <= set(SHELL_OPERATORS), after_cmake)
+    return compared_command(without_option(("cmake", *arguments), PARALLEL_OPTION))
+
+
+def plain_build_commands(script: Path, line_number: int) -> list[tuple[str, ...]]:
+    """Returns the CMake commands that the plain build's script runs, in order, as compared with the
+    install block; refuses a script that is missing, or that cannot be read as shell commands."""
+    if not script.is_file():
+        raise UnrunnableExample(line_number, f"no plain build at {PLAIN_BUILD}")
+    try:
+        commands = [plain_build_command(line) for line in script.read_text().splitlines()]
+    except ValueError as failure:
+        raise UnrunnableExample(
+            line_number, f"{PLAIN_BUILD} cannot be read: {failure}"
+        ) from failure
+    return [command for command in commands if command is not None]
+
+
+def shown_commands(commands: Sequence[tuple[str, ...]]) -> str:
+    """Returns CMake commands as a shell reads them, separated by semicolons."""
+    return "; ".join(shlex.join(command) for command in commands)
+
+
 class InstallBlock(NamedTuple):
     """The block of commands that build and install mkatoms: the line its fence opens, and its
     lines."""
@@ -371,12 +443,27 @@ class InstallBlock(NamedTuple):
     lines: tuple[str, ...]
 
     def run(self, workspace: Workspace) -> list[Difference]:
-        """Runs nothing, since the plain build runs these commands."""
-        return []
+        """Returns how the block's commands differ from those the plain build runs, but for their
+        build directory, prefix and parallel jobs, if they do."""
+        plain = plain_build_commands(
+            workspace.directory / SOURCE_TREE / PLAIN_BUILD, self.line_number
+        )
+        given = [
+            compared_command(words_of(line, self.line_number + offset))
+            for offset, line in enumerate(self.lines, start=1)
+            if line.strip()
+        ]
+        if given == plain:
+            return []
+        explanation = (
+            f"the install block gives {shown_commands(given)}, "
+            f"where the plain build runs {shown_commands(plain)}"
+        )
+        return [Difference(self.line_number, explanation)]
 
     def example_count(self) -> int:
-        """Returns how many examples the block holds: none."""
-        return 0
+        """Returns how many examples the block holds: one."""
+        return 1
 
 
 class ShownBlock(NamedTuple):
@@ -518,6 +605,12 @@ def example_of(block: Block) -> Example:
     raise UnrunnableExample(block.line_number, explanation)
 
 
+def require_install_block(classified: Sequence[tuple[Block, Example]]) -> None:
+    """Refuses a README that shows no install block."""
+    if not any(isinstance(example, InstallBlock) for _block, example in classified):
+        raise UnrunnableExample(None, f'the section "{INSTALL_SECTION}" shows no install block')
+
+
 def require_consumer(classified: Sequence[tuple[Block, Example]]) -> None:
     """Refuses a README whose library section does not list, build and run the consumer."""
     shown = {type(example) for block, example in classified if block.section == LIBRARY_SECTION}
@@ -539,6 +632,7 @@ def run_readme(readme: Path, programs: Mapping[str, Path]) -> Findings:
     that its commands name."""
     root = readme.parent.absolute()
     classified = [(block, example_of(block)) for block in blocks_in(readme.read_text(), root)]
+    require_install_block(classified)
     require_consumer(classified)
     examples = [example for _block, example in classified]
     with tempfile.TemporaryDirectory(prefix="readme-examples-") as directory:

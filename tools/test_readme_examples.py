@@ -10,8 +10,27 @@ SILENT_BUILD = (
     "mkdir -p build && printf '#!/bin/sh\\n' > build/consumer && chmod +x build/consumer\n"
 )
 
+# A plain build that runs the commands of INSTALL, with its own build directory, prefix and
+# parallel jobs.
+PLAIN_BUILD = """#!/bin/sh
+(cd "$source" && plainly "$cmake" -B "$scratch/build")
+plainly "$cmake" --build "$scratch/build" --parallel 8
+plainly "$cmake" --install "$scratch/build" --prefix "$scratch/prefix" > "$scratch/install.log"
+"""
+
+# An installation section whose install block gives the commands that PLAIN_BUILD runs.
+INSTALL = """
+## Installation
+
+```sh
+cmake -B build
+cmake --build build
+cmake --install build
+```
+"""
+
 # A library section that lists, builds and runs a consumer, which writes nothing.
-CONSUMER = """
+LIBRARY = """
 ## Use as a library
 
 `CMakeLists.txt`:
@@ -29,6 +48,9 @@ $ build/consumer
 ```
 """
 
+# The sections that every README needs: an install block, and a consumer.
+CONSUMER = INSTALL + LIBRARY
+
 
 def program(path: Path, script: str) -> Path:
     """Writes a shell script that runs a script, as an executable file, and returns its path."""
@@ -37,10 +59,19 @@ def program(path: Path, script: str) -> Path:
     return path
 
 
-def check(tmp_path: Path, readme: str, mkatoms: str = "cat\n", cmake: str = SILENT_BUILD) -> int:
-    """Runs readme_examples.py on a README in tmp_path, with programs that run the given scripts
-    as mkatoms and as CMake."""
+def check(
+    tmp_path: Path,
+    readme: str,
+    mkatoms: str = "cat\n",
+    cmake: str = SILENT_BUILD,
+    plain_build: str | None = PLAIN_BUILD,
+) -> int:
+    """Runs readme_examples.py on a README in tmp_path, beside a plain build, if one is given, with
+    programs that run the given scripts as mkatoms and as CMake."""
     (tmp_path / "README.md").write_text(readme)
+    if plain_build is not None:
+        (tmp_path / "tools").mkdir(exist_ok=True)
+        (tmp_path / "tools" / "plain-build.sh").write_text(plain_build)
     return readme_examples.main(
         [
             "--readme",
@@ -300,8 +331,7 @@ def test_a_build_command_that_fails_fails(tmp_path: Path) -> None:
 
 def test_the_install_block_is_not_run(tmp_path: Path) -> None:
     log = tmp_path / "commands.txt"
-    readme = "## Installation\n\n```sh\ncmake --install build\n```\n" + CONSUMER
-    check(tmp_path, readme, cmake=f"{SILENT_BUILD}echo \"$*\" >> '{log}'\n")
+    check(tmp_path, CONSUMER, cmake=f"{SILENT_BUILD}echo \"$*\" >> '{log}'\n")
     assert log.read_text() == "-B build\n"
 
 
@@ -351,7 +381,7 @@ def test_the_examples_run_as_shown_are_counted(
         + CONSUMER
     )
     check(tmp_path, readme)
-    assert capsys.readouterr().out == "README.md: 6 examples as shown\n"
+    assert capsys.readouterr().out == "README.md: 7 examples as shown\n"
 
 
 def test_an_indented_fence_fails(tmp_path: Path) -> None:
@@ -425,3 +455,27 @@ def test_a_link_to_a_recorded_case_that_does_not_exist_fails(tmp_path: Path) -> 
 def test_a_link_to_the_recorded_cases_passes(tmp_path: Path) -> None:
     readme = "[the cases](tests/transcripts)\n\n" + CONSUMER
     assert check(tmp_path, readme) == 0
+
+
+def test_an_install_block_passes_though_the_plain_builds_directory_prefix_and_jobs_differ(
+    tmp_path: Path,
+) -> None:
+    assert check(tmp_path, CONSUMER) == 0
+
+
+def test_an_install_block_that_differs_from_the_plain_builds_commands_fails(tmp_path: Path) -> None:
+    readme = CONSUMER.replace("cmake --build build\n", "cmake --build build --target mkatoms\n")
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_plain_build_whose_commands_differ_from_the_install_block_fails(tmp_path: Path) -> None:
+    plain_build = PLAIN_BUILD.replace("--parallel 8", "--parallel 8 --config Debug")
+    assert check(tmp_path, CONSUMER, plain_build=plain_build) == 1
+
+
+def test_a_readme_without_an_install_block_fails(tmp_path: Path) -> None:
+    assert check(tmp_path, LIBRARY) == 1
+
+
+def test_an_install_block_without_a_plain_build_fails(tmp_path: Path) -> None:
+    assert check(tmp_path, CONSUMER, plain_build=None) == 1

@@ -449,13 +449,15 @@ The registry of the names mkatoms uses: one concept, one name.
     the listing, or, in the section "Use as a library", a file of the library consumer.
   - the consumer's build, the `sh` block of that section, each line of which is a command that
     must succeed;
-  - the **install block**, the `sh` block of the section "Installation";
+  - the **install block**, the `sh` block of the section "Installation", whose commands must be
+    those that the plain build's script (`tools/plain-build.sh`) runs, but for their build
+    directory, their prefix and the plain build's parallel jobs;
   - a block that the README shows and the check never runs: the `sh` block of "Development" and the
     `text` block of "Layout".
 
   Every command runs in the **workspace**, a scratch directory that holds the consumer's files and
-  the source tree, as `mkatoms`. The check fails unless that section lists, builds and runs the
-  consumer. It refuses, at its line, a `$ ` line outside a session, a fence that is indented or of
+  the source tree, as `mkatoms`. The check fails unless the README shows an install block, and its
+  library section lists, builds and runs the consumer. It refuses, at its line, a `$ ` line outside a session, a fence that is indented or of
   tildes, and a link into `tests/transcripts` that names no recorded case.
 - **transcript recorder** (`tools/record-transcripts.sh`): records the transcript of every case
   under `tests/transcripts` that has a command. It runs the command in the case's directory and
