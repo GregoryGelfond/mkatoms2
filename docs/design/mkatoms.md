@@ -597,10 +597,10 @@ It follows GNU conventions:
 
 - **Test-first.** Each behaviour starts as a failing test, seen to fail for the expected reason.
   Then the smallest change that passes it, then refactoring with the behaviour pinned.
-- **Recorded cases.** Each recorded case holds a solver's output, and the output and exit status
-  expected of mkatoms under each selection (`expected-optimal.txt`, `expected-all.txt`,
-  `expected-status`, `expected-status-all`). A case that a solver printed also holds its program
-  and its command; a synthetic case, whose output is written by hand, holds neither. The cases:
+- **Recorded cases.** Each recorded case holds a transcript (`output.txt`), and the output and exit
+  status expected of mkatoms under each selection (`expected-optimal.txt`, `expected-all.txt`,
+  `expected-status`, `expected-status-all`). A case that a solver printed also holds its program and
+  its command; a synthetic case, whose output is written by hand, holds neither. The cases:
   - ordinary enumeration;
   - the empty answer set;
   - unsatisfiable;
@@ -695,7 +695,7 @@ mkatoms/
   cmake/                 the warning flags and the fetched test libraries
   include/mkatoms/…      public headers
   src/…                  library
-  app/main.cpp           the command
+  app/…                  the command
   tests/…                unit, property, recorded-case and differential tests
   tests/transcripts/<solver>/<case>/   a recorded case; synthetic/ holds those written by hand
   fuzz/  bench/  tools/  (tools/: the gate and its checks, such as the CRAP score)
