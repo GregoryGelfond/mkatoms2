@@ -197,6 +197,12 @@ def case_name(case: Path) -> str:
     return f"{case.parent.name}/{case.name}"
 
 
+def inside_workspace(path: Path, workspace: Workspace) -> bool:
+    """Whether a path, its links followed, lies in the workspace's own directory, and not through
+    the source tree's link."""
+    return path.resolve().is_relative_to(workspace.directory.resolve())
+
+
 def plain_environment() -> dict[str, str]:
     """Returns the environment of every command: a home directory and the system's search path."""
     return {"HOME": str(Path.home()), "PATH": SYSTEM_PATH}
@@ -221,8 +227,10 @@ def run_program(
     program = words[0]
     if program in workspace.programs:
         executable = workspace.programs[program]
-    elif "/" in program and not Path(program).is_absolute():
+    elif "/" in program:
         executable = workspace.directory / program
+        if not inside_workspace(executable, workspace):
+            raise UnrunnableExample(line_number, f"{program} lies outside the workspace")
     else:
         raise UnrunnableExample(line_number, f"no program {program} runs here")
     try:
@@ -344,8 +352,11 @@ class ConsumerListing(NamedTuple):
     text: str
 
     def run(self, workspace: Workspace) -> list[Difference]:
-        """Writes the file into the workspace, in its directory there."""
+        """Writes the file into the workspace, in its directory there; refuses a file outside the
+        workspace, as in the source tree."""
         path = workspace.directory / self.name
+        if not inside_workspace(path, workspace):
+            raise UnrunnableExample(self.line_number, f"{self.name} lies outside the workspace")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(self.text)
         return []
@@ -558,9 +569,7 @@ def case_listing(block: Block, name: str) -> CaseListing:
 
 
 def consumer_listing(block: Block, name: str) -> ConsumerListing:
-    """Returns the listing of a file of the consumer, which lies in the workspace."""
-    if Path(name).is_absolute() or ".." in Path(name).parts:
-        raise UnrunnableExample(block.line_number, f"{name} lies outside the workspace")
+    """Returns the listing of a file of the consumer."""
     return ConsumerListing(block.line_number, name, text_of(block))
 
 

@@ -456,9 +456,11 @@ The registry of the names mkatoms uses: one concept, one name.
     `text` block of "Layout".
 
   Every command runs in the **workspace**, a scratch directory that holds the consumer's files and
-  the source tree, as `mkatoms`. The check fails unless the README shows an install block, and its
-  library section lists, builds and runs the consumer. It refuses, at its line, a `$ ` line outside a session, a fence that is indented or of
-  tildes, and a link into `tests/transcripts` that names no recorded case.
+  the source tree, as `mkatoms`. A consumer's file and a program's path must lie in the workspace
+  itself, and not through the source tree. The check fails unless the README shows an install
+  block, and its library section lists, builds and runs the consumer. It refuses, at its line, a
+  `$ ` line outside a session, a fence that is indented or of tildes, and a link into
+  `tests/transcripts` that names no recorded case.
 - **transcript recorder** (`tools/record-transcripts.sh`): records the transcript of every case
   under `tests/transcripts` that has a command. It runs the command in the case's directory and
   keeps what the command prints on standard output, whatever status it exits with, as the case's

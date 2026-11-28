@@ -479,3 +479,31 @@ def test_a_readme_without_an_install_block_fails(tmp_path: Path) -> None:
 
 def test_an_install_block_without_a_plain_build_fails(tmp_path: Path) -> None:
     assert check(tmp_path, CONSUMER, plain_build=None) == 1
+
+
+def test_a_consumers_listing_in_the_source_trees_link_fails(tmp_path: Path) -> None:
+    readme = CONSUMER.replace("`CMakeLists.txt`:", "`mkatoms/README.md`:")
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_consumers_listing_in_the_source_trees_link_leaves_the_source_tree_as_it_was(
+    tmp_path: Path,
+) -> None:
+    readme = CONSUMER.replace("`CMakeLists.txt`:", "`mkatoms/README.md`:")
+    check(tmp_path, readme)
+    assert (tmp_path / "README.md").read_text() == readme
+
+
+def test_a_program_outside_the_workspace_fails(tmp_path: Path) -> None:
+    readme = session("$ ../program", "../program: No such file or directory") + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_program_through_the_source_trees_link_fails(tmp_path: Path) -> None:
+    readme = session("$ mkatoms/mkatoms-program") + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_program_at_an_absolute_path_fails(tmp_path: Path) -> None:
+    readme = session("$ /bin/echo shown", "shown") + CONSUMER
+    assert check(tmp_path, readme) == 1
