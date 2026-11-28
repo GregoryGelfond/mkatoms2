@@ -92,8 +92,8 @@ cheap ones first, stops at the first that fails, and its exit status is the verd
 | member | what it holds |
 |---|---|
 | `fetch-mull` | on macOS arm64, first: Mull 0.39.1's runner and its plugin for LLVM 23, each checked by SHA-256 |
-| `format-check` | clang-format's layout, on every C++ file |
-| `dup` | no block of 40 tokens or more, about five lines, found more than once by PMD's copy-paste detector |
+| `format-check` | the format check: clang-format's layout, on every C++ file |
+| `dup` | the duplication check: no block of 40 tokens or more, about five lines, found more than once by PMD's copy-paste detector |
 | `lint-py` | the tools' Python, under ruff's lint and its formatting |
 | `type-py` | the tools' Python, under `mypy --strict` |
 | `test-py` | the tools' tests |
@@ -102,13 +102,13 @@ cheap ones first, stops at the first that fails, and its exit status is the verd
 | `test-gcc` | the suite, under g++ with libstdc++ |
 | `test-asan` | the suite under AddressSanitizer and UndefinedBehaviorSanitizer, with clang, leaks detected |
 | `test-gcc-asan` | the suite under AddressSanitizer and UndefinedBehaviorSanitizer, with g++ |
-| `plain-build` | the plain build with the system compiler, installed and run on every recorded case |
-| `readme-examples` | every example of the README, the library consumer included |
-| `fuzz-seeds` | the fuzz target, once on each of its seeds |
-| `coverage` | the coverage floors |
-| `crap` | a CRAP score below 10 for every function outside the tests |
-| `warnings` | every preset that the machine offers, built from an empty build directory, without a line that warns |
-| `mutate` | on macOS arm64, last: the mutants that no test kills are the listed equivalent mutants |
+| `plain-build` | the plain build, with the system compiler, installed and run on every recorded case |
+| `readme-examples` | the README check: every example of the README, the library consumer included |
+| `fuzz-seeds` | the seed run: the fuzz target, once on each of its seeds |
+| `coverage` | the coverage run, held to the coverage floors |
+| `crap` | the CRAP scores: below 10 for every function outside the tests |
+| `warnings` | the warnings check: every preset that the machine offers, built from an empty build directory, without a line that warns |
+| `mutate` | on macOS arm64, last, the mutation run: the mutants that no test kills are the listed equivalent mutants |
 
 The numbers are these:
 

@@ -8,10 +8,13 @@ The registry of the names mkatoms uses: one concept, one name.
 - **blank line**: an empty line. A transcript's **first non-blank line** picks its classifier.
 - **line number**: a line's position in the transcript, counting from 1.
 - **refers to**: a value refers to what it reads when it holds no copy of it, so the value is valid
-  only while the owner of what it reads lives.
+  only while the owner of what it reads lives. The **lifetime bound** (`MKATOMS_LIFETIME_BOUND`),
+  after a parameter or after a member function's parameter list, marks the function's result as
+  referring to that parameter or to its object, so that clang can diagnose a value that refers to
+  a temporary after the temporary ends.
 - **line reader** (`LineReader`): reads a transcript's lines from a byte source, whatever their
-  length. A line it returns refers to the reader until the next call, and its line number is how
-  many lines it has returned.
+  length. The next line it returns (`next`) refers to the reader until the next call, and its line
+  number (`line_number`) is how many lines it has returned.
 - **byte source** (`ByteSource`): gives the bytes of a transcript, a read at a time, and reads none
   only at the end of the input. A **file source** (`FileSource`) gives those of a C stream, such as
   standard input, as they arrive: each read returns the bytes the stream has ready. Its read is an
@@ -57,20 +60,21 @@ The registry of the names mkatoms uses: one concept, one name.
   `============ Thread Stats ============`, to the end. They are skipped, except a line that starts
   a run, a solve call or an answer set, or states a conclusion, which is refused.
 - **solver** (`Solver`): one of the solvers whose output mkatoms reads: clingo, clingcon, zetesis,
-  DLV 2 and WASP. Its **solver name** names it on the command line: `clingo`, `clingcon`,
-  `zetesis`, `dlv` or `wasp`, which `solver_names` gives in that order.
+  DLV 2 and WASP. Its **solver name** (`solver_name`) names it on the command line: `clingo`,
+  `clingcon`, `zetesis`, `dlv` or `wasp`, which `solver_names` gives in that order, and
+  `solver_named` gives the solver that a name names.
 - **solver table** (`solver_table`): a row (`SolverRow`) for each solver: its solver name, the test
   of whether a line is its banner, and the **protocol** (`Protocol`) it prints, one of clasp's,
   clingcon's, zetesis's and the brace lines. Every lookup reads it: a solver by its name or its
   banner, the classifier of a solver's protocol, the solver names, which the usage lists, and the
   solver that an options byte names. A new solver that prints a known protocol is one enumerator
   and one row.
-- **recognition**: naming the solver from a transcript's first non-blank line: by its banner,
-  or, without a preamble, by its family's first protocol line. An answer header that states its
-  time, as clasp prints it, is read as clingcon, whose lines include all of clingo's. One without
-  a time, as zetesis prints it, is not recognised, since clasp and zetesis settle answer sets
-  differently. A brace line is read as DLV 2. When the options name a solver, its classifier reads
-  the transcript instead, unless the first non-blank line is another solver's banner, which is
+- **recognition** (`recognise`): naming the solver from a transcript's first non-blank line: by its
+  banner, or, without a preamble, by its family's first protocol line. An answer header that states
+  its time, as clasp prints it, is read as clingcon, whose lines include all of clingo's. One
+  without a time, as zetesis prints it, is not recognised, since clasp and zetesis settle answer
+  sets differently. A brace line is read as DLV 2. When the options name a solver, its classifier
+  reads the transcript instead, unless the first non-blank line is another solver's banner, which is
   refused as `contradicting_banner`.
 - **classifier**: a map from the lines of a protocol to events: clasp's (`ClaspLines`),
   clingcon's (`ClingconLines`), zetesis's (`ZetesisLines`), or the brace lines (`BraceLines`).
@@ -79,7 +83,7 @@ The registry of the names mkatoms uses: one concept, one name.
   (`clingo_family::EndGivesNoEvent`). A `Classifier` holds the solver it was made for and the
   classifier of the protocol that the solver's row names. A line's **classification**
   (`Classification`) is its event, or the kind of its refusal.
-- **event**: a classified line, one of:
+- **event** (`Event`): a classified line, one of:
   - `event::Preamble`: a line of the preamble, such as the solver's banner.
   - `event::Ignorable`: an informational protocol line, such as clasp's `Progression` or WASP's
     bound lines.
@@ -124,10 +128,12 @@ The registry of the names mkatoms uses: one concept, one name.
       included), a string, a tuple, `#inf` or `#sup`.
 - **entry line**: the line that lists an answer set's entries. In the clingo family it is the line
   after the answer header, even when empty; the DLV family prints it between braces, as in
-  `{a, b}`.
+  `{a, b}`. Splitting one (`split_entries`) gives its entries, joined by its separator, each
+  referring to the line.
 - **brace line**: an entry line between braces, as the DLV family prints it, such as `{a, b}`.
 - **assignment line**: the line that lists an answer set's clingcon assignments, after the header
-  `Assignment:`, even when empty.
+  `Assignment:`, even when empty. Splitting one (`split_assignments`) gives its assignments, each
+  referring to the line.
 - **cost line**: the line that reports an answer set's cost, after its entry line: clasp's
   `Optimization: 1 0`, clingcon's `Cost: 2`, or the DLV family's `COST 1@2 0@1`. An optimisation
   prints clasp's cost line with every answer set unless a quiet level withholds it, so clasp's cost
@@ -139,18 +145,23 @@ The registry of the names mkatoms uses: one concept, one name.
   (`Separator::comma_space`); an assignment line uses one space.
 - **assignment** (`Assignment`): a clingcon variable, which is a term, and its integer value,
   printed `x=1`. An assignment line separates them with single spaces.
-- **cost** (`Cost`): weights by priority, compared from the highest priority down, a lower cost
-  being better. clingo's is positional, as in `Optimization: 1 0`, highest priority first; the
-  DLV family's tags each weight with its level, as in `COST 1@2 0@1`, a higher level being a
-  higher priority. A cost's **shape** is its levels, if it is levelled, or its number of weights,
-  if it is positional. Costs of one shape compare by their weights; costs of different shapes are
-  unordered.
-- **answer set** (`AnswerSet`): entries, plus assignments where the solver prints them, plus a cost
-  where reported. It owns the text that its entries and assignments refer to, so it can be copied,
-  moved and reused.
+- **cost** (`Cost`): weights by priority (`weights`), compared from the highest priority down, a
+  lower cost being better. clingo's is positional (`Cost::positional`), as in `Optimization: 1 0`,
+  highest priority first; the DLV family's is levelled (`Cost::levelled`), each weight tagged with
+  its level, as in `COST 1@2 0@1`, a higher level being a higher priority. A cost's **shape** is
+  its levels, if it is levelled, or its number of weights, if it is positional; `same_shape` tells
+  whether two costs have one. Costs of one shape compare by their weights; costs of different
+  shapes are unordered.
+- **answer set** (`AnswerSet`): entries (`entries`), plus assignments where the solver prints them
+  (`assignments`), plus a cost where reported (`cost`). It owns the text that its entries and
+  assignments refer to, so it can be copied, moved and reused. Its entries and its assignments are
+  replaced with those of an entry line and of an assignment line (`assign_entries`,
+  `assign_assignments`), its cost with another (`assign_cost`), and all three are removed by
+  `clear`.
 - **assembler** (`Assembler`): turns a transcript's events into answer sets, emits those its
   selection keeps, and states the run's status. One assembler serves every solver. It holds the
-  open answer set and at most one candidate.
+  open answer set and at most one candidate. It takes in each event (`consume`), then the end of
+  the transcript (`finish`), which emits the candidate still pending and gives the run's outcome.
 - **open answer set**: an answer set that has begun and is not yet complete. An answer header
   opens one, and so does an entry line that no header announced, such as a brace line. It
   **completes** when the next event shows that nothing more belongs to it: the next opening, a
@@ -158,7 +169,8 @@ The registry of the names mkatoms uses: one concept, one name.
   transcript. It holds copies of its entry and assignment lines, since events only refer to their
   line. An entry line that opens one first completes the answer set before it, and is then copied
   and checked, so a malformed one is refused after that answer set is complete.
-- **emit**: to pass a completed answer set to an **answer sink** (`AnswerSink`), which renders it.
+- **emit**: to pass a completed answer set to an **answer sink** (`AnswerSink`), which takes it
+  (`accept`); the rendering sink renders it.
   The selection decides which answer sets are emitted, and when.
 - **candidate**: the costed answer set with the best cost so far, not yet emitted.
 - **best cost**: the best cost of the answer sets completed so far: the candidate's while one is
@@ -204,9 +216,10 @@ The registry of the names mkatoms uses: one concept, one name.
 
   A run is **conclusive** with `Status::conclusive`, and **inconclusive** otherwise.
 - **outcome** (`Outcome`): a run's status and the number of answer sets emitted from it.
-- **I/O failure** (`IoFailure`): a failure to read the input or to write the output
-  (`IoFailure::Act`), with the C library's error number that states why. It owns no memory, so a
-  failure is stated without allocating. Its **description** (`describe`) is
+- **I/O failure** (`IoFailure`): a failure to read the input or to write the output, as its act
+  (`act`, an `IoFailure::Act`: `read_input` or `write_output`) names, with the C library's error
+  number that states why (`error_number`). It owns no memory, so a failure is stated without
+  allocating. Its **description** (`describe`) is
   `cannot read the input` or `cannot write the output`, then `: ` and the reason the C library
   gives for the error number.
 - **assembly failure** (`AssemblyFailure`): why assembly stopped: a line refusal kind, or a term
@@ -244,11 +257,11 @@ The registry of the names mkatoms uses: one concept, one name.
   classifier read the transcript, which none did if the transcript has no non-blank line.
 - **failure** (`Failure`): why transcription stopped: a refusal, or an I/O failure, which belongs
   to no line.
-- **rendering sink**: the answer sink through which transcription renders each emitted answer set,
-  numbering them from 1, and writes the rendered bytes once an I/O chunk of them has gathered,
-  before each read of the input, and at the end.
-- **flushing source**: the byte source through which transcription reads its input. Before each
-  read, it has the rendering sink write what it has gathered.
+- **rendering sink** (`RenderingSink`): the answer sink through which transcription renders each
+  emitted answer set, numbering them from 1, and writes the rendered bytes once an I/O chunk of them
+  has gathered, before each read of the input, and at the end.
+- **flushing source** (`FlushingSource`): the byte source through which transcription reads its
+  input. Before each read, it has the rendering sink write what it has gathered.
 - **refusal** (`Refusal`): a typed statement that the input cannot be read, with line number, kind
   and excerpt. It is at the last line read, so a refusal raised at the end of the transcript, by
   its classifier's last event, the assembler's finish or an answer set emitted there, is at its
@@ -257,7 +270,8 @@ The registry of the names mkatoms uses: one concept, one name.
   character boundary. Its kind (`RefusalKind`) is a **line refusal kind** (`LineRefusalKind`), a
   kind of line that mkatoms refuses to read, which the refusal's excerpt quotes, or a shown term
   that the facts view cannot write (`ShownTermAsFact`). The classifiers, the readers of entries,
-  assignments and costs, and the assembler refuse with a line refusal kind. The kinds:
+  assignments and costs, and the assembler refuse with a line refusal kind. A kind's description
+  (`describe`) is the phrase that a refusal's diagnostic gives for it. The kinds:
   - `unrecognised_input`: the transcript is not the output of a supported solver.
   - `contradicting_banner`: the transcript's first non-blank line is the banner of another solver
     than the one the options name.

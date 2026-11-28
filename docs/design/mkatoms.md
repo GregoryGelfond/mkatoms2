@@ -145,8 +145,8 @@ Rust foundation library is wanted here, and performance is to be pursued in C++.
 ## 5. The domain: what the solvers print
 
 The evidence is transcripts recorded with clingo 5.8.2, clingcon 5.2.1, zetesis 0.8.0, DLV 2.1.2 and
-WASP 2.0 (the `alviano/wasp` repository at commit `4332268`). They are the test suite's golden
-inputs (§9), under `tests/transcripts/`, each with its program and the exact solver command line,
+WASP 2.0 (the `alviano/wasp` repository at commit `4332268`). They are the test suite's recorded
+cases (§9), under `tests/transcripts/`, each with its program and the exact solver command line,
 recorded on macOS arm64 with these solvers:
 - DLV 2.1.2's official static build;
 - WASP built from source at the commit above;
@@ -584,7 +584,7 @@ It follows GNU conventions:
 
 - **Test-first.** Each behaviour starts as a failing test, seen to fail for the expected reason.
   Then the smallest change that passes it, then refactoring with the behaviour pinned.
-- **Golden transcripts.** For each solver and case, the recorded output is paired with the expected
+- **Recorded cases.** For each solver and case, the recorded output is paired with the expected
   rendering under each option set. The cases:
   - ordinary enumeration;
   - the empty answer set;
@@ -610,8 +610,8 @@ It follows GNU conventions:
   - The views agree with one another: facts is plain plus `.`; meta-model numbering increases by one
     per answer set.
 - **Fuzzing (libFuzzer, clang, ASan+UBSan).** The streaming entry point is fuzzed with a corpus
-  seeded from the golden transcripts. The obligation is totality: an answer for every input, with no
-  crash, hang or unbounded allocation.
+  seeded from the recorded transcripts. The obligation is totality: an answer for every input, with
+  no crash, hang or unbounded allocation.
 - **Sanitizers.** The whole suite runs under ASan+UBSan with both compilers. Homebrew's g++ 16.2
   supports both on macOS arm64.
 - **Both standard libraries.** The whole suite runs under clang with libc++ and under g++ 16 with
@@ -670,7 +670,7 @@ mkatoms/
   include/mkatoms/…      public headers
   src/…                  library
   app/main.cpp           the command
-  tests/…                unit, property, golden-transcript and differential tests
+  tests/…                unit, property, recorded-case and differential tests
   tests/transcripts/<solver>/<case>.txt   (+ expected renderings)
   fuzz/  bench/  tools/  (tools/: the CRAP lever and the like, tested)
   original/mkatoms-2.20.tar.gz   unmodified; original/README.md: provenance, credit, permission, licence status
