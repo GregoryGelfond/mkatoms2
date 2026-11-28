@@ -443,7 +443,8 @@ The registry of the names mkatoms uses: one concept, one name.
     environment but a home directory and the system's search path; a program that does not exist
     writes its name and why and exits 127, and one that cannot be executed does so and exits 126. A
     **pipeline** pipes a solver command into that program, which reads the transcript of the
-    recorded case linked last before its session; the case must record that solver command.
+    recorded case linked last before its session, in a heading as in other text; the case must
+    record that solver command.
   - a **listing**, a block whose paragraph before it is a file's name in code font and a colon,
     and nothing else. It shows a file of the recorded case linked last before it, which must hold
     the listing, or, in the section "Use as a library", a file of the library consumer.
@@ -457,11 +458,12 @@ The registry of the names mkatoms uses: one concept, one name.
 
   Every command runs in the **workspace**, a scratch directory that holds the consumer's files and
   the source tree, as `mkatoms`. A consumer's file and a program's path must lie in the workspace
-  itself, and not through the source tree. The check fails unless the README shows an install
-  block, and its library section lists, builds and runs the consumer. It fails, at its line, on a
-  `$ ` line outside a session, a fence that is indented or of tildes, a link into
-  `tests/transcripts` that names no recorded case, a command that runs for more than 600 seconds,
-  and a line of the README, a recorded case's file or a session's output that is not UTF-8. Each
+  itself, and not through the source tree. The check fails unless the README shows an install block,
+  and its library section lists, builds and runs the consumer. It fails, at its line, on a `$ ` line
+  outside a session, a fence that is indented or of tildes, a mention of `tests/transcripts`, in a
+  heading, a link's title or a reference definition as elsewhere, other than a link written
+  `[text](target)` to it or to a recorded case, a command that runs for more than 600 seconds, and a
+  line of the README, a recorded case's file or a session's output that is not UTF-8. Each
   difference found before an example that it cannot run is reported with it.
 - **transcript recorder** (`tools/record-transcripts.sh`): records the transcript of every case
   under `tests/transcripts` that has a command. It runs the command in the case's directory and

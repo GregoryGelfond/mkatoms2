@@ -89,8 +89,8 @@ HEADING = re.compile(r"#+ (.+)")
 # A line that begins a fence of any kind, after any indentation: backticks or tildes.
 FENCE_LIKE = re.compile(r"\s*(`{3,}|~{3,})")
 
-# A link, and its target.
-LINK = re.compile(r"\]\(([^()\s]*)\)")
+# A link written [text](target), with no title, and its target.
+LINK = re.compile(r"\[[^\]]*\]\(([^()\s]*)\)")
 
 # The target of a link to a recorded case: the case's directory.
 CASE_TARGET = re.compile(r"tests/transcripts/[^/()\s]+/[^/()\s]+/?")
@@ -160,11 +160,17 @@ def recorded_case_at(target: str, line_number: int, root: Path) -> Path:
 
 def cases_linked_in(line: str, line_number: int, root: Path) -> list[Path]:
     """Returns the recorded cases that the links of a line name, in order; fails on a link into the
-    recorded cases that names none."""
+    recorded cases that names none, and on any mention of them that lies outside a link to them or
+    to one of them."""
+    links = [link for link in LINK.finditer(line) if RECORDED_CASES in link[1]]
+    for mention in re.finditer(re.escape(RECORDED_CASES), line):
+        if not any(link.start() <= mention.start() < link.end() for link in links):
+            explanation = f"{RECORDED_CASES} is named other than by a link, [text](target), to it"
+            raise UnrunnableExample(line_number, explanation)
     return [
-        recorded_case_at(target, line_number, root)
-        for target in LINK.findall(line)
-        if RECORDED_CASES in target and target.rstrip("/") != RECORDED_CASES
+        recorded_case_at(link[1], line_number, root)
+        for link in links
+        if link[1].rstrip("/") != RECORDED_CASES
     ]
 
 
@@ -178,16 +184,16 @@ class Context(NamedTuple):
     last_paragraph: tuple[str, ...]
 
     def after(self, line: str, line_number: int, root: Path) -> "Context":
-        """Returns the context after a line of text, whose links name recorded cases under root."""
+        """Returns the context after a line of text, a heading's included, whose links name
+        recorded cases under root."""
+        cases = cases_linked_in(line, line_number, root)
+        case = cases[-1] if cases else self.case
         heading = HEADING.fullmatch(line)
         if heading:
-            return Context(heading[1], self.case, (), ())
+            return Context(heading[1], case, (), ())
         if not line.strip():
             return self._replace(paragraph=(), last_paragraph=self.paragraph or self.last_paragraph)
-        cases = cases_linked_in(line, line_number, root)
-        return self._replace(
-            case=cases[-1] if cases else self.case, paragraph=(*self.paragraph, line)
-        )
+        return self._replace(case=case, paragraph=(*self.paragraph, line))
 
     def label(self) -> str | None:
         """Returns the file that the paragraph before a block names, if that paragraph is the file's

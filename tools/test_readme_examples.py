@@ -460,6 +460,46 @@ def test_a_link_to_the_recorded_cases_passes(tmp_path: Path) -> None:
     assert check(tmp_path, readme) == 0
 
 
+def test_a_titled_link_to_a_recorded_case_fails_at_its_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    record_case(tmp_path, "clingo/opt", "clingo program.lp", "in(1)\n")
+    readme = '# A README\n\n[the case](tests/transcripts/clingo/opt "optN")\n\n' + CONSUMER
+    assert check(tmp_path, readme) == 1
+    assert capsys.readouterr().err.startswith("README.md:3: ")
+
+
+def test_a_reference_style_link_to_a_recorded_case_fails_at_its_definition(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    record_case(tmp_path, "clingo/opt", "clingo program.lp", "in(1)\n")
+    readme = "[the case][opt]\n\n[opt]: tests/transcripts/clingo/opt\n\n" + CONSUMER
+    assert check(tmp_path, readme) == 1
+    assert capsys.readouterr().err.startswith("README.md:3: ")
+
+
+def test_a_mention_of_the_recorded_cases_outside_a_link_fails(tmp_path: Path) -> None:
+    readme = "The cases lie under `tests/transcripts`.\n\n" + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_link_whose_text_alone_names_the_recorded_cases_fails(tmp_path: Path) -> None:
+    readme = "[tests/transcripts](https://example.org/cases)\n\n" + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_case_linked_in_a_heading_is_the_case_the_next_pipeline_reads(tmp_path: Path) -> None:
+    record_case(tmp_path, "clingo/first", "clingo first.lp", "first\n")
+    record_case(tmp_path, "clingo/second", "clingo program.lp", "second\n")
+    readme = (
+        case_link("clingo/first")
+        + "## [The second case](tests/transcripts/clingo/second)\n\n"
+        + session("$ clingo program.lp | mkatoms", "second")
+        + CONSUMER
+    )
+    assert check(tmp_path, readme) == 0
+
+
 def test_an_install_block_passes_though_the_plain_builds_directory_prefix_and_jobs_differ(
     tmp_path: Path,
 ) -> None:
