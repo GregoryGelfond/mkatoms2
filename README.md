@@ -229,8 +229,10 @@ $ echo $?
 3
 ```
 
-A refusal can come after output was written: a run found at its end to be in an unsupported mode,
-or a shown term met under `-a`. Exit status 3 says that such output must not be trusted.
+A refusal can come after output was written: any refusal after an answer set was written leaves it
+written, as when a run is found at its end to be in an unsupported mode, a shown term is met under
+`-a`, or a malformed entry line follows an answer set already written. Exit status 3 says that such
+output must not be trusted.
 
 ## Usage
 
