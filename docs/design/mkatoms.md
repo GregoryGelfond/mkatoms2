@@ -560,10 +560,10 @@ It follows GNU conventions:
 | a string ending in an escaped backslash, such as `"a\\"` | `\\"` read as an escaped quote, so the string runs on into the next entry | the string ends at the quote after `\\` (§5.2) |
 | interrupted or quiet-mode runs | treated like complete runs | read from the statistics, or refused (§5.4) |
 | "no models found" | also printed when the solver failed or concluded nothing | conclusive runs only |
-| errors | on standard output, exit 0 except for a bad option | standard error, statuses as in §6.6 |
+| errors | on standard output; exit 1 for an unrecognised option, or a temporary file that it could not make, reopen or read, and exit 0 otherwise | standard error, statuses as in §6.6 |
 | inputs | smodels, cmodels, original DLV, clasp/clingo | clingo, clingcon, zetesis, DLV 2, WASP |
 | long lines | 100 KiB buffer with continuation | no fixed limit (§8) |
-| temporary files | one per answer set | none |
+| temporary files | one, rewritten for each answer set and removed at the end | none |
 | `-t` | undocumented, internal | not carried over |
 
 ## 8. Performance and resource bounds
