@@ -104,6 +104,38 @@ Run run_on_stand_ins(const std::string &hyperfine) {
     return run_program("/bin/sh", "-c " + shell_quoted(measured), "/dev/null");
 }
 
+// The shapes that the measurement script measures, each with the count it generates.
+constexpr std::array<std::string_view, 4> shapes_measured{"many-small 1000000", "one-huge 1000000",
+                                                          "strings 100000", "optimisation 100000"};
+
+// Returns the lines of a text, each without its newline.
+std::vector<std::string> lines_of(std::string_view text) {
+    std::vector<std::string> lines =
+        text | std::views::split('\n') |
+        std::views::transform([](auto line) { return std::string{line.begin(), line.end()}; }) |
+        std::ranges::to<std::vector>();
+    if (!lines.empty() && lines.back().empty()) {
+        lines.pop_back();
+    }
+    return lines;
+}
+
+// Whether a line states a program's throughput, as given, and a peak resident memory of some
+// positive number of bytes.
+bool states_measurement(std::string_view line, std::string_view program,
+                        std::string_view throughput) {
+    const std::string start = std::string{program} + ": " + std::string{throughput} + " MB/s, ";
+    constexpr std::string_view end = " bytes of peak resident memory";
+    if (!line.starts_with(start) || !line.ends_with(end) ||
+        line.size() <= start.size() + end.size()) {
+        return false;
+    }
+    const std::string_view bytes =
+        line.substr(start.size(), line.size() - start.size() - end.size());
+    return bytes.front() != '0' &&
+           std::ranges::all_of(bytes, [](char each) { return each >= '0' && each <= '9'; });
+}
+
 // Returns how many lines of a text begin with a start.
 std::size_t lines_beginning(std::string_view text, std::string_view start) {
     return static_cast<std::size_t>(
@@ -146,12 +178,19 @@ TEST_CASE("the measurement script fails on a directory that is not a build direc
     CHECK(std::filesystem::is_empty(directory.path()));
 }
 
-TEST_CASE("the measurement script prints each program's MB/s, from hyperfine's mean time, beside "
-          "its peak memory, for each shape") {
+TEST_CASE("the measurement script prints, for each shape, its size and each program's MB/s, from "
+          "hyperfine's mean time, and peak memory") {
     const Run run = run_on_stand_ins(hyperfine_stand_in(hyperfine_2_result));
     CHECK(run.exit_status == 0);
-    CHECK(lines_beginning(run.output, "mkatoms: 1.0 MB/s, ") == 4);
-    CHECK(lines_beginning(run.output, "mkatoms 2.20: 0.5 MB/s, ") == 4);
+    const std::vector<std::string> lines = lines_of(run.output);
+    REQUIRE(lines.size() == 3 * shapes_measured.size());
+    for (const auto [index, shape] : std::views::enumerate(shapes_measured)) {
+        const auto first = static_cast<std::size_t>(3 * index);
+        CAPTURE(shape);
+        CHECK(lines.at(first) == std::string{shape} + ": 1000 bytes");
+        CHECK(states_measurement(lines.at(first + 1), "mkatoms", "1.0"));
+        CHECK(states_measurement(lines.at(first + 2), "mkatoms 2.20", "0.5"));
+    }
 }
 
 TEST_CASE("the measurement script stops, with a diagnostic and no MB/s line, on an export of "

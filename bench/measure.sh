@@ -24,12 +24,15 @@ done
 transcripts=$build/bench/transcripts
 mkdir -p "$transcripts"
 
-# Prints the peak resident memory of a program that reads a transcript.
+# Prints the peak resident memory, in bytes, of a program that reads a transcript; fails if the
+# system's time prints none.
 peak_memory() {
     if [ "$(uname)" = Darwin ]; then
-        /usr/bin/time -l "$1" < "$2" 2>&1 > /dev/null | grep 'maximum resident set size'
+        /usr/bin/time -l "$1" < "$2" 2>&1 > /dev/null |
+            awk '/maximum resident set size/ { print $1; found = 1 } END { exit !found }'
     else
-        /usr/bin/time -v "$1" < "$2" 2>&1 > /dev/null | grep 'Maximum resident set size'
+        /usr/bin/time -v "$1" < "$2" 2>&1 > /dev/null |
+            awk '/Maximum resident set size/ { print $NF * 1024; found = 1 } END { exit !found }'
     fi
 }
 
@@ -70,7 +73,7 @@ for measured in "many-small 1000000" "one-huge 1000000" "strings 100000" "optimi
     set -- $measured
     transcript=$transcripts/$1-$2.txt
     "$generate_transcript" "$1" "$2" > "$transcript"
-    size=$(wc -c < "$transcript")
+    size=$(wc -c < "$transcript" | tr -d ' ')
     echo "$1 $2: $size bytes"
     "$mkatoms" < "$transcript" > "$transcripts/$1-mkatoms.out"
     "$original" < "$transcript" > "$transcripts/$1-2.20.out"
@@ -85,6 +88,8 @@ for measured in "many-small 1000000" "one-huge 1000000" "strings 100000" "optimi
         --command-name "mkatoms 2.20 $1" "$original"
     mkatoms_throughput=$(throughput "$timings" "mkatoms $1" "$size")
     original_throughput=$(throughput "$timings" "mkatoms 2.20 $1" "$size")
-    echo "mkatoms: $mkatoms_throughput MB/s, $(peak_memory "$mkatoms" "$transcript")"
-    echo "mkatoms 2.20: $original_throughput MB/s, $(peak_memory "$original" "$transcript")"
+    mkatoms_peak=$(peak_memory "$mkatoms" "$transcript")
+    original_peak=$(peak_memory "$original" "$transcript")
+    echo "mkatoms: $mkatoms_throughput MB/s, $mkatoms_peak bytes of peak resident memory"
+    echo "mkatoms 2.20: $original_throughput MB/s, $original_peak bytes of peak resident memory"
 done
