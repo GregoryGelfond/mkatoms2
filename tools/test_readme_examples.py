@@ -387,6 +387,30 @@ def test_the_examples_run_as_shown_are_counted(
     assert capsys.readouterr().out == "README.md: 7 examples as shown\n"
 
 
+def test_a_check_that_halts_counts_the_examples_that_ran_before_its_halt(tmp_path: Path) -> None:
+    readme = tmp_path / "README.md"
+    readme.write_text(session("$ mkatoms --version", "mkatoms 3.0.0", "$ true") + CONSUMER)
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools" / "plain-build.sh").write_text(PLAIN_BUILD)
+    programs = {
+        "mkatoms": program(tmp_path / "mkatoms-program", "echo 'mkatoms 3.0.0'\n"),
+        "cmake": program(tmp_path / "cmake-program", SILENT_BUILD),
+    }
+    findings = readme_examples.run_readme(readme, programs)
+    assert (findings.example_count, findings.halt is not None) == (1, True)
+
+
+def test_a_check_that_halts_before_it_runs_an_example_counts_none(tmp_path: Path) -> None:
+    readme = tmp_path / "README.md"
+    readme.write_text(LIBRARY)
+    programs = {
+        "mkatoms": program(tmp_path / "mkatoms-program", "cat\n"),
+        "cmake": program(tmp_path / "cmake-program", SILENT_BUILD),
+    }
+    findings = readme_examples.run_readme(readme, programs)
+    assert (findings.example_count, findings.halt is not None) == (0, True)
+
+
 def test_an_indented_fence_fails(tmp_path: Path) -> None:
     readme = "- an item\n\n  ```console\n  $ mkatoms --version\n  ```\n" + CONSUMER
     assert check(tmp_path, readme) == 1

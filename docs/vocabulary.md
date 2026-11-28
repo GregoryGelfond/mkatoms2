@@ -469,7 +469,10 @@ The registry of the names mkatoms uses: one concept, one name.
   session's output that is not UTF-8. An **example** is what the check runs: a command of a session
   or of the consumer's build, a listing, or the install block. A **halt** (`Halt`) is what stops the
   check: README text that it cannot read, or an example that it cannot run, with the line it stands
-  on, if it has one, and why. Each difference found before a halt is reported with it.
+  on, if it has one, and why. Each difference found before a halt is reported with it. The
+  **example count** (`example_count`) is how many examples ran to their end: all of them, or those
+  before the halt, none if the check halted before it ran one. When every example runs as the README
+  shows, the check prints it.
 - **transcript recorder** (`tools/record-transcripts.sh`): records the transcript of every case
   under `tests/transcripts` that has a command. It runs the command in the case's directory and
   keeps what the command prints on standard output, whatever status it exits with, as the case's

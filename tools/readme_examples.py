@@ -345,22 +345,23 @@ class Session(NamedTuple):
     commands: tuple[Command, ...]
     case: Path | None
 
-    def example_count(self) -> int:
-        """Returns how many examples the session holds: one for each command."""
-        return len(self.commands)
-
-    def run(self, workspace: Workspace) -> Iterator[Difference]:
-        """Runs each command in turn, yielding each that writes other than the README shows;
-        fails on a command whose output is not UTF-8."""
+    def run(self, workspace: Workspace) -> Iterator[Difference | None]:
+        """Runs each command in turn, its example, yielding for each how it writes other than the
+        README shows, or None if it writes what the README shows; halts on a command whose output
+        is not UTF-8."""
         previous: Completion | None = None
         for command in self.commands:
             completion = command.run(self.case, previous, workspace)
             written = utf_8_text(
                 completion.written, command.line_number, f"{command.typed} writes text that"
             )
-            if written != command.shown:
-                explanation = written_otherwise(command.typed, command.shown, written)
-                yield Difference(command.line_number, explanation)
+            yield (
+                None
+                if written == command.shown
+                else Difference(
+                    command.line_number, written_otherwise(command.typed, command.shown, written)
+                )
+            )
             previous = completion
 
 
@@ -371,18 +372,17 @@ class CaseListing(NamedTuple):
     path: Path
     text: str
 
-    def run(self, workspace: Workspace) -> Iterator[Difference]:
-        """Yields how the file differs from the listing, if it does; fails on a file that is not
-        UTF-8."""
+    def run(self, workspace: Workspace) -> Iterator[Difference | None]:
+        """Yields how the file differs from the listing, its one example, or None if the file holds
+        the listing; halts on a file that is not UTF-8."""
         if not self.path.is_file():
-            explanation = f"{case_name(self.path.parent)} holds no {self.path.name}"
-            yield Difference(self.line_number, explanation)
+            yield Difference(
+                self.line_number, f"{case_name(self.path.parent)} holds no {self.path.name}"
+            )
         elif utf_8_text(self.path.read_bytes(), self.line_number, self.path.name) != self.text:
             yield Difference(self.line_number, f"{self.path.name} differs from its listing")
-
-    def example_count(self) -> int:
-        """Returns how many examples the listing holds: one."""
-        return 1
+        else:
+            yield None
 
 
 class ConsumerListing(NamedTuple):
@@ -393,19 +393,15 @@ class ConsumerListing(NamedTuple):
     name: str
     text: str
 
-    def run(self, workspace: Workspace) -> Iterator[Difference]:
-        """Writes the file into the workspace, in its directory there; fails on a file outside the
-        workspace, as in the source tree."""
+    def run(self, workspace: Workspace) -> Iterator[Difference | None]:
+        """Writes the file into the workspace, in its directory there, and yields None, the listing
+        being its one example; halts on a file outside the workspace, as in the source tree."""
         path = workspace.directory / self.name
         if not inside_workspace(path, workspace):
             raise Halt(self.line_number, f"{self.name} lies outside the workspace")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(self.text)
-        yield from ()
-
-    def example_count(self) -> int:
-        """Returns how many examples the listing holds: one."""
-        return 1
+        yield None
 
 
 class BuildCommand(NamedTuple):
@@ -415,14 +411,14 @@ class BuildCommand(NamedTuple):
     line_number: int
     typed: str
 
-    def run(self, workspace: Workspace) -> Iterator[Difference]:
-        """Runs the command in the workspace, yielding its failure, if it fails."""
+    def run(self, workspace: Workspace) -> Difference | None:
+        """Runs the command in the workspace, returning its failure, or None if it succeeds."""
         words = words_of(self.typed, self.line_number)
         completion = run_program(words, b"", self.line_number, workspace)
-        if completion.status != 0:
-            written = completion.written.decode(errors="backslashreplace")
-            explanation = f"{self.typed} exits {completion.status}:\n{written}"
-            yield Difference(self.line_number, explanation)
+        if completion.status == 0:
+            return None
+        written = completion.written.decode(errors="backslashreplace")
+        return Difference(self.line_number, f"{self.typed} exits {completion.status}:\n{written}")
 
 
 class ConsumerBuild(NamedTuple):
@@ -430,14 +426,11 @@ class ConsumerBuild(NamedTuple):
 
     commands: tuple[BuildCommand, ...]
 
-    def run(self, workspace: Workspace) -> Iterator[Difference]:
-        """Runs each command in turn, yielding the failure of each that fails."""
+    def run(self, workspace: Workspace) -> Iterator[Difference | None]:
+        """Runs each command in turn, its example, yielding for each its failure, or None if it
+        succeeds."""
         for command in self.commands:
-            yield from command.run(workspace)
-
-    def example_count(self) -> int:
-        """Returns how many examples the build holds: one for each command."""
-        return len(self.commands)
+            yield command.run(workspace)
 
 
 def without_option(words: Sequence[str], option: str) -> tuple[str, ...]:
@@ -493,9 +486,9 @@ class InstallBlock(NamedTuple):
     line_number: int
     lines: tuple[str, ...]
 
-    def run(self, workspace: Workspace) -> Iterator[Difference]:
-        """Yields how the block's commands differ from those the plain build runs, but for their
-        build directory, prefix and parallel jobs, if they do."""
+    def run(self, workspace: Workspace) -> Iterator[Difference | None]:
+        """Yields how the block's commands, its one example, differ from those the plain build
+        runs, but for their build directory, prefix and parallel jobs, or None if they do not."""
         plain = plain_build_commands(
             workspace.directory / SOURCE_TREE / PLAIN_BUILD, self.line_number
         )
@@ -504,16 +497,15 @@ class InstallBlock(NamedTuple):
             for offset, line in enumerate(self.lines, start=1)
             if line.strip()
         ]
-        if given != plain:
-            explanation = (
+        yield (
+            None
+            if given == plain
+            else Difference(
+                self.line_number,
                 f"the install block gives {shown_commands(given)}, "
-                f"where the plain build runs {shown_commands(plain)}"
+                f"where the plain build runs {shown_commands(plain)}",
             )
-            yield Difference(self.line_number, explanation)
-
-    def example_count(self) -> int:
-        """Returns how many examples the block holds: one."""
-        return 1
+        )
 
 
 class ShownBlock(NamedTuple):
@@ -521,13 +513,9 @@ class ShownBlock(NamedTuple):
 
     line_number: int
 
-    def run(self, workspace: Workspace) -> Iterator[Difference]:
-        """Runs nothing, and so yields nothing."""
+    def run(self, workspace: Workspace) -> Iterator[Difference | None]:
+        """Runs nothing, and so yields nothing: the block holds no example."""
         yield from ()
-
-    def example_count(self) -> int:
-        """Returns how many examples the block holds: none."""
-        return 0
 
 
 # A block of a README, whatever its kind.
@@ -670,33 +658,45 @@ def require_consumer(classified: Sequence[tuple[FencedBlock, Block]]) -> None:
 
 
 class Findings(NamedTuple):
-    """What running a README's examples found: how many examples it ran, each difference, and what
-    stopped the check, if something did."""
+    """What running a README's examples found: how many examples ran to their end, before the halt
+    if the check halted, and none if it halted before it ran one; each difference found; and the
+    halt, if there was one."""
 
-    examples: int
+    example_count: int
     differences: list[Difference]
     halt: Halt | None
 
 
-def run_readme(readme: Path, programs: Mapping[str, Path]) -> Findings:
-    """Runs every example of a README in a fresh workspace, with the executables of the programs
-    that its commands name."""
+def readme_blocks(readme: Path) -> list[Block]:
+    """Returns the blocks of a README, in order; halts on README text that the check cannot read,
+    and on a README without an install block or a consumer that its library section lists, builds
+    and runs."""
     root = readme.parent.absolute()
     fenced_blocks = fenced_blocks_in(readme_text(readme.read_bytes()), root)
     classified = [(fenced, block_of(fenced)) for fenced in fenced_blocks]
     require_install_block(classified)
     require_consumer(classified)
-    blocks = [block for _fenced, block in classified]
-    example_count = sum(block.example_count() for block in blocks)
-    with tempfile.TemporaryDirectory(prefix="readme-examples-") as directory:
-        workspace = Workspace(Path(directory), programs)
-        (workspace.directory / SOURCE_TREE).symlink_to(root, target_is_directory=True)
-        differences: list[Difference] = []
-        try:
+    return [block for _fenced, block in classified]
+
+
+def run_readme(readme: Path, programs: Mapping[str, Path]) -> Findings:
+    """Runs every example of a README in a fresh workspace, with the executables of the programs
+    that its commands name, until the check halts, if it does."""
+    example_count = 0
+    differences: list[Difference] = []
+    try:
+        blocks = readme_blocks(readme)
+        with tempfile.TemporaryDirectory(prefix="readme-examples-") as directory:
+            workspace = Workspace(Path(directory), programs)
+            root = readme.parent.absolute()
+            (workspace.directory / SOURCE_TREE).symlink_to(root, target_is_directory=True)
             for block in blocks:
-                differences.extend(block.run(workspace))
-        except Halt as halt:
-            return Findings(example_count, differences, halt)
+                for difference in block.run(workspace):
+                    example_count += 1
+                    if difference is not None:
+                        differences.append(difference)
+    except Halt as halt:
+        return Findings(example_count, differences, halt)
     return Findings(example_count, differences, None)
 
 
@@ -709,10 +709,7 @@ def main(arguments: Sequence[str]) -> int:
     options = parser.parse_args(arguments)
     readme: Path = options.readme
     programs = {"mkatoms": options.mkatoms.absolute(), "cmake": options.cmake.absolute()}
-    try:
-        findings = run_readme(readme, programs)
-    except Halt as halt:
-        findings = Findings(0, [], halt)
+    findings = run_readme(readme, programs)
     for difference in findings.differences:
         print(f"{readme.name}:{difference.line_number}: {difference.explanation}", file=sys.stderr)
     if findings.halt is not None:
@@ -721,7 +718,7 @@ def main(arguments: Sequence[str]) -> int:
         print(f"{readme.name}:{located} {findings.halt.reason}", file=sys.stderr)
     if findings.differences or findings.halt is not None:
         return 1
-    print(f"{readme.name}: {findings.examples} examples as shown")
+    print(f"{readme.name}: {findings.example_count} examples as shown")
     return 0
 
 
