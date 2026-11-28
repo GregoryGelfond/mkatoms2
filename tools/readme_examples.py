@@ -16,6 +16,19 @@ from typing import NamedTuple
 # The heading of the section that lists, builds and runs the library consumer.
 LIBRARY_SECTION = "Use as a library"
 
+# The heading of the section whose block gives the commands that build and install mkatoms.
+INSTALL_SECTION = "Installation"
+
+# The README's blocks that are shown and never run, each named by its section and its language.
+SHOWN_BLOCKS = frozenset({("Development", "sh"), ("Layout", "text")})
+
+# The language of a session's block, and that of a block of shell commands.
+SESSION_LANGUAGE = "console"
+SHELL_LANGUAGE = "sh"
+
+# The directory that holds the recorded cases.
+RECORDED_CASES = "tests/transcripts"
+
 # The name under which the workspace holds the mkatoms source tree.
 SOURCE_TREE = "mkatoms"
 
@@ -44,8 +57,14 @@ TRANSCRIPT_FILE = "output.txt"
 # A heading, and its text.
 HEADING = re.compile(r"#+ (.+)")
 
-# A link to a recorded case, and the case's directory.
-CASE_LINK = re.compile(r"\]\((tests/transcripts/[^/()\s]+/[^/()\s]+)/?\)")
+# A line that begins a fence of any kind, after any indentation: backticks or tildes.
+FENCE_LIKE = re.compile(r"\s*(`{3,}|~{3,})")
+
+# A link, and its target.
+LINK = re.compile(r"\]\(([^()\s]*)\)")
+
+# The target of a link to a recorded case: the case's directory.
+CASE_TARGET = re.compile(r"tests/transcripts/[^/()\s]+/[^/()\s]+/?")
 
 # The paragraph before a listing, which names its file in code font, and the file's name.
 LABEL = re.compile(r"`([^`]+)`:")
@@ -98,23 +117,55 @@ class Block(NamedTuple):
     case: Path | None
 
 
+def recorded_case_at(target: str, line_number: int, root: Path) -> Path:
+    """Returns the recorded case under root that a link's target names; refuses a target that
+    names none."""
+    if not CASE_TARGET.fullmatch(target):
+        explanation = f"a link into {RECORDED_CASES} that names no recorded case: {target}"
+        raise UnrunnableExample(line_number, explanation)
+    case = root / target.rstrip("/")
+    if not (case / TRANSCRIPT_FILE).is_file():
+        raise UnrunnableExample(line_number, f"{target} holds no recorded case")
+    return case
+
+
+def cases_linked_in(line: str, line_number: int, root: Path) -> list[Path]:
+    """Returns the recorded cases that the links of a line name, in order; refuses a link into the
+    recorded cases that names none."""
+    return [
+        recorded_case_at(target, line_number, root)
+        for target in LINK.findall(line)
+        if RECORDED_CASES in target and target.rstrip("/") != RECORDED_CASES
+    ]
+
+
 class Context(NamedTuple):
     """What a README's text has stated by a line outside its blocks: the section that the line lies
-    in, the recorded case named last, and the last line that is not blank."""
+    in, the recorded case linked last, the paragraph being read, and the paragraph before it."""
 
     section: str
     case: Path | None
-    last_text: str
+    paragraph: tuple[str, ...]
+    last_paragraph: tuple[str, ...]
 
-    def after(self, line: str, root: Path) -> "Context":
-        """Returns the context after a line, whose links name recorded cases under root."""
+    def after(self, line: str, line_number: int, root: Path) -> "Context":
+        """Returns the context after a line of text, whose links name recorded cases under root."""
         heading = HEADING.fullmatch(line)
-        cases = CASE_LINK.findall(line)
-        return Context(
-            section=heading[1] if heading else self.section,
-            case=root / cases[-1] if cases else self.case,
-            last_text=line if line.strip() else self.last_text,
+        if heading:
+            return Context(heading[1], self.case, (), ())
+        if not line.strip():
+            return self._replace(paragraph=(), last_paragraph=self.paragraph or self.last_paragraph)
+        cases = cases_linked_in(line, line_number, root)
+        return self._replace(
+            case=cases[-1] if cases else self.case, paragraph=(*self.paragraph, line)
         )
+
+    def label(self) -> str | None:
+        """Returns the file that the paragraph before a block names, if that paragraph is the file's
+        name in code font and a colon, and nothing else."""
+        paragraph = self.paragraph or self.last_paragraph
+        label = LABEL.fullmatch(paragraph[0]) if len(paragraph) == 1 else None
+        return label[1] if label else None
 
 
 def case_name(case: Path) -> str:
@@ -222,6 +273,10 @@ class Session(NamedTuple):
     commands: tuple[Command, ...]
     case: Path | None
 
+    def example_count(self) -> int:
+        """Returns how many examples the session holds: one for each command."""
+        return len(self.commands)
+
     def run(self, workspace: Workspace) -> list[Difference]:
         """Runs each command in turn, returning each that writes other than the README shows."""
         found: list[Difference] = []
@@ -251,6 +306,10 @@ class CaseListing(NamedTuple):
             return [Difference(self.line_number, f"{self.path.name} differs from its listing")]
         return []
 
+    def example_count(self) -> int:
+        """Returns how many examples the listing holds: one."""
+        return 1
+
 
 class ConsumerListing(NamedTuple):
     """A listing of a file of the library consumer: the line of its block, the file's name, and
@@ -266,6 +325,10 @@ class ConsumerListing(NamedTuple):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(self.text)
         return []
+
+    def example_count(self) -> int:
+        """Returns how many examples the listing holds: one."""
+        return 1
 
 
 class BuildCommand(NamedTuple):
@@ -286,41 +349,97 @@ class BuildCommand(NamedTuple):
         return []
 
 
-# An example of a README.
-Example = Session | CaseListing | ConsumerListing | BuildCommand
+class ConsumerBuild(NamedTuple):
+    """The block of commands that build the library consumer."""
+
+    commands: tuple[BuildCommand, ...]
+
+    def run(self, workspace: Workspace) -> list[Difference]:
+        """Runs each command in turn, returning the failure of each that fails."""
+        return [found for command in self.commands for found in command.run(workspace)]
+
+    def example_count(self) -> int:
+        """Returns how many examples the build holds: one for each command."""
+        return len(self.commands)
+
+
+class InstallBlock(NamedTuple):
+    """The block of commands that build and install mkatoms: the line its fence opens, and its
+    lines."""
+
+    line_number: int
+    lines: tuple[str, ...]
+
+    def run(self, workspace: Workspace) -> list[Difference]:
+        """Runs nothing, since the plain build runs these commands."""
+        return []
+
+    def example_count(self) -> int:
+        """Returns how many examples the block holds: none."""
+        return 0
+
+
+class ShownBlock(NamedTuple):
+    """A block that the README shows and that the check never runs: the line its fence opens."""
+
+    line_number: int
+
+    def run(self, workspace: Workspace) -> list[Difference]:
+        """Runs nothing."""
+        return []
+
+    def example_count(self) -> int:
+        """Returns how many examples the block holds: none."""
+        return 0
+
+
+# What a block of a README is.
+Example = Session | CaseListing | ConsumerListing | ConsumerBuild | InstallBlock | ShownBlock
 
 
 def block_lines(lines: Iterator[tuple[int, str]], opened: int) -> tuple[str, ...]:
-    """Takes from lines those of the block whose fence opens at a line, and its closing fence."""
+    """Takes from lines those of the block whose fence opens at a line, and its closing fence;
+    refuses an indented closing fence, and a block that is not closed."""
     taken: list[str] = []
-    for _line_number, line in lines:
+    for line_number, line in lines:
         if line == FENCE:
             return tuple(taken)
+        if line.lstrip() == FENCE:
+            raise UnrunnableExample(line_number, "a fence that is indented")
         taken.append(line)
     raise UnrunnableExample(opened, "the block is not closed")
+
+
+def text_line(line: str, line_number: int) -> str:
+    """Returns a line of text outside the blocks; refuses a fence that is indented or of tildes,
+    and a command outside a session."""
+    if FENCE_LIKE.match(line):
+        raise UnrunnableExample(line_number, "a fence that is indented or of tildes")
+    if line.startswith(PROMPT):
+        raise UnrunnableExample(line_number, "a command outside a session")
+    return line
 
 
 def blocks_in(readme: str, root: Path) -> list[Block]:
     """Returns the fenced blocks of a README, whose links name recorded cases under root."""
     lines = iter(enumerate(readme.splitlines(), start=1))
-    context = Context(section="", case=None, last_text="")
+    context = Context(section="", case=None, paragraph=(), last_paragraph=())
     blocks = []
     for line_number, line in lines:
         if not line.startswith(FENCE):
-            context = context.after(line, root)
+            context = context.after(text_line(line, line_number), line_number, root)
             continue
-        label = LABEL.fullmatch(context.last_text)
         blocks.append(
             Block(
                 line_number=line_number,
                 language=line.removeprefix(FENCE).strip(),
                 lines=block_lines(lines, line_number),
-                label=label[1] if label else None,
+                label=context.label(),
                 section=context.section,
                 case=context.case,
             )
         )
-        context = context._replace(last_text="")
+        context = context._replace(paragraph=(), last_paragraph=())
     return blocks
 
 
@@ -358,31 +477,51 @@ def consumer_listing(block: Block, name: str) -> ConsumerListing:
     return ConsumerListing(block.line_number, name, text_of(block))
 
 
-def examples_of(block: Block) -> list[Example]:
-    """Returns the examples that a block shows: a listing, a session, or, in the library section,
-    the commands that build the consumer; none for any other block."""
-    in_library = block.section == LIBRARY_SECTION
-    if block.label is not None:
-        listing = consumer_listing if in_library else case_listing
-        return [listing(block, block.label)]
-    if block.language == "console":
-        return [Session(commands_in(block), block.case)]
-    if block.language == "sh" and in_library:
-        return [
+def refuse_commands_outside_session(block: Block) -> None:
+    """Refuses a command, a line typed after the prompt, in a block other than a session's."""
+    if block.language == SESSION_LANGUAGE:
+        return
+    commands = [index for index, line in enumerate(block.lines) if line.startswith(PROMPT)]
+    if commands:
+        raise UnrunnableExample(block.line_number + 1 + commands[0], "a command outside a session")
+
+
+def build_of(block: Block) -> ConsumerBuild:
+    """Returns the consumer's build that a block gives, a command for each line that is not
+    blank."""
+    return ConsumerBuild(
+        tuple(
             BuildCommand(block.line_number + offset, line)
             for offset, line in enumerate(block.lines, start=1)
             if line.strip()
-        ]
-    return []
+        )
+    )
 
 
-def require_consumer(blocks: Sequence[Block]) -> None:
+def example_of(block: Block) -> Example:
+    """Returns what a block is: a listing, a session, the consumer's build, the install block or a
+    shown block; refuses any other block."""
+    refuse_commands_outside_session(block)
+    kind = (block.section, block.language)
+    if block.label is not None:
+        listing = consumer_listing if block.section == LIBRARY_SECTION else case_listing
+        return listing(block, block.label)
+    if block.language == SESSION_LANGUAGE:
+        return Session(commands_in(block), block.case)
+    if kind == (LIBRARY_SECTION, SHELL_LANGUAGE):
+        return build_of(block)
+    if kind == (INSTALL_SECTION, SHELL_LANGUAGE):
+        return InstallBlock(block.line_number, block.lines)
+    if kind in SHOWN_BLOCKS:
+        return ShownBlock(block.line_number)
+    explanation = f'a "{block.language}" block in "{block.section}" is no example and is not shown'
+    raise UnrunnableExample(block.line_number, explanation)
+
+
+def require_consumer(classified: Sequence[tuple[Block, Example]]) -> None:
     """Refuses a README whose library section does not list, build and run the consumer."""
-    library = [block for block in blocks if block.section == LIBRARY_SECTION]
-    lists = any(block.label is not None for block in library)
-    builds = any(block.language == "sh" and block.label is None for block in library)
-    runs = any(block.language == "console" for block in library)
-    if not (lists and builds and runs):
+    shown = {type(example) for block, example in classified if block.section == LIBRARY_SECTION}
+    if not {ConsumerListing, ConsumerBuild, Session} <= shown:
         raise UnrunnableExample(
             None, f'the section "{LIBRARY_SECTION}" does not list, build and run the consumer'
         )
@@ -399,15 +538,14 @@ def run_readme(readme: Path, programs: Mapping[str, Path]) -> Findings:
     """Runs every example of a README in a fresh workspace, with the executables of the programs
     that its commands name."""
     root = readme.parent.absolute()
-    blocks = blocks_in(readme.read_text(), root)
-    require_consumer(blocks)
-    examples = [example for block in blocks for example in examples_of(block)]
+    classified = [(block, example_of(block)) for block in blocks_in(readme.read_text(), root)]
+    require_consumer(classified)
+    examples = [example for _block, example in classified]
     with tempfile.TemporaryDirectory(prefix="readme-examples-") as directory:
         workspace = Workspace(Path(directory), programs)
         (workspace.directory / SOURCE_TREE).symlink_to(root, target_is_directory=True)
         differences = [found for example in examples for found in example.run(workspace)]
-    shown = (len(example.commands) if isinstance(example, Session) else 1 for example in examples)
-    return Findings(sum(shown), differences)
+    return Findings(sum(example.example_count() for example in examples), differences)
 
 
 def main(arguments: Sequence[str]) -> int:

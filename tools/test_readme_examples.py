@@ -154,10 +154,10 @@ def test_a_pipeline_on_a_recorded_case_without_a_command_fails(tmp_path: Path) -
     assert check(tmp_path, readme) == 1
 
 
-def test_a_pipeline_on_a_recorded_case_without_a_transcript_fails(tmp_path: Path) -> None:
+def test_a_link_to_a_recorded_case_without_a_transcript_fails(tmp_path: Path) -> None:
     record_case(tmp_path, "clingo/opt", "clingo program.lp", "")
     (tmp_path / "tests" / "transcripts" / "clingo" / "opt" / "output.txt").unlink()
-    readme = case_link("clingo/opt") + session("$ clingo program.lp | mkatoms") + CONSUMER
+    readme = case_link("clingo/opt") + CONSUMER
     assert check(tmp_path, readme) == 1
 
 
@@ -298,9 +298,9 @@ def test_a_build_command_that_fails_fails(tmp_path: Path) -> None:
     assert check(tmp_path, readme, cmake="exit 1\n") == 1
 
 
-def test_shell_commands_outside_the_library_section_are_not_run(tmp_path: Path) -> None:
+def test_the_install_block_is_not_run(tmp_path: Path) -> None:
     log = tmp_path / "commands.txt"
-    readme = "## Install\n\n```sh\ncmake --install build\n```\n" + CONSUMER
+    readme = "## Installation\n\n```sh\ncmake --install build\n```\n" + CONSUMER
     check(tmp_path, readme, cmake=f"{SILENT_BUILD}echo \"$*\" >> '{log}'\n")
     assert log.read_text() == "-B build\n"
 
@@ -352,3 +352,76 @@ def test_the_examples_run_as_shown_are_counted(
     )
     check(tmp_path, readme)
     assert capsys.readouterr().out == "README.md: 6 examples as shown\n"
+
+
+def test_an_indented_fence_fails(tmp_path: Path) -> None:
+    readme = "- an item\n\n  ```console\n  $ mkatoms --version\n  ```\n" + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_fence_of_tildes_fails(tmp_path: Path) -> None:
+    readme = "~~~console\n$ mkatoms --version\n~~~\n" + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_block_that_is_neither_an_example_nor_shown_fails(tmp_path: Path) -> None:
+    readme = "## Notes\n\n```text\nanything\n```\n" + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_shown_block_is_not_run(tmp_path: Path) -> None:
+    readme = "## Development\n\n```sh\nmkatoms --version\n```\n" + CONSUMER
+    assert check(tmp_path, readme, mkatoms="echo 'mkatoms 3.0.0'\n") == 0
+
+
+def test_a_command_in_a_block_other_than_a_session_fails(tmp_path: Path) -> None:
+    readme = "## Development\n\n```sh\n$ mkatoms --version\n```\n" + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_command_in_the_text_fails(tmp_path: Path) -> None:
+    readme = "$ mkatoms --version\n\n" + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_block_after_a_paragraph_that_names_its_file_among_other_words_fails(
+    tmp_path: Path,
+) -> None:
+    record_case(tmp_path, "clingo/opt", "clingo program.lp", "", {"program.lp": "a.\n"})
+    readme = case_link("clingo/opt") + "It solves `program.lp`:\n\n```clingo\nb.\n```\n" + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_files_name_that_ends_a_longer_paragraph_labels_no_listing(tmp_path: Path) -> None:
+    record_case(tmp_path, "clingo/opt", "clingo program.lp", "", {"program.lp": "a.\n"})
+    readme = case_link("clingo/opt") + "Its program,\n`program.lp`:\n\n```clingo\na.\n```\n"
+    assert check(tmp_path, readme + CONSUMER) == 1
+
+
+def test_a_labelled_session_in_the_library_section_does_not_run_the_consumer(
+    tmp_path: Path,
+) -> None:
+    readme = CONSUMER.replace("```console\n", "`run.txt`:\n\n```console\n")
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_link_to_a_file_of_a_recorded_case_fails(tmp_path: Path) -> None:
+    record_case(tmp_path, "clingo/opt", "clingo program.lp", "", {"program.lp": "a.\n"})
+    readme = "[its program](tests/transcripts/clingo/opt/program.lp)\n\n" + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_link_to_a_recorded_case_by_another_path_fails(tmp_path: Path) -> None:
+    record_case(tmp_path, "clingo/opt", "clingo program.lp", "")
+    readme = "[the case](./tests/transcripts/clingo/opt)\n\n" + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_link_to_a_recorded_case_that_does_not_exist_fails(tmp_path: Path) -> None:
+    readme = "[the case](tests/transcripts/clingo/missing)\n\n" + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_link_to_the_recorded_cases_passes(tmp_path: Path) -> None:
+    readme = "[the cases](tests/transcripts)\n\n" + CONSUMER
+    assert check(tmp_path, readme) == 0

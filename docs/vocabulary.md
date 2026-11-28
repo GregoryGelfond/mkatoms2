@@ -436,18 +436,27 @@ The registry of the names mkatoms uses: one concept, one name.
   other command line, it writes its usage and fails.
 - **README check** (`tools/readme_examples.py`, `pixi run readme-examples`): runs every example of
   the README, on the mkatoms of the clang debug build, and fails on any difference between what an
-  example writes and what the README shows. A **session**, a `console` block, holds commands typed
-  after `$ `, each followed by what it writes, its output and diagnostics in turn; `echo $?` writes
-  the exit status of the command before it. A command runs `mkatoms`, or a program at a path in the
-  workspace, with no environment but a home directory and the system's search path. A
-  **pipeline** pipes a solver command into that program, which reads the transcript of the
-  recorded case linked last before its session; the case must record that solver command. A
-  **listing**, a block after a paragraph that names its file in code font with a colon, shows a
-  file of the recorded case linked last before it, which must hold the listing; in the section
-  "Use as a library", it shows a file of the library consumer instead. That section's `sh` blocks
-  build the consumer, each line a command that must succeed. Every command runs in the
-  **workspace**, a scratch directory that holds the consumer's files and the source tree, as
-  `mkatoms`. The check fails unless that section lists, builds and runs the consumer.
+  example writes and what the README shows. Each fenced block, opened by three backticks at the
+  start of a line, is one of these, and any other block is refused:
+  - a **session**, a `console` block, which holds commands typed after `$ `, each followed by what
+    it writes, its output and diagnostics in turn; `echo $?` writes the exit status of the command
+    before it. A command runs `mkatoms`, `cmake` or a program at a path in the workspace, with no
+    environment but a home directory and the system's search path. A **pipeline** pipes a solver
+    command into that program, which reads the transcript of the recorded case linked last before
+    its session; the case must record that solver command.
+  - a **listing**, a block whose paragraph before it is a file's name in code font and a colon,
+    and nothing else. It shows a file of the recorded case linked last before it, which must hold
+    the listing, or, in the section "Use as a library", a file of the library consumer.
+  - the consumer's build, the `sh` block of that section, each line of which is a command that
+    must succeed;
+  - the **install block**, the `sh` block of the section "Installation";
+  - a block that the README shows and the check never runs: the `sh` block of "Development" and the
+    `text` block of "Layout".
+
+  Every command runs in the **workspace**, a scratch directory that holds the consumer's files and
+  the source tree, as `mkatoms`. The check fails unless that section lists, builds and runs the
+  consumer. It refuses, at its line, a `$ ` line outside a session, a fence that is indented or of
+  tildes, and a link into `tests/transcripts` that names no recorded case.
 - **transcript recorder** (`tools/record-transcripts.sh`): records the transcript of every case
   under `tests/transcripts` that has a command. It runs the command in the case's directory and
   keeps what the command prints on standard output, whatever status it exits with, as the case's
