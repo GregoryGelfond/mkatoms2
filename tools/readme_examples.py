@@ -71,8 +71,10 @@ PIPE = " | "
 # The search path of every command: the system's.
 SYSTEM_PATH = "/usr/bin:/bin"
 
-# The exit status that a shell gives a command whose program it cannot run.
-CANNOT_RUN = 127
+# The exit status of a command whose program does not exist, and of one whose program exists but
+# cannot be executed.
+NOT_FOUND = 127
+NOT_EXECUTABLE = 126
 
 # The most seconds that a command may run.
 COMMAND_SECONDS: float = 600
@@ -244,7 +246,8 @@ def words_of(typed: str, line_number: int) -> list[str]:
 def run_program(
     words: Sequence[str], given: bytes, line_number: int, workspace: Workspace
 ) -> Completion:
-    """Runs a program, given its words and its input, in the workspace, as a shell would."""
+    """Runs a program, given its words and its input, in the workspace; a program that does not
+    exist or cannot be executed writes its name and why, and exits NOT_FOUND or NOT_EXECUTABLE."""
     program = words[0]
     if program in workspace.programs:
         executable = workspace.programs[program]
@@ -268,8 +271,10 @@ def run_program(
     except subprocess.TimeoutExpired as failure:
         explanation = f"{program} runs past {COMMAND_SECONDS:g} seconds"
         raise UnrunnableExample(line_number, explanation) from failure
+    except FileNotFoundError as failure:
+        return Completion(f"{program}: {failure.strerror}\n".encode(), NOT_FOUND)
     except OSError as failure:
-        return Completion(f"{program}: {failure.strerror}\n".encode(), CANNOT_RUN)
+        return Completion(f"{program}: {failure.strerror}\n".encode(), NOT_EXECUTABLE)
     return Completion(ran.stdout, ran.returncode)
 
 

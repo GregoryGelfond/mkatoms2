@@ -239,12 +239,12 @@ def test_a_command_with_an_unclosed_quote_fails(tmp_path: Path) -> None:
     assert check(tmp_path, readme, mkatoms="true\n") == 1
 
 
-def test_a_command_whose_program_cannot_be_run_writes_why_as_a_shell_does(tmp_path: Path) -> None:
+def test_a_program_that_does_not_exist_writes_its_name_and_why(tmp_path: Path) -> None:
     readme = session("$ build/missing", "build/missing: No such file or directory") + CONSUMER
     assert check(tmp_path, readme) == 0
 
 
-def test_a_command_whose_program_cannot_be_run_exits_as_in_a_shell(tmp_path: Path) -> None:
+def test_a_program_that_does_not_exist_exits_127(tmp_path: Path) -> None:
     readme = (
         session("$ build/missing", "build/missing: No such file or directory", "$ echo $?", "127")
         + CONSUMER
@@ -563,3 +563,24 @@ def test_the_differences_of_earlier_examples_are_reported_with_an_unrunnable_one
     readme = session("$ mkatoms --version", "mkatoms 3.0.0") + session("$ true") + CONSUMER
     check(tmp_path, readme, mkatoms="echo 'mkatoms 2.20'\n")
     assert capsys.readouterr().err.startswith("README.md:2: mkatoms --version\n")
+
+
+# A library section whose consumer holds a file, tool, that cannot be executed.
+LIBRARY_WITH_A_TOOL = CONSUMER.replace(
+    "```console\n", "`tool`:\n\n```text\nanything\n```\n\n```console\n"
+)
+
+
+def test_a_program_that_cannot_be_executed_writes_its_name_and_why(tmp_path: Path) -> None:
+    readme = LIBRARY_WITH_A_TOOL.replace(
+        "$ build/consumer\n", "$ build/consumer\n$ ./tool\n./tool: Permission denied\n"
+    )
+    assert check(tmp_path, readme) == 0
+
+
+def test_a_program_that_cannot_be_executed_exits_126(tmp_path: Path) -> None:
+    readme = LIBRARY_WITH_A_TOOL.replace(
+        "$ build/consumer\n",
+        "$ build/consumer\n$ ./tool\n./tool: Permission denied\n$ echo $?\n126\n",
+    )
+    assert check(tmp_path, readme) == 0
