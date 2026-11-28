@@ -427,8 +427,10 @@ def test_a_block_of_a_kind_that_the_check_does_not_read_fails(tmp_path: Path) ->
 
 
 def test_a_shown_block_is_not_run(tmp_path: Path) -> None:
+    log = tmp_path / "invocations.txt"
     readme = "## Development\n\n```sh\nmkatoms --version\n```\n" + CONSUMER
-    assert check(tmp_path, readme, mkatoms="echo 'mkatoms 3.0.0'\n") == 0
+    passed = check(tmp_path, readme, mkatoms=f"echo \"$*\" >> '{log}'\n")
+    assert (passed, log.exists()) == (0, False)
 
 
 def test_a_command_in_a_block_other_than_a_session_fails(tmp_path: Path) -> None:
