@@ -178,7 +178,7 @@ The entries of an answer set (§5.2) are listed space-separated in the clingo fa
 | answer set | `Answer: N (Time: …)` or `Answer: N`, then one entry line; an enumeration's `Consequences: […]` lines and `Update: N (Time: …)` headers, refused `unsupported_mode` | as clingo | `Answer: N`, then one entry line | `{a, b}` | `{a, b}` |
 | empty answer set | an empty entry line | an empty entry line | an empty entry line | `{}` | `{}` |
 | assignments | — | `Assignment:`, then one line `x=1 y=3` | — | — | — |
-| cost | `Optimization: c₁ … cₖ`, highest priority first; `Progression : …`, skipped | `Cost: c`, for `&minimize`; clasp's `Optimization: …`, for a `#minimize` | `Optimization: …` | `COST w@l …`, highest level first | `COST w@l …`; its bounds, `COST LB: …` and `COST UB: …`, skipped |
+| cost | `Optimization: c₁ … cₖ`, highest priority first; `Progression : …`, skipped | `Cost: c`, for `&minimize`; clasp's `Optimization: …`, for a `#minimize`; `Progression : …`, skipped | `Optimization: …` | `COST w@l …`, highest level first; the bounds `COST LB: …` and `COST UB: …`, skipped, as WASP prints them, since a WASP transcript without its banner is read as DLV 2's | `COST w@l …`; its bounds, `COST LB: …` and `COST UB: …`, skipped |
 | optimum proven | `OPTIMUM FOUND` | `SATISFIABLE` after an exhaustive search: the `Models : N` statistic has no `+`; `OPTIMUM FOUND`, for a `#minimize` | `OPTIMUM FOUND`; `Optimum proved; …` after `INCOMPLETE: …` | `OPTIMUM` | `OPTIMUM` |
 | unsatisfiable | `UNSATISFIABLE` | `UNSATISFIABLE` | `UNSATISFIABLE` | `INCOHERENT` | `INCOHERENT` |
 | other conclusions | `SATISFIABLE`, `UNKNOWN` | `SATISFIABLE`, `UNKNOWN` | `SATISFIABLE`; `INCOMPLETE: …`, read as unknown | none: a satisfiable run just ends | none |
