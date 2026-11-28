@@ -17,7 +17,8 @@ struct Assignment {
     friend bool operator==(const Assignment &, const Assignment &) = default;
 };
 
-// Replaces assignments with those of an assignment line, each viewing it; a refusal leaves none.
+// Replaces assignments with those of an assignment line, each referring to it; a refusal
+// leaves none.
 [[nodiscard]] std::expected<void, LineRefusalKind>
 split_assignments(std::string_view line, std::vector<Assignment> &assignments);
 

@@ -74,7 +74,7 @@ TEST_CASE("assignments outlive the line they were read from") {
     CHECK(assignments_of(answer_set) == std::vector<Assignment>{{"x", "1"}, {"q(\"a b\")", "-7"}});
 }
 
-TEST_CASE("a copy's entries view the copy's own storage") {
+TEST_CASE("a copy's entries refer to the copy's own storage") {
     AnswerSet original = with_entries("a b");
     const AnswerSet copy = original;
     original.clear();

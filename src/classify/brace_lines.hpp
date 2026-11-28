@@ -19,7 +19,7 @@ namespace mkatoms {
 // Classifies the lines the DLV family prints: answer sets between braces, costs and conclusions.
 class BraceLines {
   public:
-    // Returns a line's event or refuses a misplaced line; an Entries event views the line.
+    // Returns a line's event or refuses a misplaced line; an Entries event refers to the line.
     [[nodiscard]] Classification classify(std::string_view line);
 
     // Returns satisfiable if answer sets were listed without a conclusion, and otherwise none.

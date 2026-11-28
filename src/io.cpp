@@ -24,7 +24,7 @@ namespace {
 
 #ifdef __clang__
 #pragma clang diagnostic push
-// The call to fwrite passes a view's own data and size.
+// The call to fwrite passes a std::string_view's own data and size.
 #pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
 #endif
 

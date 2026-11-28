@@ -1,4 +1,4 @@
-// Compiled by clang with -verify: each marked view must draw its diagnostic, and nothing else may.
+// Compiled by clang with -verify: each marked line must draw its diagnostic, and nothing else may.
 #include "mkatoms/answer_set.hpp"
 #include "mkatoms/cost.hpp"
 
@@ -14,8 +14,8 @@ mkatoms::Cost temporary_cost() { return *mkatoms::Cost::positional("1 0"); }
 // Returns an answer set that lives only as a temporary.
 mkatoms::AnswerSet temporary_answer_set() { return mkatoms::AnswerSet{}; }
 
-// Keeps views of temporaries past their end, each of which clang must diagnose.
-[[maybe_unused]] void keep_views_of_temporaries() {
+// Keeps values that refer to temporaries that have ended, each of which clang must diagnose.
+[[maybe_unused]] void refer_to_ended_temporaries() {
     // expected-warning@+1 {{will be destroyed at the end of the full-expression}}
     const std::span<const std::int64_t> weights = temporary_cost().weights();
     // expected-warning@+1 {{will be destroyed at the end of the full-expression}}

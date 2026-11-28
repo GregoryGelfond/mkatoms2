@@ -7,9 +7,11 @@ The registry of the names mkatoms uses: one concept, one name.
   return that no newline follows is part of its line.
 - **blank line**: an empty line. A transcript's **first non-blank line** picks its classifier.
 - **line number**: a line's position in the transcript, counting from 1.
+- **refers to**: a value refers to what it reads when it holds no copy of it, so the value is valid
+  only while the owner of what it reads lives.
 - **line reader** (`LineReader`): reads a transcript's lines from a byte source, whatever their
-  length. A line it returns views the reader until the next call, and its line number is how many
-  lines it has returned.
+  length. A line it returns refers to the reader until the next call, and its line number is how
+  many lines it has returned.
 - **byte source** (`ByteSource`): gives the bytes of a transcript, a read at a time, and reads none
   only at the end of the input. A **file source** (`FileSource`) gives those of a C stream, such as
   standard input, as they arrive: each read returns the bytes the stream has ready. Its read is an
@@ -144,8 +146,8 @@ The registry of the names mkatoms uses: one concept, one name.
   if it is positional. Costs of one shape compare by their weights; costs of different shapes are
   unordered.
 - **answer set** (`AnswerSet`): entries, plus assignments where the solver prints them, plus a cost
-  where reported. It owns the text its entries and assignments view, so it can be copied, moved
-  and reused.
+  where reported. It owns the text that its entries and assignments refer to, so it can be copied,
+  moved and reused.
 - **assembler** (`Assembler`): turns a transcript's events into answer sets, emits those its
   selection keeps, and states the run's status. One assembler serves every solver. It holds the
   open answer set and at most one candidate.
@@ -153,9 +155,9 @@ The registry of the names mkatoms uses: one concept, one name.
   opens one, and so does an entry line that no header announced, such as a brace line. It
   **completes** when the next event shows that nothing more belongs to it: the next opening, a
   conclusion, a statistic of the search or of optimisation, a postamble line, or the end of the
-  transcript. It holds copies of its entry and assignment lines, since events only view their line.
-  An entry line that opens one first completes the answer set before it, and is then copied and
-  checked, so a malformed one is refused after that answer set is complete.
+  transcript. It holds copies of its entry and assignment lines, since events only refer to their
+  line. An entry line that opens one first completes the answer set before it, and is then copied
+  and checked, so a malformed one is refused after that answer set is complete.
 - **emit**: to pass a completed answer set to an **answer sink** (`AnswerSink`), which renders it.
   The selection decides which answer sets are emitted, and when.
 - **candidate**: the costed answer set with the best cost so far, not yet emitted.
@@ -383,9 +385,9 @@ The registry of the names mkatoms uses: one concept, one name.
   alone).
 - **warnings check** (`tools/warnings.sh`, `pixi run warnings`): configures every preset that the
   machine offers, each in an empty build directory, builds every target of its default build and,
-  where it is defined, the **lifetime check** (`lifetime_bound_check`), which compiles views kept
-  past their answer set or cost under clang's `-verify`, and fails on any line of CMake's, the
-  compiler's or the linker's output that warns, or on a build that fails.
+  where it is defined, the **lifetime check** (`lifetime_bound_check`), which compiles under clang's
+  `-verify` values that refer to an answer set or a cost after it ends, and fails on any line of
+  CMake's, the compiler's or the linker's output that warns, or on a build that fails.
 - **seed run** (`pixi run fuzz-seeds`): the fuzz target run once on each of its seeds, without
   fuzzing.
 - **gate** (`tools/gate.sh`, `pixi run gate`): runs every check, the cheap ones first, then lists

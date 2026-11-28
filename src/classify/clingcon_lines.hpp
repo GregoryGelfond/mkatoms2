@@ -14,7 +14,8 @@ namespace mkatoms {
 // Classifies clingcon's output lines: clasp's, with each answer set's assignments and cost.
 class ClingconLines : public clingo_family::EndGivesNoEvent {
   public:
-    // Returns a line's event or refuses a misplaced line; Entries and Assignments view the line.
+    // Returns a line's event or refuses a misplaced line; an Entries or Assignments event refers
+    // to the line.
     [[nodiscard]] Classification classify(std::string_view line);
 
   private:

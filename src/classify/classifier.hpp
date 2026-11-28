@@ -26,7 +26,8 @@ class Classifier {
     // Returns the solver whose lines this classifier reads.
     [[nodiscard]] Solver solver() const noexcept;
 
-    // Returns a line's event or refuses a misplaced line; Entries and Assignments view the line.
+    // Returns a line's event or refuses a misplaced line; an Entries or Assignments event refers
+    // to the line.
     [[nodiscard]] Classification classify(std::string_view line);
 
     // Returns the event the end of the transcript gives, if it gives one.

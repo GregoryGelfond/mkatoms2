@@ -78,11 +78,12 @@ catch_discover_tests(
     PROPERTIES TIMEOUT 60
                ENVIRONMENT_MODIFICATION "ASAN_OPTIONS=string_append::alloc_dealloc_mismatch=0")
 
-# clang verifies that views outliving an answer set or a cost are diagnosed; g++ has no such check.
+# clang verifies that values referring to an answer set or a cost after it ends are diagnosed; g++
+# has no such check.
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
     add_library(lifetime_bound_check OBJECT EXCLUDE_FROM_ALL lifetime_bound_check.cpp)
     target_link_libraries(lifetime_bound_check PRIVATE mkatoms)
     target_compile_options(lifetime_bound_check PRIVATE -Xclang -verify)
-    add_test(NAME "a view outliving its answer set or cost is diagnosed"
+    add_test(NAME "a value that refers to an answer set or a cost after it ends is diagnosed"
              COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}" --target lifetime_bound_check)
 endif()

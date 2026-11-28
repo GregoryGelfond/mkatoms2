@@ -45,7 +45,7 @@ class AnswerSink {
   public:
     virtual ~AnswerSink();
 
-    // Takes an emitted answer set, which it may view only during the call.
+    // Takes an emitted answer set, which it may refer to only during the call.
     [[nodiscard]] virtual std::expected<void, AssemblyFailure>
     accept(const AnswerSet &answer_set) = 0;
 

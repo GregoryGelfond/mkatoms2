@@ -20,7 +20,7 @@ namespace mkatoms {
 // Classifies the lines that clasp's text output prints for a clasp-based solver.
 class ClaspLines : public clingo_family::EndGivesNoEvent {
   public:
-    // Returns a line's event or refuses a misplaced line; an Entries event views the line.
+    // Returns a line's event or refuses a misplaced line; an Entries event refers to the line.
     [[nodiscard]] Classification classify(std::string_view line);
 
   private:

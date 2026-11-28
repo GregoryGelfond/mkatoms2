@@ -17,7 +17,7 @@ namespace mkatoms {
 // Classifies zetesis's output lines.
 class ZetesisLines : public clingo_family::EndGivesNoEvent {
   public:
-    // Returns a line's event or refuses a misplaced line; an Entries event views the line.
+    // Returns a line's event or refuses a misplaced line; an Entries event refers to the line.
     [[nodiscard]] Classification classify(std::string_view line);
 
   private:

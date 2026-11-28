@@ -36,19 +36,20 @@ class AnswerSet {
 #ifdef __clang__
 #if __has_warning("-Wlifetime-safety-lifetimebound-violation")
 #pragma clang diagnostic push
-    // clang cannot trace a transform view back to its object, so it reports a false violation here.
+    // clang cannot trace a std::ranges::transform_view back to its object, so it reports a false
+    // violation here.
 #pragma clang diagnostic ignored "-Wlifetime-safety-lifetimebound-violation"
 #endif
 #endif
 
-    // Returns the entries in the order reported, viewing this answer set's storage.
+    // Returns the entries in the order reported, referring to this answer set's storage.
     [[nodiscard]] auto entries() const MKATOMS_LIFETIME_BOUND {
         return entry_spans_ | std::views::transform([this](const EntrySpan &span) {
                    return Entry{.text = text_of(entry_line_, span.text), .kind = span.kind};
                });
     }
 
-    // Returns the assignments in the order reported, viewing this answer set's storage.
+    // Returns the assignments in the order reported, referring to this answer set's storage.
     [[nodiscard]] auto assignments() const MKATOMS_LIFETIME_BOUND {
         return assignment_spans_ | std::views::transform([this](const AssignmentSpan &span) {
                    return Assignment{.variable = text_of(assignment_line_, span.variable),
@@ -84,7 +85,7 @@ class AnswerSet {
         Span value;
     };
 
-    // Returns where part, a view into line, lies in it.
+    // Returns where part lies in line, the text it refers to.
     [[nodiscard]] static Span span_in(const std::string &line, std::string_view part) noexcept;
 
     // Returns the text that span covers in line.
