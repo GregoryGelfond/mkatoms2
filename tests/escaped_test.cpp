@@ -108,7 +108,7 @@ TEST_CASE("a lone 0xC3 at the end is written as an escape") {
     CHECK(escaped("a\xC3") == R"(a\xc3)");
 }
 
-TEST_CASE("a character cut off by the end of its view is written as an escape per byte") {
+TEST_CASE("a cut-short character is written as escapes, though bytes after the text complete it") {
     constexpr std::string_view no_break_space = "\xC2\xA0"; // U+00A0
     CHECK(escaped(no_break_space.substr(0, 1)) == R"(\xc2)");
 }
