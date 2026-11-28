@@ -90,7 +90,8 @@ given permission to redistribute it.
   - Analysis tools: lizard 1.26 and PMD 7.19.
   - Mull 0.39.1 for LLVM 23, which is not on conda-forge. It comes from its GitHub release, pinned
     by checksum. That release has an LLVM 23 build for macOS arm64 only, so mutation testing runs on
-    macOS arm64.
+    macOS arm64. Its compiler plugin links Homebrew's LLVM, so the mutation preset builds with
+    Homebrew's clang 23.1, whose version the preset checks.
 - **A plain source build.**
   - `cmake -B build`, `cmake --build build` and `cmake --install build` build and install the
     `mkatoms` command.
@@ -357,13 +358,13 @@ concept, one name.
 
 ### 6.2 Classifiers
 
-There is one classifier per output protocol: clasp's (clingo and clasp), clingcon's, zetesis's, and
-the brace format that DLV 2 and WASP share. Each solver is one row of a single table, which names
-its name, its banner and the protocol it prints. Every lookup reads that table, including the solver
-named on the command line and the classifier a banner picks. So a new solver that prints a known
-protocol is one enumerator and one row, and a new protocol is one more classifier. Every classifier
-declares the event, if any, that the end of the transcript gives. Each classifier maps a line,
-together with its small expected-line state, to exactly one event or a refusal.
+There is one classifier per output protocol: clasp's, which clingo prints, clingcon's, zetesis's,
+and the brace format that DLV 2 and WASP share. Each solver is one row of a single table, which
+names its name, its banner and the protocol it prints. Every lookup reads that table, including the
+solver named on the command line and the classifier a banner picks. So a new solver that prints a
+known protocol is one enumerator and one row, and a new protocol is one more classifier. Every
+classifier declares the event, if any, that the end of the transcript gives. Each classifier maps a
+line, together with its small expected-line state, to exactly one event or a refusal.
 
 The state records only what the protocol fixes. In the clingo family, the line after `Answer:` is
 the entry line even when it is empty, and the line after `Assignment:` is the assignments line.
@@ -489,7 +490,7 @@ Data goes to standard output, and diagnostics to standard error. Exit statuses:
 | status | meaning |
 |---|---|
 | 0 | conclusive run, rendered |
-| 1 | inconclusive run: no conclusion, `UNKNOWN`, truncated input, or optimality unproven. What was established is rendered, and a diagnostic names what is missing. |
+| 1 | inconclusive run: no conclusion, `UNKNOWN`, truncated input, a search cut short, or optimality unproven. What was established is rendered, and a diagnostic names what is missing. |
 | 2 | usage error |
 | 3 | input refused, with the line number, kind and an excerpt. Some refusals come after output has been written: a run found at its end to be in an unsupported mode (§5.4), or a shown term met under `-a`. The status then means that output must not be trusted. A refusal raised at the end of input is reported at the input's last line. A malformed line is refused once the answer set before it is complete, which that line shows, as a header shows it. A diagnostic writes what it quotes with every byte that is neither printable ASCII nor part of a well-formed UTF-8 character at or above U+00A0 shown as `\xHH`, so input cannot drive the terminal. The bytes of a bidirectional formatting character (U+061C, U+200E, U+200F, U+202A–U+202E, U+2066–U+2069) are shown as `\xHH` too, so input cannot reorder how an excerpt displays. |
 | 4 | I/O failure, or memory exhausted: `mkatoms: out of memory` rather than an abort |
@@ -502,15 +503,18 @@ The surface comprises:
 - the solver enumeration;
 - the options: the solver, if one is named, the selection, and the view options: the form, the
   wrapping (the meta-model) and the marker;
-- validated `Entry` (atom or shown term) and `Assignment`, `Cost`, `AnswerSet`, `Conclusion`, and a
-  typed `Refusal`;
+- validated `Entry` (atom or shown term) and `Assignment`, `Cost`, `AnswerSet`, the run's `Status`,
+  `Outcome` and `Report`, and a typed `Refusal`;
 - the escaped form in which a diagnostic writes text it quotes (§6.6), so that the binary quotes
   through the library;
 - one streaming entry point, from a byte source and options to an emitted sequence plus an outcome,
   with errors as values; and
 - the views, as functions from (answer set, K, options) to bytes.
 
-There are no exceptions across the API boundary and no third-party types in it.
+mkatoms reports its own failures as values. The only exception that the library throws is
+`std::bad_alloc`, and it passes on what a caller's byte source or sink throws; the command turns
+`std::bad_alloc` into exit status 4 without allocating (§6.6). No third-party type appears in the
+API.
 
 ### 6.8 Command line
 
@@ -585,8 +589,10 @@ It follows GNU conventions:
 
 - **Test-first.** Each behaviour starts as a failing test, seen to fail for the expected reason.
   Then the smallest change that passes it, then refactoring with the behaviour pinned.
-- **Recorded cases.** For each solver and case, the recorded output is paired with the expected
-  rendering under each option set. The cases:
+- **Recorded cases.** Each recorded case holds a solver's output, and the output and exit status
+  expected of mkatoms under each selection (`expected-optimal.txt`, `expected-all.txt`,
+  `expected-status`, `expected-status-all`). A case that a solver printed also holds its program
+  and its command; a synthetic case, whose output is written by hand, holds neither. The cases:
   - ordinary enumeration;
   - the empty answer set;
   - unsatisfiable;
@@ -638,8 +644,8 @@ It follows GNU conventions:
   preset, `test`, `gate`, `fuzz`, `mutate`, `crap`, `dup`, `bench`, `format`. Mull is fetched by a
   task into the pixi environment, its checksum checked, and it is never committed.
 - **CMake presets.**
-  - `clang-libcxx-{debug,release,asan,coverage,fuzz}`;
-  - `gcc-libstdcxx-{debug,release}`, plus `gcc-libstdcxx-asan` where supported.
+  - `clang-libcxx-{debug,release,asan,coverage,fuzz,mutation}`;
+  - `gcc-libstdcxx-{debug,release,asan}`.
   - `CMAKE_EXPORT_COMPILE_COMMANDS` is on, for clangd.
 - **Warnings**, fatal on both compilers.
   - clang: `-Weverything -Werror`, with each exclusion named and its reason written beside it. For
@@ -667,21 +673,24 @@ It follows GNU conventions:
 
 ```
 mkatoms/
-  CMakeLists.txt  CMakePresets.json  pixi.toml  pixi.lock  .clang-format  .clang-tidy  .gitignore
+  CMakeLists.txt  CMakePresets.json  pixi.toml  pixi.lock  mull.yml  ruff.toml
+  .clang-format  .clang-tidy  .clangd  .gitattributes  .gitignore
+  cmake/                 the warning flags and the fetched test libraries
   include/mkatoms/…      public headers
   src/…                  library
   app/main.cpp           the command
   tests/…                unit, property, recorded-case and differential tests
-  tests/transcripts/<solver>/<case>.txt   (+ expected renderings)
-  fuzz/  bench/  tools/  (tools/: the CRAP lever and the like, tested)
+  tests/transcripts/<solver>/<case>/   a recorded case; synthetic/ holds those written by hand
+  fuzz/  bench/  tools/  (tools/: the gate and its checks, such as the CRAP score)
   original/mkatoms-2.20.tar.gz   unmodified; original/README.md: provenance, credit, permission, licence status
   docs/design/mkatoms.md  docs/vocabulary.md  docs/security/threat-model.md
   README.md  CONTRIBUTING.md  CHANGELOG.md  SECURITY.md  LICENSE
 ```
 
-- **Original archive.** `original/mkatoms-2.20.tar.gz` is made from an ASKLab Subversion checkout at
-  revision 4914, whose files are identical to the repository's pristine copies. Its checksum is
-  recorded in `original/README.md`.
+- **Original archive.** `original/mkatoms-2.20.tar.gz` is made from a working copy of
+  `MKAtoms/trunk` from the ASKLab Subversion repository at revision 4913, with `mkatoms.c` at
+  revision 4914, the commit of release 2.20; each of its files is identical to its pristine copy.
+  Its checksum is recorded in `original/README.md`.
 - **Family files.** The repository reads as one family with its sibling projects, so the family
   files match their siblings' current versions. The siblings are the public repositories
   `GregoryGelfond/morphe` and `GregoryGelfond/keryx`. In the README:
