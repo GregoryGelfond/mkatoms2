@@ -127,9 +127,8 @@ The registry of the names mkatoms uses: one concept, one name.
     - **shown term** (`EntryKind::shown_term`): any other term, such as an integer (`-3`
       included), a string, a tuple, `#inf` or `#sup`.
 - **entry line**: the line that lists an answer set's entries. In the clingo family it is the line
-  after the answer header, even when empty; the DLV family prints it between braces, as in
-  `{a, b}`. Splitting one (`split_entries`) gives its entries, joined by its separator, each
-  referring to the line.
+  after the answer header, even when empty; the DLV family prints it between braces, as in `{a, b}`.
+  Splitting one at its separator (`split_entries`) gives its entries, each referring to the line.
 - **brace line**: an entry line between braces, as the DLV family prints it, such as `{a, b}`.
 - **assignment line**: the line that lists an answer set's clingcon assignments, after the header
   `Assignment:`, even when empty. Splitting one (`split_assignments`) gives its assignments, each
@@ -148,10 +147,10 @@ The registry of the names mkatoms uses: one concept, one name.
 - **cost** (`Cost`): weights by priority (`weights`), compared from the highest priority down, a
   lower cost being better. clingo's is positional (`Cost::positional`), as in `Optimization: 1 0`,
   highest priority first; the DLV family's is levelled (`Cost::levelled`), each weight tagged with
-  its level, as in `COST 1@2 0@1`, a higher level being a higher priority. A cost's **shape** is
-  its levels, if it is levelled, or its number of weights, if it is positional; `same_shape` tells
-  whether two costs have one. Costs of one shape compare by their weights; costs of different
-  shapes are unordered.
+  its level, as in `COST 1@2 0@1`, a higher level being a higher priority. A cost's **shape** is its
+  levels, if it is levelled, or its number of weights, if it is positional; `same_shape` tells
+  whether two costs have the same shape. Costs of one shape compare by their weights; costs of
+  different shapes are unordered.
 - **answer set** (`AnswerSet`): entries (`entries`), plus assignments where the solver prints them
   (`assignments`), plus a cost where reported (`cost`). It owns the text that its entries and
   assignments refer to, so it can be copied, moved and reused. Its entries and its assignments are
@@ -421,9 +420,9 @@ The registry of the names mkatoms uses: one concept, one name.
   it builds Release. The script makes one in a scratch directory with the system compiler and a
   cleared environment, fails if its configure fetched anything or it installed another
   configuration than Release, and runs the recorded-case check on the mkatoms it installs.
-- **recorded case**: a case of `tests/transcripts`, a directory named for its solver and itself,
-  as in `clingo/optn`, that holds a transcript (`output.txt`) and the output
-  (`expected-optimal.txt`, `expected-all.txt`) and status (`expected-status`,
+- **recorded case**: a case of `tests/transcripts`, a directory of its own under the directory of
+  its solver or of `synthetic`, as in `clingo/optn`, that holds a transcript (`output.txt`) and the
+  output (`expected-optimal.txt`, `expected-all.txt`) and status (`expected-status`,
   `expected-status-all`) that mkatoms gives it under each selection. A case that a solver printed
   also holds the program (`program.lp`) and the solver command that solved it (`command`); a
   **synthetic case**, under `synthetic`, is written by hand and holds neither.
