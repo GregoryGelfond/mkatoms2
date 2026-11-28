@@ -423,7 +423,11 @@ The registry of the names mkatoms uses: one concept, one name.
 - **recorded case**: a case of `tests/transcripts`, a directory of its own under the directory of
   its solver or of `synthetic`, as in `clingo/optn`, that holds a transcript (`output.txt`) and the
   output (`expected-optimal.txt`, `expected-all.txt`) and status (`expected-status`,
-  `expected-status-all`) that mkatoms gives it under each selection. A case that a solver printed
+  `expected-status-all`) that mkatoms gives it under each selection, with its solver named where it
+  has one. A case whose reading by recognition, with no solver named, differs from that reading also
+  holds the status of its reading by recognition under each selection (`expected-status-recognised`,
+  `expected-status-all-recognised`) and, where that reading writes any, its output
+  (`expected-optimal-recognised.txt`, `expected-all-recognised.txt`). A case that a solver printed
   also holds the program (`program.lp`) and the solver command that solved it (`command`); a
   **synthetic case**, under `synthetic`, is written by hand and holds neither.
 - **recorded-case check** (`tools/check-recorded-cases.sh`): runs a given mkatoms on the

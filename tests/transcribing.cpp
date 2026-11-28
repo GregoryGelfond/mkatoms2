@@ -75,8 +75,8 @@ std::vector<std::string> recorded_cases() {
     return cases;
 }
 
-bool is_recorded_without_a_preamble(std::string_view recorded_case) {
-    return recorded_case == "clingo/verbosity-0";
+bool holds_recognised_expectations(std::string_view recorded_case) {
+    return std::filesystem::exists(recorded_file_path(recorded_case, "expected-status-recognised"));
 }
 
 std::optional<mkatoms::Solver> recorded_solver(std::string_view recorded_case) {

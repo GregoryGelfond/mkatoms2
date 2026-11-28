@@ -601,8 +601,12 @@ It follows GNU conventions:
   Then the smallest change that passes it, then refactoring with the behaviour pinned.
 - **Recorded cases.** Each recorded case holds a transcript (`output.txt`), and the output and exit
   status expected of mkatoms under each selection (`expected-optimal.txt`, `expected-all.txt`,
-  `expected-status`, `expected-status-all`). A case that a solver printed also holds its program and
-  its command; a synthetic case, whose output is written by hand, holds neither. The cases:
+  `expected-status`, `expected-status-all`), with its solver named where it has one. A case whose
+  reading by recognition, with no solver named, differs from that reading also holds its status
+  under each selection (`expected-status-recognised`, `expected-status-all-recognised`) and, where
+  it writes any, its output (`expected-optimal-recognised.txt`, `expected-all-recognised.txt`). A
+  case that a solver printed also holds its program and its command; a synthetic case, whose output
+  is written by hand, holds neither. The cases:
   - ordinary enumeration;
   - the empty answer set;
   - unsatisfiable;

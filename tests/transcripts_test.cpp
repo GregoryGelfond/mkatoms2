@@ -15,6 +15,7 @@
 #include <array>
 #include <cstddef>
 #include <expected>
+#include <filesystem>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -33,16 +34,23 @@ struct Expectation {
     Selection selection;
     std::string_view output_file;
     std::string_view status_file;
+    std::string_view recognised_output_file;
+    std::string_view recognised_status_file;
 };
 
-// The expectations of every recorded case, one for each selection.
+// The expectations of every recorded case, one for each selection: of its reading with its solver
+// named, and the files that hold those of its reading by recognition where it differs.
 constexpr std::array expectations{
     Expectation{.selection = Selection::optimal,
                 .output_file = "expected-optimal.txt",
-                .status_file = "expected-status"},
+                .status_file = "expected-status",
+                .recognised_output_file = "expected-optimal-recognised.txt",
+                .recognised_status_file = "expected-status-recognised"},
     Expectation{.selection = Selection::every_reported,
                 .output_file = "expected-all.txt",
-                .status_file = "expected-status-all"},
+                .status_file = "expected-status-all",
+                .recognised_output_file = "expected-all-recognised.txt",
+                .recognised_status_file = "expected-status-all-recognised"},
 };
 
 // A read size that splits most lines of a transcript across reads.
@@ -125,6 +133,15 @@ std::string result_text(const std::expected<mkatoms::Report, mkatoms::Failure> &
     return "I/O failure: " + mkatoms::describe(std::get<mkatoms::IoFailure>(result.error()));
 }
 
+// Returns the output that a file of a recorded case holds, which is none where the case holds no
+// such file.
+std::string recorded_output(std::string_view recorded_case, std::string_view name) {
+    if (!std::filesystem::exists(recorded_file_path(recorded_case, name))) {
+        return {};
+    }
+    return recorded_file(recorded_case, name);
+}
+
 // Returns the first line of a text, without its newline.
 std::string first_line(const std::string &text) { return text.substr(0, text.find('\n')); }
 
@@ -152,9 +169,11 @@ TEST_CASE("each recorded transcript is read as expected") {
                   first_line(recorded_file(recorded_case, expectation.status_file)));
             const Reading recognised =
                 reading_of(recorded_case, {.selection = expectation.selection});
-            if (is_recorded_without_a_preamble(recorded_case)) {
-                CHECK(recognised.output.empty());
-                CHECK(recognised.result == "refused unrecognised_input 1");
+            if (holds_recognised_expectations(recorded_case)) {
+                CHECK(recognised.output ==
+                      recorded_output(recorded_case, expectation.recognised_output_file));
+                CHECK(recognised.result ==
+                      first_line(recorded_file(recorded_case, expectation.recognised_status_file)));
             } else {
                 CHECK(recognised.output == named.output);
                 CHECK(recognised.result == named.result);
