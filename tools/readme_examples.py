@@ -257,7 +257,9 @@ def run_program(
     words: Sequence[str], given: bytes, line_number: int, workspace: Workspace
 ) -> Completion:
     """Runs a program, given its words and its input, in the workspace; a program that does not
-    exist or cannot be executed writes its name and why, and exits NOT_FOUND or NOT_EXECUTABLE."""
+    exist writes its name and why and exits NOT_FOUND, and one that exists but cannot be executed,
+    a script whose interpreter is missing among them, writes its name, that it cannot be executed,
+    and why, and exits NOT_EXECUTABLE."""
     program = words[0]
     if program in workspace.programs:
         executable = workspace.programs[program]
@@ -281,10 +283,11 @@ def run_program(
     except subprocess.TimeoutExpired as failure:
         explanation = f"{program} runs past {COMMAND_SECONDS:g} seconds"
         raise Halt(line_number, explanation) from failure
-    except FileNotFoundError as failure:
-        return Completion(f"{program}: {failure.strerror}\n".encode(), NOT_FOUND)
     except OSError as failure:
-        return Completion(f"{program}: {failure.strerror}\n".encode(), NOT_EXECUTABLE)
+        if not executable.exists():
+            return Completion(f"{program}: {failure.strerror}\n".encode(), NOT_FOUND)
+        explanation = f"{program}: cannot be executed: {failure.strerror}\n"
+        return Completion(explanation.encode(), NOT_EXECUTABLE)
     return Completion(ran.stdout, ran.returncode)
 
 

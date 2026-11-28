@@ -442,10 +442,11 @@ The registry of the names mkatoms uses: one concept, one name.
     it writes, its output and diagnostics in turn; `echo $?` writes the exit status of the command
     before it. A command runs `mkatoms`, `cmake` or a program at a path in the workspace, with no
     environment but a home directory and the system's search path; a program that does not exist
-    writes its name and why and exits 127, and one that cannot be executed does so and exits 126. A
-    **pipeline** pipes a solver command into that program, which reads the transcript of the
-    recorded case linked last before its session, in a heading as in other text; the case must
-    record that solver command.
+    writes its name and why and exits 127, and one that exists but cannot be executed, a script
+    whose interpreter is missing among them, writes its name, that it cannot be executed, and why,
+    and exits 126. A **pipeline** pipes a solver command into that program, which reads the
+    transcript of the recorded case linked last before its session, in a heading as in other text;
+    the case must record that solver command.
   - a **listing**, a block whose paragraph before it is a file's name in code font and a colon,
     and nothing else. It shows a file of the recorded case linked last before it, which must hold
     the listing, or, in the section "Use as a library", a file of the library consumer.

@@ -650,9 +650,12 @@ LIBRARY_WITH_A_TOOL = CONSUMER.replace(
 )
 
 
-def test_a_program_that_cannot_be_executed_writes_its_name_and_why(tmp_path: Path) -> None:
+def test_a_program_that_cannot_be_executed_writes_its_name_that_it_cannot_and_why(
+    tmp_path: Path,
+) -> None:
     readme = LIBRARY_WITH_A_TOOL.replace(
-        "$ build/consumer\n", "$ build/consumer\n$ ./tool\n./tool: Permission denied\n"
+        "$ build/consumer\n",
+        "$ build/consumer\n$ ./tool\n./tool: cannot be executed: Permission denied\n",
     )
     assert check(tmp_path, readme) == 0
 
@@ -660,6 +663,24 @@ def test_a_program_that_cannot_be_executed_writes_its_name_and_why(tmp_path: Pat
 def test_a_program_that_cannot_be_executed_exits_126(tmp_path: Path) -> None:
     readme = LIBRARY_WITH_A_TOOL.replace(
         "$ build/consumer\n",
-        "$ build/consumer\n$ ./tool\n./tool: Permission denied\n$ echo $?\n126\n",
+        "$ build/consumer\n$ ./tool\n./tool: cannot be executed: Permission denied\n"
+        "$ echo $?\n126\n",
     )
     assert check(tmp_path, readme) == 0
+
+
+# A CMake that also builds, as build/tool, a script whose interpreter does not exist.
+BUILD_WITH_A_MISSING_INTERPRETER = (
+    SILENT_BUILD + "printf '#!/nonexistent/interpreter\\n' > build/tool && chmod +x build/tool\n"
+)
+
+
+def test_a_script_whose_interpreter_is_missing_cannot_be_executed_and_exits_126(
+    tmp_path: Path,
+) -> None:
+    readme = CONSUMER.replace(
+        "$ build/consumer\n",
+        "$ build/consumer\n$ build/tool\n"
+        "build/tool: cannot be executed: No such file or directory\n$ echo $?\n126\n",
+    )
+    assert check(tmp_path, readme, cmake=BUILD_WITH_A_MISSING_INTERPRETER) == 0
