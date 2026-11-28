@@ -412,6 +412,9 @@ in(2).
 %%endmodel
 ```
 
+The design of record, [`docs/design/mkatoms.md`](docs/design/mkatoms.md), describes the library's
+surface in its §6.7.
+
 ## Development
 
 The CMake presets make development builds, which switch on what a plain build never needs: every
@@ -441,11 +444,12 @@ tests/transcripts/  the recorded cases
 fuzz/  bench/       the fuzz target and the benchmarks
 tools/              the gate, its checks and the transcript recorder
 original/           mkatoms 2.20, unmodified
-docs/               the vocabulary
+docs/               the design of record and the vocabulary
 ```
 
 ## Documentation
 
+- [`docs/design/mkatoms.md`](docs/design/mkatoms.md), the design of record.
 - [`docs/vocabulary.md`](docs/vocabulary.md), the registry of the names mkatoms uses.
 
 ## Credit
