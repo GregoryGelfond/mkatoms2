@@ -619,6 +619,7 @@ It follows GNU conventions:
   - unsatisfiable;
   - every optimisation mode in §5.3;
   - `UNKNOWN` and truncated runs;
+  - runs that end with no conclusion;
   - runs cut short: interrupted, or under a model limit;
   - each unsupported mode of §5.4: refused, or, for a known limit, read as §5.4 says;
   - strings with spaces, commas and escaped quotes;
