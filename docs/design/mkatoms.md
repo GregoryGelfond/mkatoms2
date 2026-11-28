@@ -111,8 +111,8 @@ given permission to redistribute it.
   a set of g++'s, all fatal. No warning of any kind anywhere in the build (compiler, linker or
   CMake, including the third-party test libraries), checked by the gate from a clean build. A
   strict, curated static analyser. Clean under AddressSanitizer and UndefinedBehaviorSanitizer. pixi
-  holds the clang toolchain and the tools, project-scoped; the g++ presets and the mutation preset
-  build with Homebrew's g++ 16 and LLVM 23.
+  holds the clang toolchain and the tools, project-scoped, and on Linux x86_64 g++ as well; on macOS
+  arm64, the g++ presets and the mutation preset build with Homebrew's g++ 16 and LLVM 23.
 - **Dependencies.** The library and the binary depend on the C++ standard library alone, with one
   platform exception: reading a stream's bytes as they arrive uses POSIX `read` and `fileno`, in the
   file source only, because standard C++ has no read that returns before its buffer fills. A
@@ -609,10 +609,11 @@ It follows GNU conventions:
   - strong negation, and negative integers;
   - shown terms (`#show t : body.`);
   - clingcon assignments with costs.
-- **Differential against 2.20.** 2.20, built from the archive, serves as an oracle exactly where it
-  is correct, for the formats it reads: clasp's, and the brace format that DLV 2 and WASP share.
-  Each recorded case is compared under each option set for which 2.20 reads the run right, the
-  meta-model up to the index base. The known differences in §7 are excluded by name, per option set.
+- **Differential against 2.20.** mkatoms is compared with 2.20, built from the archive, exactly
+  where 2.20 is correct, for the formats it reads: clasp's, and the brace format that DLV 2 and WASP
+  share. Each recorded case is compared under each option set for which 2.20 reads the run right,
+  the meta-model up to the index base. The known differences in §7 are excluded by name, per option
+  set.
 - **Properties (RapidCheck).**
   - Splitting a rendered list of generated well-formed entries returns the list, for both
     separators. The generated entries include atoms, shown terms, strings, nesting, strong negation
@@ -646,14 +647,15 @@ It follows GNU conventions:
 
 ## 10. Toolchain and build
 
-- **pixi.** `pixi.toml` and `pixi.lock` carry the toolchains of §3. Each task that tests, measures
-  or fuzzes configures and builds its own preset: `test-clang` and `test-gcc`, which `test` runs in
-  turn; `test-asan` and `test-gcc-asan`; `bench-clang` and `bench-gcc`, which `bench` runs in turn;
-  and `fuzz` and `fuzz-seeds`. The others are `format`, which applies clang-format's layout, and the
-  checks: `format-check`, `dup`, `tidy`, `lint-py`, `type-py`, `test-py`, `coverage`, `crap`,
-  `warnings`, `plain-build` and `readme-examples`. `gate` runs the checks, both suites, both
-  sanitizer suites and `fuzz-seeds` in turn, and on macOS arm64 it runs `fetch-mull` first, which
-  fetches Mull into the pixi environment, its checksum checked, and `mutate` last. Mull is never
+- **pixi.** `pixi.toml` and `pixi.lock` carry the toolchains of §3. Each test, bench and fuzz task
+  configures and builds its own preset, then runs its tests, benchmarks or fuzz target:
+  `test-clang`, `test-gcc`, `test-asan`, `test-gcc-asan`, `bench-clang`, `bench-gcc`, `fuzz` and
+  `fuzz-seeds`. `test` runs `test-clang` and then `test-gcc`, and `bench` runs `bench-clang` and
+  then `bench-gcc`. `format` applies clang-format's layout. The checks are `format-check`, `dup`,
+  `tidy`, `lint-py`, `type-py`, `test-py`, `coverage`, `crap`, `warnings`, `plain-build` and
+  `readme-examples`. `gate` runs the checks, the four suites and `fuzz-seeds`, one at a time, and
+  stops at the first that fails; on macOS arm64 it runs `fetch-mull` first, which downloads Mull,
+  checks it by SHA-256 and unpacks it into the pixi environment, and `mutate` last. Mull is never
   committed.
 - **CMake presets.**
   - `clang-libcxx-{debug,release,asan,coverage,fuzz,mutation}`;
