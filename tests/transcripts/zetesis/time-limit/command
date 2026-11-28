@@ -1,0 +1,1 @@
+zetesis solve --all --threads 1 --time-limit 1 program.lp

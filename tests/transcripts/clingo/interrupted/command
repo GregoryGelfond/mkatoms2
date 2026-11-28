@@ -1,0 +1,2 @@
+(sleep 1; kill -INT $$) &
+exec clingo -n 0 program.lp
