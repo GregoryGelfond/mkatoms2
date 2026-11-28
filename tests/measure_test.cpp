@@ -22,7 +22,7 @@ constexpr std::string_view usage = "usage: sh bench/measure.sh BUILD-DIRECTORY\n
 
 // The programs that the measurement script runs, as their paths in a build directory.
 constexpr std::array<std::string_view, 4> programs_run{
-    "mkatoms", "tests/oracle/mkatoms220", "bench/stages_bench", "bench/generate_transcript"};
+    "mkatoms", "tests/mkatoms220/mkatoms220", "bench/stages_bench", "bench/generate_transcript"};
 
 // Runs the measurement script with arguments, as the shell spells them.
 Run run_measurement_script(const std::string &arguments) {

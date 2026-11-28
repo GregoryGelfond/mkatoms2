@@ -14,7 +14,7 @@ fail_with_usage() {
 [ "$#" -eq 1 ] || fail_with_usage
 build=$1
 mkatoms=$build/mkatoms
-original=$build/tests/oracle/mkatoms220
+original=$build/tests/mkatoms220/mkatoms220
 stages_bench=$build/bench/stages_bench
 generate_transcript=$build/bench/generate_transcript
 for program in "$mkatoms" "$original" "$stages_bench" "$generate_transcript"; do

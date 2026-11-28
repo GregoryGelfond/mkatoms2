@@ -1,4 +1,4 @@
-# mkatoms 2.20, built from its unmodified archive as the oracle that mkatoms is compared with.
+# mkatoms 2.20, built from its unmodified archive.
 enable_language(C)
 
 set(original_archive "${PROJECT_SOURCE_DIR}/original/mkatoms-2.20.tar.gz")

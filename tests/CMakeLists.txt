@@ -1,7 +1,7 @@
 include("${PROJECT_SOURCE_DIR}/cmake/test-dependencies.cmake")
 include(Catch)
 
-add_subdirectory(oracle)
+add_subdirectory(mkatoms220)
 
 # The byte sources and sinks that stand in for streams.
 add_library(streaming STATIC streaming.cpp)
