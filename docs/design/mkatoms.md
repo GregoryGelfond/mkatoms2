@@ -279,7 +279,10 @@ do not transcribe answer sets:
   `Consequences` statistics, which clasp prints in no other mode. Its estimates then look like
   answer sets until the postamble.
 - a satisfiable conclusion (`SATISFIABLE`, `OPTIMUM FOUND` or `OPTIMUM`) with no answer set reported
-  before it, as `clingo --quiet=2` and `-V0` print. Writing "no models found" for it would be false.
+  before it. `clingo --quiet=2` prints its conclusion so. `clingo -V0` prints no banner and no
+  answer header, so, with `--solver clingo`, its entry lines read as preamble, and its conclusion as
+  one with no answer set before it; without `--solver`, its first line names no solver (§6.5).
+  Writing "no models found" for it would be false.
 - a `--quiet` level that withholds clasp's cost line from some answer sets of an optimisation run,
   or their entry lines. Otherwise clasp prints `Optimization:` with every answer set of such a run.
   So an `Optimization:` line in the protocol region is refused after an answer set printed without
@@ -303,6 +306,9 @@ Three more protect the selection of optima, so they are refused under the defaul
 - two cost lines for one answer set, as clingcon prints for an `&minimize` beside a `#minimize`. The
   run does not rank the two objectives.
 
+Under `-x` nothing is selected (§6.3): every reported answer set is written as reported, and none of
+these three modes that protect the selection of optima is refused.
+
 Three modes are refused only as unrecognised lines, or not at all:
 - clasp's verbosity above 1 adds timing lines to the preamble, which are skipped, and progress
   lines to the protocol region, which are refused as unrecognised;
@@ -314,8 +320,7 @@ Three modes are refused only as unrecognised lines, or not at all:
   reads as stopped at its limit. This is a known limit.
 
 By the time a refusal is recognised, output may have been written, and the exit status (§6.6) says
-not to trust it. Under `-x` nothing is selected (§6.3): every reported answer set is written as
-reported, and none of those three is refused.
+not to trust it.
 
 ## 6. Architecture
 
