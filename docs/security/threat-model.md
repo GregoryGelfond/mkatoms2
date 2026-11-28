@@ -42,15 +42,18 @@ There is no other: no file, no process, no environment variable, no network.
 **Threat.** A transcript that drives allocation without bound: one endless line, endless answer
 sets, or an endless optimisation.
 
-**Mitigation.** Memory is the longest line plus the open answer set and at most one candidate
-(§8).
+**Mitigation.** Memory is the line reader's buffer, which holds the longest line and at most an I/O
+chunk more; the open answer set and at most one candidate; and the output gathered and not yet
+written, less than an I/O chunk and one rendered answer set (§8).
 - The line reader reads at most an I/O chunk at a time (`include/mkatoms/io.hpp:33`,
   `src/io.cpp:175`) and drops the bytes of the lines it has returned before each read
   (`src/io.cpp:164–168`).
 - The assembler holds the open answer set and one candidate, and swaps their storage rather than
   keeping a superseded one (`src/assembler.cpp:245–254`).
 - Transcription writes the rendered output once an I/O chunk of it has gathered
-  (`src/transcribe.cpp:81–87`), and before each read of its input (`src/transcribe.cpp:104–106`).
+  (`src/transcribe.cpp:81–87`), and before each read of its input (`src/transcribe.cpp:104–106`),
+  so what it holds unwritten (`src/transcribe.cpp:91`) stays below an I/O chunk and one rendered
+  answer set.
 - Exhausted memory is diagnosed, not an abort: the command catches `std::bad_alloc` and writes
   `mkatoms: out of memory`, prepared before the run so that writing it allocates nothing, and exits
   4 (`app/command.cpp:31`, `app/command.cpp:155–158`).
@@ -167,11 +170,15 @@ write passed over in silence.
 
 **Mitigation.** A read that a signal interrupts is repeated (`src/io.cpp:76–88`). A failure to read
 or write is an I/O failure with the C library's error number (`include/mkatoms/io.hpp:19–27`),
-which the command diagnoses and ends with exit status 4 (`app/command.cpp:127–130`).
+which the command diagnoses and ends with exit status 4 (`app/command.cpp:127–130`). A write to a
+pipe whose reader has closed it is the exception: no code of the library or the command handles
+the signal SIGPIPE, so it ends the process at once, as it ends most commands, with no diagnostic
+and without exit status 4.
 
 **Checks.** `tests/io_test.cpp:205` ("a read that a signal interrupts is repeated"),
-`tests/cli_test.cpp:168` ("an input that cannot be read exits 4 with its diagnostic") and
-`tests/cli_test.cpp:175`.
+`tests/cli_test.cpp:168` ("an input that cannot be read exits 4 with its diagnostic"),
+`tests/cli_test.cpp:175`, and `tests/cli_test.cpp:182` ("a closed downstream pipe ends the run
+without diagnostics").
 
 ### 4.9 Output that a later refusal voids
 
