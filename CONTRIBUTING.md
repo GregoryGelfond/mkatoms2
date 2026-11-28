@@ -44,9 +44,11 @@ better model has been looked for; the compiler is never silenced.
 
 Documentation is held to the same standard as code: it must be intelligible without access to
 private working records, and it can never lie. Keep development notes, session logs, per-person
-tooling and machine-local paths out of the tree. The README check runs every example of the README,
-and fails on one that writes other than the README shows, and on a command, a fence or a link to a
-recorded case that it cannot read.
+tooling and machine-local paths out of the tree. The README check runs every example of the README.
+It fails on one that writes other than the README shows; on a command, a fence or HTML that begins a
+line outside the fenced blocks, or a cell of a table row, once indentation, block quotes and list
+markers are set aside; and on a mention of the recorded cases other than a link to them or to one of
+them.
 
 ## Build
 

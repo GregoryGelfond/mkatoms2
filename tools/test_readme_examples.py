@@ -526,19 +526,75 @@ def test_a_case_linked_in_a_heading_is_the_case_the_next_pipeline_reads(tmp_path
     assert check(tmp_path, readme) == 0
 
 
-def test_a_session_in_an_indented_code_block_fails(tmp_path: Path) -> None:
+def halt_line(tmp_path: Path, readme: str, capsys: pytest.CaptureFixture[str]) -> str:
+    """Runs the check on a README whose mkatoms prints its version, and returns the start of what it
+    writes to standard error, up to its first space: the README's name and the line it halts at."""
+    assert check(tmp_path, readme, mkatoms="echo 'mkatoms 3.0.0'\n") == 1
+    return capsys.readouterr().err.split(" ", 1)[0]
+
+
+def test_a_session_in_an_indented_code_block_fails_at_its_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     readme = "It prints its version:\n\n    $ mkatoms --version\n    mkatoms 2.20\n\n" + CONSUMER
-    assert check(tmp_path, readme, mkatoms="echo 'mkatoms 3.0.0'\n") == 1
+    assert halt_line(tmp_path, readme, capsys) == "README.md:3:"
 
 
-def test_a_fenced_session_in_a_block_quote_fails(tmp_path: Path) -> None:
-    readme = "> ```console\n> $ mkatoms --version\n> mkatoms 2.20\n> ```\n\n" + CONSUMER
-    assert check(tmp_path, readme, mkatoms="echo 'mkatoms 3.0.0'\n") == 1
+def test_a_fenced_session_in_a_block_quote_fails_at_its_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    readme = "A note.\n\n> ```console\n> $ mkatoms --version\n> mkatoms 2.20\n> ```\n\n" + CONSUMER
+    assert halt_line(tmp_path, readme, capsys) == "README.md:3:"
 
 
-def test_an_unfenced_session_in_a_block_quote_fails(tmp_path: Path) -> None:
-    readme = "> $ mkatoms --version\n> mkatoms 2.20\n\n" + CONSUMER
-    assert check(tmp_path, readme, mkatoms="echo 'mkatoms 3.0.0'\n") == 1
+def test_an_unfenced_session_in_a_block_quote_fails_at_its_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    readme = "A note.\n\n> $ mkatoms --version\n> mkatoms 2.20\n\n" + CONSUMER
+    assert halt_line(tmp_path, readme, capsys) == "README.md:3:"
+
+
+def test_a_command_after_a_list_marker_fails_at_its_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    readme = "Its version:\n\n1. $ mkatoms --version\n   mkatoms 2.20\n\n" + CONSUMER
+    assert halt_line(tmp_path, readme, capsys) == "README.md:3:"
+
+
+def test_a_fence_opened_after_a_list_marker_fails_at_its_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    readme = "Its version:\n\n- ```console\n  $ mkatoms --version\n  ```\n\n" + CONSUMER
+    assert halt_line(tmp_path, readme, capsys) == "README.md:3:"
+
+
+def test_a_command_in_a_table_cell_fails_at_its_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    readme = "| runs | prints |\n|---|---|\n| $ mkatoms --version | mkatoms 2.20 |\n\n" + CONSUMER
+    assert halt_line(tmp_path, readme, capsys) == "README.md:3:"
+
+
+def test_a_command_in_a_cell_of_a_row_without_its_outer_pipes_fails_at_its_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    readme = "runs | prints\n--- | ---\nmkatoms 3.0.0 | $ mkatoms --version\n\n" + CONSUMER
+    assert halt_line(tmp_path, readme, capsys) == "README.md:3:"
+
+
+def test_html_fails_at_its_line(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    readme = "Its version:\n\n<p>$ mkatoms --version</p>\n\n" + CONSUMER
+    assert halt_line(tmp_path, readme, capsys) == "README.md:3:"
+
+
+def test_a_table_whose_cells_hold_no_command_passes(tmp_path: Path) -> None:
+    readme = "| runs | prints |\n|---|---|\n| `mkatoms --version` | `a \\| b` |\n\n" + CONSUMER
+    assert check(tmp_path, readme) == 0
+
+
+def test_a_list_whose_items_hold_no_command_passes(tmp_path: Path) -> None:
+    readme = "- one item\n  * another, with a dollar: $5\n3) a third\n\n" + CONSUMER
+    assert check(tmp_path, readme) == 0
 
 
 def test_an_install_block_passes_though_the_plain_builds_directory_prefix_and_jobs_differ(

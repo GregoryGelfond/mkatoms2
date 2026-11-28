@@ -89,9 +89,16 @@ HEADING = re.compile(r"#+ (.+)")
 # What begins a fence of either kind: backticks or tildes.
 FENCE_OPENINGS = (FENCE, "~~~")
 
-# What is set aside before a line of text is read for a command or a fence: its indentation, and
-# the markers of a block quote.
-QUOTING = " \t>"
+# What is set aside, as many times as it occurs, before a line of text is read for a command, a
+# fence or HTML: indentation, a block quote's ">", and a list item's marker, "-", "*" or "+", or
+# digits and "." or ")", followed by a space or a tab.
+CONTAINER_MARKERS = re.compile(r"\A(?:[ \t]|>|[-*+](?=[ \t])|\d+[.)](?=[ \t]))*")
+
+# What begins HTML, which the check does not read.
+HTML_OPENING = "<"
+
+# What divides a line into the cells of a table row, unless it is escaped as "\\|".
+CELL_SEPARATOR = re.compile(r"(?<!\\)\|")
 
 # A link written [text](target), with no title, and its target.
 LINK = re.compile(r"\[[^\]]*\]\(([^()\s]*)\)")
@@ -537,14 +544,29 @@ def block_lines(lines: Iterator[tuple[int, str]], opened: int) -> tuple[str, ...
     raise Halt(opened, "the block is not closed")
 
 
-def text_line(line: str, line_number: int) -> str:
-    """Returns a line of text outside the fenced blocks; fails on one whose text, its indentation
-    and any block quote's markers set aside, begins a fence or a command."""
-    text = line.lstrip(QUOTING)
-    if text.startswith(FENCE_OPENINGS):
-        raise Halt(line_number, "a fence that is indented, quoted or of tildes")
-    if text.startswith(PROMPT):
+def contained_text(text: str) -> str:
+    """Returns text without the containers that it begins with: its indentation, a block quote's
+    markers and a list item's markers, as many times as they occur."""
+    return CONTAINER_MARKERS.sub("", text, count=1)
+
+
+def require_no_command(text: str, line_number: int) -> None:
+    """Fails, at a line, on text that begins a fence, a command or HTML once its containers are set
+    aside."""
+    contained = contained_text(text)
+    if contained.startswith(FENCE_OPENINGS):
+        raise Halt(line_number, "a fence that is indented, quoted, listed, in a table or of tildes")
+    if contained.startswith(PROMPT):
         raise Halt(line_number, "a command outside a session")
+    if contained.startswith(HTML_OPENING):
+        raise Halt(line_number, "HTML, which the check does not read")
+
+
+def text_line(line: str, line_number: int) -> str:
+    """Returns a line of text outside the fenced blocks; fails on one whose text, its containers set
+    aside, begins a fence, a command or HTML, as on one with a cell of a table row that does."""
+    for cell in CELL_SEPARATOR.split(line):
+        require_no_command(cell, line_number)
     return line
 
 
