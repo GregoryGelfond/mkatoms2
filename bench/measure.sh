@@ -34,15 +34,20 @@ peak_memory() {
 }
 
 # Prints the throughput in MB/s of the command that hyperfine's export of its timings names, on a
-# transcript of a size in bytes: the size over 10^6 times the command's mean wall-clock time.
+# transcript of a size in bytes: the size over 10^6 times the command's mean wall-clock time. Fails,
+# with a diagnostic, on an export that gives no positive mean time in seconds for the command.
 throughput() {
     python3 -c '
 import json, sys
-export, name, size = sys.argv[1], sys.argv[2], int(sys.argv[3])
-result = next(each for each in json.load(open(export))["results"] if each["name"] == name)
-seconds = result["summary"]["time_wall_clock"]
-assert seconds["unit"] == "second", seconds["unit"]
-mean = seconds["mean"]
+timings, name, size = sys.argv[1], sys.argv[2], int(sys.argv[3])
+try:
+    results = json.load(open(timings))["results"]
+    seconds = next(each["summary"]["time_wall_clock"] for each in results if each["name"] == name)
+    mean = seconds["mean"] if seconds["unit"] == "second" else 0
+except (KeyError, TypeError, StopIteration, ValueError):
+    mean = 0
+if not isinstance(mean, (int, float)) or mean <= 0:
+    sys.exit(f"hyperfine\x27s export gives no positive mean time in seconds for {name}")
 print(f"{size / (1e6 * mean):.1f}")
 ' "$1" "$2" "$3"
 }
@@ -78,8 +83,8 @@ for measured in "many-small 1000000" "one-huge 1000000" "strings 100000" "optimi
     hyperfine --shell=none --warmup 1 --min-runs 3 --input "$transcript" --export-json "$timings" \
         --command-name "mkatoms $1" "$mkatoms" \
         --command-name "mkatoms 2.20 $1" "$original"
-    echo "mkatoms: $(throughput "$timings" "mkatoms $1" "$size") MB/s, \
-$(peak_memory "$mkatoms" "$transcript")"
-    echo "mkatoms 2.20: $(throughput "$timings" "mkatoms 2.20 $1" "$size") MB/s, \
-$(peak_memory "$original" "$transcript")"
+    mkatoms_throughput=$(throughput "$timings" "mkatoms $1" "$size")
+    original_throughput=$(throughput "$timings" "mkatoms 2.20 $1" "$size")
+    echo "mkatoms: $mkatoms_throughput MB/s, $(peak_memory "$mkatoms" "$transcript")"
+    echo "mkatoms 2.20: $original_throughput MB/s, $(peak_memory "$original" "$transcript")"
 done
