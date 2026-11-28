@@ -44,8 +44,9 @@ better model has been looked for; the compiler is never silenced.
 
 Documentation is held to the same standard as code: it must be intelligible without access to
 private working records, and it can never lie. Keep development notes, session logs, per-person
-tooling and machine-local paths out of the tree. Every example in the README is produced by running
-it, so the README cannot drift from the binary.
+tooling and machine-local paths out of the tree. The README check runs every example of the README,
+and fails on one that writes other than the README shows, and on a command, a fence or a link to a
+recorded case that it cannot read.
 
 ## Build
 

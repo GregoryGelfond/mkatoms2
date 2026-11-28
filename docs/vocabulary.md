@@ -459,12 +459,13 @@ The registry of the names mkatoms uses: one concept, one name.
   Every command runs in the **workspace**, a scratch directory that holds the consumer's files and
   the source tree, as `mkatoms`. A consumer's file and a program's path must lie in the workspace
   itself, and not through the source tree. The check fails unless the README shows an install block,
-  and its library section lists, builds and runs the consumer. It fails, at its line, on a `$ ` line
-  outside a session, a fence that is indented or of tildes, a mention of `tests/transcripts`, in a
-  heading, a link's title or a reference definition as elsewhere, other than a link written
-  `[text](target)` to it or to a recorded case, a command that runs for more than 600 seconds, and a
-  line of the README, a recorded case's file or a session's output that is not UTF-8. Each
-  difference found before an example that it cannot run is reported with it.
+  and its library section lists, builds and runs the consumer. It fails, at its line, on a line
+  outside the blocks whose text, its indentation and any block quote's `>` markers set aside, begins
+  with `$ `, three backticks or `~~~`; on a block whose closing fence is indented; on a mention of
+  `tests/transcripts`, in a heading, a link's title or a reference definition as elsewhere, other
+  than a link written `[text](target)` to it or to a recorded case; on a command that runs for more
+  than 600 seconds; and on a line of the README, a recorded case's file or a session's output that
+  is not UTF-8. Each difference found before an example that it cannot run is reported with it.
 - **transcript recorder** (`tools/record-transcripts.sh`): records the transcript of every case
   under `tests/transcripts` that has a command. It runs the command in the case's directory and
   keeps what the command prints on standard output, whatever status it exits with, as the case's

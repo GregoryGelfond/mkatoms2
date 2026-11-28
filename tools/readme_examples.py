@@ -86,8 +86,12 @@ TRANSCRIPT_FILE = "output.txt"
 # A heading, and its text.
 HEADING = re.compile(r"#+ (.+)")
 
-# A line that begins a fence of any kind, after any indentation: backticks or tildes.
-FENCE_LIKE = re.compile(r"\s*(`{3,}|~{3,})")
+# What begins a fence of either kind: backticks or tildes.
+FENCE_OPENINGS = (FENCE, "~~~")
+
+# What is set aside before a line of text is read for a command or a fence: its indentation, and
+# the markers of a block quote.
+QUOTING = " \t>"
 
 # A link written [text](target), with no title, and its target.
 LINK = re.compile(r"\[[^\]]*\]\(([^()\s]*)\)")
@@ -548,11 +552,12 @@ def block_lines(lines: Iterator[tuple[int, str]], opened: int) -> tuple[str, ...
 
 
 def text_line(line: str, line_number: int) -> str:
-    """Returns a line of text outside the blocks; fails on a fence that is indented or of tildes,
-    and on a command outside a session."""
-    if FENCE_LIKE.match(line):
-        raise UnrunnableExample(line_number, "a fence that is indented or of tildes")
-    if line.startswith(PROMPT):
+    """Returns a line of text outside the blocks; fails on one whose text, its indentation and any
+    block quote's markers set aside, begins a fence or a command."""
+    text = line.lstrip(QUOTING)
+    if text.startswith(FENCE_OPENINGS):
+        raise UnrunnableExample(line_number, "a fence that is indented, quoted or of tildes")
+    if text.startswith(PROMPT):
         raise UnrunnableExample(line_number, "a command outside a session")
     return line
 

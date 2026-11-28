@@ -500,6 +500,21 @@ def test_a_case_linked_in_a_heading_is_the_case_the_next_pipeline_reads(tmp_path
     assert check(tmp_path, readme) == 0
 
 
+def test_a_session_in_an_indented_code_block_fails(tmp_path: Path) -> None:
+    readme = "It prints its version:\n\n    $ mkatoms --version\n    mkatoms 2.20\n\n" + CONSUMER
+    assert check(tmp_path, readme, mkatoms="echo 'mkatoms 3.0.0'\n") == 1
+
+
+def test_a_fenced_session_in_a_block_quote_fails(tmp_path: Path) -> None:
+    readme = "> ```console\n> $ mkatoms --version\n> mkatoms 2.20\n> ```\n\n" + CONSUMER
+    assert check(tmp_path, readme, mkatoms="echo 'mkatoms 3.0.0'\n") == 1
+
+
+def test_an_unfenced_session_in_a_block_quote_fails(tmp_path: Path) -> None:
+    readme = "> $ mkatoms --version\n> mkatoms 2.20\n\n" + CONSUMER
+    assert check(tmp_path, readme, mkatoms="echo 'mkatoms 3.0.0'\n") == 1
+
+
 def test_an_install_block_passes_though_the_plain_builds_directory_prefix_and_jobs_differ(
     tmp_path: Path,
 ) -> None:
