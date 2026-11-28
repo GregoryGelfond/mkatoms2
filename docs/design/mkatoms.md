@@ -175,7 +175,7 @@ The entries of an answer set (§5.2) are listed space-separated in the clingo fa
 | | clingo 5.8 | clingcon 5.2 | zetesis 0.8 | DLV 2.1.2 | WASP 2.0 |
 |---|---|---|---|---|---|
 | preamble | `clingo version 5.8.2`, `Reading from …`, `Solving...` | `clingcon version 5.2.1`, `Reading from …`, `Solving...` | `zetesis 0.8.0 \| …`, `Backend: …` | `DLV 2.1.2`, blank line | `WASP 2.0`, blank line |
-| answer set | `Answer: N (Time: …)` or `Answer: N`, then one entry line | as clingo | `Answer: N`, then one entry line | `{a, b}` | `{a, b}` |
+| answer set | `Answer: N (Time: …)` or `Answer: N`, then one entry line; an enumeration's `Consequences: […]` lines and `Update: N (Time: …)` headers, refused `unsupported_mode` | as clingo | `Answer: N`, then one entry line | `{a, b}` | `{a, b}` |
 | empty answer set | an empty entry line | an empty entry line | an empty entry line | `{}` | `{}` |
 | assignments | — | `Assignment:`, then one line `x=1 y=3` | — | — | — |
 | cost | `Optimization: c₁ … cₖ`, highest priority first; `Progression : …`, skipped | `Cost: c`, for `&minimize`; clasp's `Optimization: …`, for a `#minimize` | `Optimization: …` | `COST w@l …`, highest level first | `COST w@l …`; its bounds, `COST LB: …` and `COST UB: …`, skipped |
@@ -273,9 +273,11 @@ there.
 **Unsupported modes.** These are refused when recognised, under both selections, because their lines
 do not transcribe answer sets:
 - a second `Solving...` (multi-shot);
-- brave or cautious enumeration: its `Consequences:` lines, or, when a `--quiet` level drops those,
-  the `Brave`, `Cautious` and `Consequences` statistics, which clasp prints in no other mode. Its
-  estimates then look like answer sets until the postamble.
+- brave or cautious enumeration, cautious enumeration by clasp's query algorithm
+  (`--enum-mode=query`) among it: its `Consequences:` lines, the `Update:` header that clasp gives a
+  refined estimate, or, when a `--quiet` level drops those, the `Brave`, `Cautious` and
+  `Consequences` statistics, which clasp prints in no other mode. Its estimates then look like
+  answer sets until the postamble.
 - a satisfiable conclusion (`SATISFIABLE`, `OPTIMUM FOUND` or `OPTIMUM`) with no answer set reported
   before it, as `clingo --quiet=2` and `-V0` print. Writing "no models found" for it would be false.
 - a `--quiet` level that withholds clasp's cost line from some answer sets of an optimisation run,

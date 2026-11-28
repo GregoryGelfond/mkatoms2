@@ -296,13 +296,14 @@ A banner of another version is read the same way, and a version joins this table
 transcripts are recorded. Structured output, such as clingo's `--outf=2` or zetesis's `--json`, is
 not read.
 
-Solver modes whose output means something other than the answer sets of one solving run are
-refused where they can be recognised: multi-shot solving, brave and cautious consequences, a
-`--quiet` level that withholds a cost line or an answer set's entries in an optimisation, and a
-satisfiable conclusion that no answer set precedes, as `--quiet=2` prints. Three more would
-defeat the selection of optima, so they are refused unless `-x` keeps every answer set reported:
-`--opt-mode=enum`, a `--quiet` level that drops every cost line, and two cost lines for one answer
-set, as clingcon prints for an `&minimize` beside a `#minimize`.
+Solver modes whose output means something other than the answer sets of one solving run are refused
+where they can be recognised: multi-shot solving, brave and cautious consequences, those of clasp's
+query algorithm (`--enum-mode=query`) among them, a `--quiet` level that withholds a cost line or an
+answer set's entries in an optimisation, and a satisfiable conclusion that no answer set precedes,
+as `--quiet=2` prints. Three more would defeat the selection of optima, so they are refused unless
+`-x` keeps every answer set reported: `--opt-mode=enum`, a `--quiet` level that drops every cost
+line, and two cost lines for one answer set, as clingcon prints for an `&minimize` beside a
+`#minimize`.
 
 ## Installation
 
