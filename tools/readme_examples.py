@@ -111,8 +111,9 @@ LABEL = re.compile(r"`([^`]+)`:")
 
 
 class Halt(Exception):
-    """What stops the check: README text that it cannot read, or an example that it cannot run as
-    the README shows it; the line it stands on, if one does, and why."""
+    """What stops the check: README text that it cannot read, an example that it cannot run as the
+    README shows it, or a README that lacks an example it must show; the line it stands on, if one
+    does, and why."""
 
     def __init__(self, line_number: int | None, reason: str) -> None:
         super().__init__(reason)
