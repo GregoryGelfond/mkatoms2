@@ -355,17 +355,14 @@ the headers.
 
 The plain build installs only the command. A program uses the library from the source tree,
 through CMake's `add_subdirectory`, or `FetchContent_Declare` and `FetchContent_MakeAvailable`,
-linking the `mkatoms` target. Its headers need C++23. A minimal consumer that writes the optimal
-answer sets as facts, with the source tree in its subdirectory `mkatoms`:
+linking the `mkatoms` target, which requires C++23 of whatever links it. A minimal consumer that
+writes the optimal answer sets as facts, with the source tree in its subdirectory `mkatoms`:
 
 `CMakeLists.txt`:
 
 ```cmake
 cmake_minimum_required(VERSION 3.23)
 project(facts LANGUAGES CXX)
-
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_subdirectory(mkatoms)
 add_executable(facts facts.cpp)
