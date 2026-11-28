@@ -51,7 +51,7 @@ CASE_LINK = re.compile(r"\]\((tests/transcripts/[^/()\s]+/[^/()\s]+)/?\)")
 LABEL = re.compile(r"`([^`]+)`:")
 
 
-class NotRunnable(Exception):
+class UnrunnableExample(Exception):
     """An example that cannot be run as the README shows it: the line it stands on, if one does,
     and why."""
 
@@ -62,14 +62,15 @@ class NotRunnable(Exception):
 
 
 class Difference(NamedTuple):
-    """How what an example writes differs from what the README shows, at the example's line."""
+    """A difference between what an example writes and what the README shows: the example's line,
+    and the explanation of how they differ."""
 
     line_number: int
-    what: str
+    explanation: str
 
 
-class Completed(NamedTuple):
-    """A completed command: what it wrote, its output and diagnostics in turn, and its exit
+class Completion(NamedTuple):
+    """The completion of a command: what it wrote, its output and diagnostics in turn, and its exit
     status."""
 
     written: bytes
@@ -132,15 +133,15 @@ def words_of(typed: str, line_number: int) -> list[str]:
     try:
         words = shlex.split(typed)
     except ValueError as failure:
-        raise NotRunnable(line_number, f"{typed} is not a command: {failure}") from failure
+        raise UnrunnableExample(line_number, f"{typed} is not a command: {failure}") from failure
     if not words:
-        raise NotRunnable(line_number, "a command names no program")
+        raise UnrunnableExample(line_number, "a command names no program")
     return words
 
 
 def run_program(
     words: Sequence[str], given: bytes, line_number: int, workspace: Workspace
-) -> Completed:
+) -> Completion:
     """Runs a program, given its words and its input, in the workspace, as a shell would."""
     program = words[0]
     if program in workspace.programs:
@@ -148,7 +149,7 @@ def run_program(
     elif "/" in program and not Path(program).is_absolute():
         executable = workspace.directory / program
     else:
-        raise NotRunnable(line_number, f"no program {program} runs here")
+        raise UnrunnableExample(line_number, f"no program {program} runs here")
     try:
         ran = subprocess.run(
             [str(executable), *words[1:]],
@@ -160,8 +161,8 @@ def run_program(
             check=False,
         )
     except OSError as failure:
-        return Completed(f"{program}: {failure.strerror}\n".encode(), CANNOT_RUN)
-    return Completed(ran.stdout, ran.returncode)
+        return Completion(f"{program}: {failure.strerror}\n".encode(), CANNOT_RUN)
+    return Completion(ran.stdout, ran.returncode)
 
 
 def written_otherwise(typed: str, shown: str, written: bytes) -> str:
@@ -183,13 +184,15 @@ class Command(NamedTuple):
     typed: str
     shown: str
 
-    def run(self, case: Path | None, previous: Completed | None, workspace: Workspace) -> Completed:
+    def run(
+        self, case: Path | None, previous: Completion | None, workspace: Workspace
+    ) -> Completion:
         """Runs the command after the previous one of its session, reading, if it is a pipeline,
         the transcript of a recorded case."""
         if self.typed == EXIT_STATUS:
             if previous is None:
-                raise NotRunnable(self.line_number, f"no command comes before {EXIT_STATUS}")
-            return Completed(f"{previous.status}\n".encode(), 0)
+                raise UnrunnableExample(self.line_number, f"no command comes before {EXIT_STATUS}")
+            return Completion(f"{previous.status}\n".encode(), 0)
         solver, _pipe, invocation = self.typed.rpartition(PIPE)
         given = self.transcript(solver, case) if solver else b""
         return run_program(
@@ -200,14 +203,16 @@ class Command(NamedTuple):
         """Returns the transcript that a pipeline reads: the one that its recorded case records for
         its solver command."""
         if case is None:
-            raise NotRunnable(self.line_number, "a pipeline before any recorded case is named")
+            raise UnrunnableExample(
+                self.line_number, "a pipeline before any recorded case is named"
+            )
         if not all((case / name).is_file() for name in (COMMAND_FILE, TRANSCRIPT_FILE)):
-            what = f"{case_name(case)} records no solver command and transcript"
-            raise NotRunnable(self.line_number, what)
+            explanation = f"{case_name(case)} records no solver command and transcript"
+            raise UnrunnableExample(self.line_number, explanation)
         recorded = (case / COMMAND_FILE).read_text().removesuffix("\n")
         if recorded != solver:
-            what = f"{case_name(case)} records {recorded}, not {solver}"
-            raise NotRunnable(self.line_number, what)
+            explanation = f"{case_name(case)} records {recorded}, not {solver}"
+            raise UnrunnableExample(self.line_number, explanation)
         return (case / TRANSCRIPT_FILE).read_bytes()
 
 
@@ -220,13 +225,13 @@ class Session(NamedTuple):
     def run(self, workspace: Workspace) -> list[Difference]:
         """Runs each command in turn, returning each that writes other than the README shows."""
         found: list[Difference] = []
-        previous: Completed | None = None
+        previous: Completion | None = None
         for command in self.commands:
-            completed = command.run(self.case, previous, workspace)
-            if completed.written != command.shown.encode():
-                what = written_otherwise(command.typed, command.shown, completed.written)
-                found.append(Difference(command.line_number, what))
-            previous = completed
+            completion = command.run(self.case, previous, workspace)
+            if completion.written != command.shown.encode():
+                explanation = written_otherwise(command.typed, command.shown, completion.written)
+                found.append(Difference(command.line_number, explanation))
+            previous = completion
         return found
 
 
@@ -240,8 +245,8 @@ class CaseListing(NamedTuple):
     def run(self, workspace: Workspace) -> list[Difference]:
         """Returns how the file differs from the listing, if it does."""
         if not self.path.is_file():
-            what = f"{case_name(self.path.parent)} holds no {self.path.name}"
-            return [Difference(self.line_number, what)]
+            explanation = f"{case_name(self.path.parent)} holds no {self.path.name}"
+            return [Difference(self.line_number, explanation)]
         if self.path.read_text() != self.text:
             return [Difference(self.line_number, f"{self.path.name} differs from its listing")]
         return []
@@ -273,11 +278,11 @@ class BuildCommand(NamedTuple):
     def run(self, workspace: Workspace) -> list[Difference]:
         """Runs the command in the workspace, returning its failure, if it fails."""
         words = words_of(self.typed, self.line_number)
-        completed = run_program(words, b"", self.line_number, workspace)
-        if completed.status != 0:
-            written = completed.written.decode(errors="backslashreplace")
-            what = f"{self.typed} exits {completed.status}:\n{written}"
-            return [Difference(self.line_number, what)]
+        completion = run_program(words, b"", self.line_number, workspace)
+        if completion.status != 0:
+            written = completion.written.decode(errors="backslashreplace")
+            explanation = f"{self.typed} exits {completion.status}:\n{written}"
+            return [Difference(self.line_number, explanation)]
         return []
 
 
@@ -292,7 +297,7 @@ def block_lines(lines: Iterator[tuple[int, str]], opened: int) -> tuple[str, ...
         if line == FENCE:
             return tuple(taken)
         taken.append(line)
-    raise NotRunnable(opened, "the block is not closed")
+    raise UnrunnableExample(opened, "the block is not closed")
 
 
 def blocks_in(readme: str, root: Path) -> list[Block]:
@@ -328,7 +333,7 @@ def commands_in(block: Block) -> tuple[Command, ...]:
     """Returns the commands of a console block, each with the lines shown after it."""
     starts = [index for index, line in enumerate(block.lines) if line.startswith(PROMPT)]
     if starts[:1] != [0]:
-        raise NotRunnable(block.line_number, "the session does not begin with a command")
+        raise UnrunnableExample(block.line_number, "the session does not begin with a command")
     return tuple(
         Command(
             line_number=block.line_number + 1 + start,
@@ -342,14 +347,14 @@ def commands_in(block: Block) -> tuple[Command, ...]:
 def case_listing(block: Block, name: str) -> CaseListing:
     """Returns the listing of a file of the recorded case named last before its block."""
     if block.case is None:
-        raise NotRunnable(block.line_number, f"a listing of {name} before any recorded case")
+        raise UnrunnableExample(block.line_number, f"a listing of {name} before any recorded case")
     return CaseListing(block.line_number, block.case / name, text_of(block))
 
 
 def consumer_listing(block: Block, name: str) -> ConsumerListing:
     """Returns the listing of a file of the consumer, which lies in the workspace."""
     if Path(name).is_absolute() or ".." in Path(name).parts:
-        raise NotRunnable(block.line_number, f"{name} lies outside the workspace")
+        raise UnrunnableExample(block.line_number, f"{name} lies outside the workspace")
     return ConsumerListing(block.line_number, name, text_of(block))
 
 
@@ -378,19 +383,19 @@ def require_consumer(blocks: Sequence[Block]) -> None:
     builds = any(block.language == "sh" and block.label is None for block in library)
     runs = any(block.language == "console" for block in library)
     if not (lists and builds and runs):
-        raise NotRunnable(
+        raise UnrunnableExample(
             None, f'the section "{LIBRARY_SECTION}" does not list, build and run the consumer'
         )
 
 
-class Checked(NamedTuple):
+class Findings(NamedTuple):
     """What running a README's examples found: how many examples it ran, and each difference."""
 
     examples: int
     differences: list[Difference]
 
 
-def run_readme(readme: Path, programs: Mapping[str, Path]) -> Checked:
+def run_readme(readme: Path, programs: Mapping[str, Path]) -> Findings:
     """Runs every example of a README in a fresh workspace, with the executables of the programs
     that its commands name."""
     root = readme.parent.absolute()
@@ -402,7 +407,7 @@ def run_readme(readme: Path, programs: Mapping[str, Path]) -> Checked:
         (workspace.directory / SOURCE_TREE).symlink_to(root, target_is_directory=True)
         differences = [found for example in examples for found in example.run(workspace)]
     shown = (len(example.commands) if isinstance(example, Session) else 1 for example in examples)
-    return Checked(sum(shown), differences)
+    return Findings(sum(shown), differences)
 
 
 def main(arguments: Sequence[str]) -> int:
@@ -415,16 +420,16 @@ def main(arguments: Sequence[str]) -> int:
     readme: Path = options.readme
     programs = {"mkatoms": options.mkatoms.absolute(), "cmake": options.cmake.absolute()}
     try:
-        checked = run_readme(readme, programs)
-    except NotRunnable as refusal:
-        located = "" if refusal.line_number is None else f"{refusal.line_number}:"
-        print(f"{readme.name}:{located} {refusal.reason}", file=sys.stderr)
+        findings = run_readme(readme, programs)
+    except UnrunnableExample as unrunnable:
+        located = "" if unrunnable.line_number is None else f"{unrunnable.line_number}:"
+        print(f"{readme.name}:{located} {unrunnable.reason}", file=sys.stderr)
         return 1
-    for difference in checked.differences:
-        print(f"{readme.name}:{difference.line_number}: {difference.what}", file=sys.stderr)
-    if checked.differences:
+    for difference in findings.differences:
+        print(f"{readme.name}:{difference.line_number}: {difference.explanation}", file=sys.stderr)
+    if findings.differences:
         return 1
-    print(f"{readme.name}: {checked.examples} examples as shown")
+    print(f"{readme.name}: {findings.examples} examples as shown")
     return 0
 
 
