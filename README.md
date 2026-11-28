@@ -452,6 +452,7 @@ docs/               the design of record and the vocabulary
 - [`docs/design/mkatoms.md`](docs/design/mkatoms.md), the design of record.
 - [`docs/vocabulary.md`](docs/vocabulary.md), the registry of the names mkatoms uses.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md), the standard the work is held to.
+- [`CHANGELOG.md`](CHANGELOG.md), what each version changes, and what 3.0.0 changes from 2.20.
 
 ## Credit
 
