@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 ![C++23](https://img.shields.io/badge/C%2B%2B-23-blue?style=flat-square)
-![Coverage 98%](https://img.shields.io/badge/coverage-98%25-brightgreen?style=flat-square)
+[![Coverage 98%](https://img.shields.io/badge/coverage-98%25-brightgreen?style=flat-square)](CONTRIBUTING.md#verification)
 
 mkatoms is a filter for the output of answer-set solvers, and only that: it reads what a solver
 prints on standard input, and writes the solver's answer sets, each entry, an atom or a shown term,
@@ -431,7 +431,7 @@ pixi run gate
 `pixi run test` runs both suites, clang with libc++ and g++ with libstdc++. `pixi run gate` runs
 every check, and its exit status is the verdict. On macOS, the development builds also need two
 Homebrew packages: `gcc`, for the g++ 16 of the g++ presets, and `llvm`, for the LLVM 23 of the
-mutation preset.
+mutation preset. [`CONTRIBUTING.md`](CONTRIBUTING.md) gives the standard the work is held to.
 
 ## Layout
 
@@ -451,6 +451,7 @@ docs/               the design of record and the vocabulary
 
 - [`docs/design/mkatoms.md`](docs/design/mkatoms.md), the design of record.
 - [`docs/vocabulary.md`](docs/vocabulary.md), the registry of the names mkatoms uses.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md), the standard the work is held to.
 
 ## Credit
 
