@@ -393,9 +393,10 @@ The registry of the names mkatoms uses: one concept, one name.
   fuzzing.
 - **gate** (`tools/gate.sh`, `pixi run gate`): runs every check, the cheap ones first, then lists
   those that passed: the format check, the duplication check, the tools' lint, types and tests,
-  clang-tidy, both suites and both sanitizer suites, the plain build, the seed run, the coverage
-  floor, the CRAP scores, the warnings check and, on macOS arm64, Mull's fetch first and the
-  mutation run last. It stops at the first check that fails, and its exit status is the verdict.
+  clang-tidy, both suites and both sanitizer suites, the plain build, the README check, the seed
+  run, the coverage floor, the CRAP scores, the warnings check and, on macOS arm64, Mull's fetch
+  first and the mutation run last. It stops at the first check that fails, and its exit status is
+  the verdict.
 - **format check** (`tools/format.sh`, `pixi run format-check`): clang-format over every C++ file
   that git tracks or would track, failing on a file whose layout differs; `pixi run format`
   applies the layout. It fails if git fails or lists no file.
@@ -406,6 +407,12 @@ The registry of the names mkatoms uses: one concept, one name.
   it builds Release. The script makes one in a scratch directory with the system compiler and a
   cleared environment, fails if its configure fetched anything or it installed another
   configuration than Release, and runs the recorded-case check on the mkatoms it installs.
+- **recorded case**: a case of `tests/transcripts`, a directory named for its solver and itself,
+  as in `clingo/optn`, that holds a transcript (`output.txt`) and the output
+  (`expected-optimal.txt`, `expected-all.txt`) and status (`expected-status`,
+  `expected-status-all`) that mkatoms gives it under each selection. A case that a solver printed
+  also holds the program (`program.lp`) and the solver command that solved it (`command`); a
+  **synthetic case**, under `synthetic`, is written by hand and holds neither.
 - **recorded-case check** (`tools/check-recorded-cases.sh`): runs a given mkatoms on the
   transcript of every case under `tests/transcripts`, under each selection, naming the case's
   solver, or by recognition for a synthetic case. It fails unless each run writes the case's
@@ -413,6 +420,20 @@ The registry of the names mkatoms uses: one concept, one name.
   diagnostic as that status calls for: a refusal's with its line and the description of its kind,
   an inconclusive run's with what the run lacks, and a conclusive run's with nothing. For any
   other command line, it writes its usage and fails.
+- **README check** (`tools/readme_examples.py`, `pixi run readme-examples`): runs every example of
+  the README, on the mkatoms of the clang debug build, and fails on any difference between what an
+  example writes and what the README shows. A **session**, a `console` block, holds commands typed
+  after `$ `, each followed by what it writes, its output and diagnostics in turn; `echo $?` writes
+  the exit status of the command before it. A command runs `mkatoms`, or a program at a path in the
+  workspace, with no environment but a home directory and the system's search path. A
+  **pipeline** pipes a solver command into that program, which reads the transcript of the
+  recorded case linked last before its session; the case must record that solver command. A
+  **listing**, a block after a paragraph that names its file in code font with a colon, shows a
+  file of the recorded case linked last before it, which must hold the listing; in the section
+  "Use as a library", it shows a file of the library consumer instead. That section's `sh` blocks
+  build the consumer, each line a command that must succeed. Every command runs in the
+  **workspace**, a scratch directory that holds the consumer's files and the source tree, as
+  `mkatoms`. The check fails unless that section lists, builds and runs the consumer.
 - **transcript recorder** (`tools/record-transcripts.sh`): records the transcript of every case
   under `tests/transcripts` that has a command. It runs the command in the case's directory and
   keeps what the command prints on standard output, whatever status it exits with, as the case's

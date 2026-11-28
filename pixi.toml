@@ -51,6 +51,9 @@ bench-gcc = "cmake --preset gcc-libstdcxx-release && cmake --build --preset gcc-
 # Runs both; extra arguments reach both runs of the measurement script.
 bench = "sh -c 'pixi run bench-clang \"$@\" && pixi run bench-gcc \"$@\"' bench"
 plain-build = "sh tools/plain-build.sh"
+# Runs every example of the README on the clang debug build's mkatoms, and writes, builds and runs
+# its library consumer.
+readme-examples = "cmake --preset clang-libcxx-debug && cmake --build --preset clang-libcxx-debug --target mkatoms_command && python tools/readme_examples.py --readme README.md --mkatoms build/clang-libcxx-debug/mkatoms --cmake \"$CONDA_PREFIX/bin/cmake\""
 # clang-tidy over the sources of the clang debug build, eight files at a time.
 tidy = "cmake --preset clang-libcxx-debug && run-clang-tidy -quiet -j 8 -p build/clang-libcxx-debug \"^$PIXI_PROJECT_ROOT/(src|app|tests|fuzz|bench)/\""
 # clang-format over every C++ file, checking its layout or applying it.

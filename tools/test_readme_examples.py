@@ -1,0 +1,335 @@
+"""Tests of readme_examples.py, on small READMEs, recorded cases and programs."""
+
+from pathlib import Path
+
+import pytest
+import readme_examples
+
+# A CMake that builds the consumer as a program that writes nothing.
+SILENT_BUILD = (
+    "mkdir -p build && printf '#!/bin/sh\\n' > build/consumer && chmod +x build/consumer\n"
+)
+
+# A library section that lists, builds and runs a consumer, which writes nothing.
+CONSUMER = """
+## Use as a library
+
+`CMakeLists.txt`:
+
+```cmake
+project(consumer)
+```
+
+```sh
+cmake -B build
+```
+
+```console
+$ build/consumer
+```
+"""
+
+
+def program(path: Path, script: str) -> Path:
+    """Writes a shell script that runs a script, as an executable file, and returns its path."""
+    path.write_text("#!/bin/sh\n" + script)
+    path.chmod(0o755)
+    return path
+
+
+def check(tmp_path: Path, readme: str, mkatoms: str = "cat\n", cmake: str = SILENT_BUILD) -> int:
+    """Runs readme_examples.py on a README in tmp_path, with programs that run the given scripts
+    as mkatoms and as CMake."""
+    (tmp_path / "README.md").write_text(readme)
+    return readme_examples.main(
+        [
+            "--readme",
+            str(tmp_path / "README.md"),
+            "--mkatoms",
+            str(program(tmp_path / "mkatoms-program", mkatoms)),
+            "--cmake",
+            str(program(tmp_path / "cmake-program", cmake)),
+        ]
+    )
+
+
+def record_case(
+    tmp_path: Path, name: str, command: str, transcript: str, files: dict[str, str] | None = None
+) -> None:
+    """Records a case under tests/transcripts: the solver command, its transcript and other
+    files."""
+    case = tmp_path / "tests" / "transcripts" / name
+    case.mkdir(parents=True)
+    (case / "command").write_text(command + "\n")
+    (case / "output.txt").write_text(transcript)
+    for file_name, text in (files or {}).items():
+        (case / file_name).write_text(text)
+
+
+def session(*lines: str) -> str:
+    """Returns a console block of lines."""
+    return "```console\n" + "".join(f"{line}\n" for line in lines) + "```\n"
+
+
+def case_link(name: str) -> str:
+    """Returns a paragraph that links to a recorded case."""
+    return f"[`{name}`](tests/transcripts/{name}):\n\n"
+
+
+def test_a_command_that_writes_what_the_readme_shows_passes(tmp_path: Path) -> None:
+    readme = session("$ mkatoms --version", "mkatoms 3.0.0") + CONSUMER
+    assert check(tmp_path, readme, mkatoms="echo 'mkatoms 3.0.0'\n") == 0
+
+
+def test_a_command_that_writes_otherwise_fails(tmp_path: Path) -> None:
+    readme = session("$ mkatoms --version", "mkatoms 3.0.0") + CONSUMER
+    assert check(tmp_path, readme, mkatoms="echo 'mkatoms 2.20'\n") == 1
+
+
+def test_a_command_that_writes_more_than_is_shown_fails(tmp_path: Path) -> None:
+    readme = session("$ mkatoms --version") + CONSUMER
+    assert check(tmp_path, readme, mkatoms="echo 'mkatoms 3.0.0'\n") == 1
+
+
+def test_a_difference_is_reported_at_the_line_of_its_command(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    readme = "Its version:\n\n" + session("$ mkatoms --version", "mkatoms 3.0.0") + CONSUMER
+    check(tmp_path, readme, mkatoms="echo 'mkatoms 2.20'\n")
+    assert capsys.readouterr().err.startswith("README.md:4: mkatoms --version\n")
+
+
+def test_a_pipeline_reads_the_transcript_of_its_recorded_case(tmp_path: Path) -> None:
+    record_case(tmp_path, "clingo/opt", "clingo program.lp", "Answer: 1\nin(1)\n")
+    readme = (
+        case_link("clingo/opt")
+        + session("$ clingo program.lp | mkatoms", "Answer: 1", "in(1)")
+        + CONSUMER
+    )
+    assert check(tmp_path, readme) == 0
+
+
+def test_a_pipeline_reads_the_recorded_case_named_last_before_its_session(tmp_path: Path) -> None:
+    record_case(tmp_path, "clingo/first", "clingo program.lp", "first\n")
+    record_case(tmp_path, "clingo/second", "clingo program.lp", "second\n")
+    readme = (
+        case_link("clingo/first")
+        + case_link("clingo/second")
+        + session("$ clingo program.lp | mkatoms", "second")
+        + CONSUMER
+    )
+    assert check(tmp_path, readme) == 0
+
+
+def test_a_pipeline_after_its_last_pipe_reads_a_solver_command_with_a_pipe(tmp_path: Path) -> None:
+    record_case(tmp_path, "wasp/opt", "gringo -o smodels program.lp | wasp", "{in(1)}\n")
+    readme = (
+        case_link("wasp/opt")
+        + session("$ gringo -o smodels program.lp | wasp | mkatoms", "{in(1)}")
+        + CONSUMER
+    )
+    assert check(tmp_path, readme) == 0
+
+
+def test_a_pipeline_whose_solver_command_its_recorded_case_does_not_record_fails(
+    tmp_path: Path,
+) -> None:
+    record_case(tmp_path, "clingo/opt", "clingo program.lp", "in(1)\n")
+    readme = (
+        case_link("clingo/opt") + session("$ clingo -n 0 program.lp | mkatoms", "in(1)") + CONSUMER
+    )
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_pipeline_before_any_recorded_case_is_named_fails(tmp_path: Path) -> None:
+    readme = session("$ clingo program.lp | mkatoms") + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_pipeline_on_a_recorded_case_without_a_command_fails(tmp_path: Path) -> None:
+    (tmp_path / "tests" / "transcripts" / "synthetic" / "crlf").mkdir(parents=True)
+    readme = case_link("synthetic/crlf") + session("$ clingo program.lp | mkatoms") + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_pipeline_on_a_recorded_case_without_a_transcript_fails(tmp_path: Path) -> None:
+    record_case(tmp_path, "clingo/opt", "clingo program.lp", "")
+    (tmp_path / "tests" / "transcripts" / "clingo" / "opt" / "output.txt").unlink()
+    readme = case_link("clingo/opt") + session("$ clingo program.lp | mkatoms") + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_command_without_a_pipe_reads_no_input(tmp_path: Path) -> None:
+    record_case(tmp_path, "clingo/opt", "clingo program.lp", "in(1)\n")
+    readme = case_link("clingo/opt") + session("$ mkatoms") + CONSUMER
+    assert check(tmp_path, readme) == 0
+
+
+def test_a_command_is_given_its_arguments_as_typed(tmp_path: Path) -> None:
+    readme = session("$ mkatoms -ma --solver 'dlv 2'", "-ma", "--solver", "dlv 2") + CONSUMER
+    assert check(tmp_path, readme, mkatoms="printf '%s\\n' \"$@\"\n") == 0
+
+
+def test_what_a_command_writes_to_standard_error_is_shown_in_turn_with_its_output(
+    tmp_path: Path,
+) -> None:
+    readme = session("$ mkatoms", "out", "err", "out again") + CONSUMER
+    script = "echo out\necho err >&2\necho 'out again'\n"
+    assert check(tmp_path, readme, mkatoms=script) == 0
+
+
+def test_echo_exit_status_writes_the_exit_status_of_the_command_before_it(tmp_path: Path) -> None:
+    readme = session("$ mkatoms", "$ echo $?", "3") + CONSUMER
+    assert check(tmp_path, readme, mkatoms="exit 3\n") == 0
+
+
+def test_echo_exit_status_before_any_command_fails(tmp_path: Path) -> None:
+    readme = session("$ echo $?", "0") + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_command_of_a_program_that_runs_nowhere_fails(tmp_path: Path) -> None:
+    readme = session("$ true") + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_command_that_names_no_program_fails(tmp_path: Path) -> None:
+    readme = session("$ ") + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_command_with_an_unclosed_quote_fails(tmp_path: Path) -> None:
+    readme = session("$ mkatoms --solver 'dlv") + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_command_whose_program_cannot_be_run_writes_why_as_a_shell_does(tmp_path: Path) -> None:
+    readme = session("$ build/missing", "build/missing: No such file or directory") + CONSUMER
+    assert check(tmp_path, readme) == 0
+
+
+def test_a_command_whose_program_cannot_be_run_exits_as_in_a_shell(tmp_path: Path) -> None:
+    readme = (
+        session("$ build/missing", "build/missing: No such file or directory", "$ echo $?", "127")
+        + CONSUMER
+    )
+    assert check(tmp_path, readme) == 0
+
+
+def test_a_session_that_does_not_begin_with_a_command_fails(tmp_path: Path) -> None:
+    readme = session("in(1)", "$ mkatoms") + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_command_runs_without_the_environment_of_the_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("MKATOMS_PROBE", "set")
+    readme = session("$ mkatoms", "unset") + CONSUMER
+    assert check(tmp_path, readme, mkatoms='echo "${MKATOMS_PROBE-unset}"\n') == 0
+
+
+def test_a_command_runs_with_the_systems_search_path(tmp_path: Path) -> None:
+    readme = session("$ mkatoms", "/usr/bin:/bin") + CONSUMER
+    assert check(tmp_path, readme, mkatoms='echo "$PATH"\n') == 0
+
+
+def test_a_command_runs_with_the_home_directory_of_the_check(tmp_path: Path) -> None:
+    readme = session("$ mkatoms", str(Path.home())) + CONSUMER
+    assert check(tmp_path, readme, mkatoms='echo "$HOME"\n') == 0
+
+
+def test_a_listing_that_its_recorded_cases_file_holds_passes(tmp_path: Path) -> None:
+    record_case(tmp_path, "clingo/opt", "clingo program.lp", "", {"program.lp": "a.\nb.\n"})
+    readme = case_link("clingo/opt") + "`program.lp`:\n\n```clingo\na.\nb.\n```\n" + CONSUMER
+    assert check(tmp_path, readme) == 0
+
+
+def test_a_listing_that_differs_from_its_recorded_cases_file_fails(tmp_path: Path) -> None:
+    record_case(tmp_path, "clingo/opt", "clingo program.lp", "", {"program.lp": "a.\nb.\n"})
+    readme = case_link("clingo/opt") + "`program.lp`:\n\n```clingo\na.\n```\n" + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_listing_of_a_file_its_recorded_case_does_not_hold_fails(tmp_path: Path) -> None:
+    record_case(tmp_path, "clingo/opt", "clingo program.lp", "")
+    readme = case_link("clingo/opt") + "`program.lp`:\n\n```clingo\n```\n" + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_listing_before_any_recorded_case_is_named_fails(tmp_path: Path) -> None:
+    readme = "`program.lp`:\n\n```clingo\n```\n" + CONSUMER
+    assert check(tmp_path, readme) == 1
+
+
+def test_the_consumers_listings_are_written_into_the_workspace(tmp_path: Path) -> None:
+    log = tmp_path / "listed.txt"
+    check(tmp_path, CONSUMER, cmake=f"{SILENT_BUILD}cat CMakeLists.txt > '{log}'\n")
+    assert log.read_text() == "project(consumer)\n"
+
+
+def test_a_consumers_listing_in_a_subdirectory_is_written_there(tmp_path: Path) -> None:
+    log = tmp_path / "listed.txt"
+    readme = CONSUMER.replace("`CMakeLists.txt`:", "`src/CMakeLists.txt`:")
+    check(tmp_path, readme, cmake=f"{SILENT_BUILD}cat src/CMakeLists.txt > '{log}'\n")
+    assert log.read_text() == "project(consumer)\n"
+
+
+def test_the_workspace_holds_the_source_tree_as_mkatoms(tmp_path: Path) -> None:
+    log = tmp_path / "source.txt"
+    cmake = f"{SILENT_BUILD}head -n 1 mkatoms/README.md > '{log}'\n"
+    check(tmp_path, "# a README\n" + CONSUMER, cmake=cmake)
+    assert log.read_text() == "# a README\n"
+
+
+def test_a_session_runs_its_program_from_the_workspace(tmp_path: Path) -> None:
+    readme = CONSUMER.replace("$ build/consumer\n", "$ build/consumer\nbuilt\n")
+    build = (
+        "mkdir -p build && printf '#!/bin/sh\\necho built\\n' > build/consumer\n"
+        "chmod +x build/consumer\n"
+    )
+    assert check(tmp_path, readme, cmake=build) == 0
+
+
+def test_a_build_command_that_fails_fails(tmp_path: Path) -> None:
+    readme = CONSUMER.replace("$ build/consumer", "$ mkatoms")
+    assert check(tmp_path, readme, cmake="exit 1\n") == 1
+
+
+def test_shell_commands_outside_the_library_section_are_not_run(tmp_path: Path) -> None:
+    log = tmp_path / "commands.txt"
+    readme = "## Install\n\n```sh\ncmake --install build\n```\n" + CONSUMER
+    check(tmp_path, readme, cmake=f"{SILENT_BUILD}echo \"$*\" >> '{log}'\n")
+    assert log.read_text() == "-B build\n"
+
+
+def test_a_readme_without_the_library_section_fails(tmp_path: Path) -> None:
+    assert check(tmp_path, session("$ mkatoms")) == 1
+
+
+def test_a_library_section_that_does_not_run_the_consumer_fails(tmp_path: Path) -> None:
+    readme = CONSUMER.replace("```console\n$ build/consumer\n```\n", "")
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_consumers_listing_of_a_file_outside_the_workspace_fails(tmp_path: Path) -> None:
+    readme = CONSUMER.replace("`CMakeLists.txt`:", "`../CMakeLists.txt`:")
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_block_that_is_not_closed_fails(tmp_path: Path) -> None:
+    assert check(tmp_path, CONSUMER + "```console\n$ mkatoms\n") == 1
+
+
+def test_the_examples_run_as_shown_are_counted(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    record_case(tmp_path, "clingo/opt", "clingo program.lp", "in(1)\n", {"program.lp": "a.\n"})
+    readme = (
+        case_link("clingo/opt")
+        + "`program.lp`:\n\n```clingo\na.\n```\n\n"
+        + session("$ clingo program.lp | mkatoms", "in(1)", "$ echo $?", "0")
+        + CONSUMER
+    )
+    check(tmp_path, readme)
+    assert capsys.readouterr().out == "README.md: 6 examples as shown\n"
