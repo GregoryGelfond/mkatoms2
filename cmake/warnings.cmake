@@ -1,5 +1,5 @@
-# Every compiler and linker warning, fatal, in development, for the targets that link
-# mkatoms_warnings.
+# In development, for the targets that link mkatoms_warnings: every clang warning but those
+# excluded below, a set of g++'s, and the linker's, all fatal.
 add_library(mkatoms_warnings INTERFACE)
 if(NOT MKATOMS_DEVELOPMENT)
     return()

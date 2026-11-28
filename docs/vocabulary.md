@@ -390,12 +390,12 @@ The registry of the names mkatoms uses: one concept, one name.
   (`MKATOMS_MULL_PLUGIN`), and its configure fails unless that clang is 23.1 and the plugin is in
   place; `tools/fetch-mull.sh` (`pixi run fetch-mull`) unpacks Mull's runner and its plugin for
   LLVM 23 into the environment, each checked against its SHA-256.
-- **development build** (`MKATOMS_DEVELOPMENT`): a build with the development option, which
-  every preset switches on: every warning fatal, the g++ 16.2 check, and the tests, the
+- **development build** (`MKATOMS_DEVELOPMENT`): a build with the development option, which every
+  preset switches on: the warnings that `cmake/warnings.cmake` names, all fatal, every one of
+  clang's but the exclusions named there and a set of g++'s; the g++ 16.2 check; and the tests, the
   benchmarks, the fuzz target and mkatoms 2.20, with their downloads. Configuring the clang debug
-  preset also makes `build/compile_commands.json`, which the editor reads, a link to its
-  compilation database (`MKATOMS_LINK_COMPILATION_DATABASE`, an option of development builds
-  alone).
+  preset also makes `build/compile_commands.json`, which the editor reads, a link to its compilation
+  database (`MKATOMS_LINK_COMPILATION_DATABASE`, an option of development builds alone).
 - **warnings check** (`tools/warnings.sh`, `pixi run warnings`): configures every preset that the
   machine offers, each in an empty build directory, and builds every target of its default build
   and, where it is defined, the lifetime check. The warnings check fails on any line of CMake's, the
