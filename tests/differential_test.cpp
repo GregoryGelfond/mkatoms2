@@ -160,6 +160,9 @@ constexpr std::array left_out{
     LeftOut{.recorded_case = "clingcon/quiet-last-cost",
             .option_sets = Part::all,
             .reason = assignments_as_tokens},
+    LeftOut{.recorded_case = "clingcon/second-cost",
+            .option_sets = Part::all,
+            .reason = assignments_as_tokens},
     LeftOut{
         .recorded_case = "clingo/brave", .option_sets = Part::all, .reason = refused_as_complete},
     LeftOut{.recorded_case = "clingo/brave-quiet",

@@ -1,0 +1,17 @@
+clingcon version 5.2.1
+Reading from program.lp
+Solving...
+Answer: 1 (Time: 0.000s)
+in(2)
+Assignment:
+x=1
+Cost: 1
+Optimization: 2
+OPTIMUM FOUND
+
+Models       : 1
+  Optimum    : yes
+Optimization : 2
+Calls        : 1
+Time         : 0.000s (Solving: 0.00s 1st Model: 0.00s Unsat: 0.00s)
+CPU Time     : 0.000s
