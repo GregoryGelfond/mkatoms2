@@ -81,12 +81,28 @@ TEST_CASE("every recorded banner recognises its solver") {
     CHECK_FALSE(cases.empty());
     const std::vector<std::string> misread =
         cases | std::views::filter([solver](const std::string &recorded_case) {
-            return first_non_blank_line(recorded_case).and_then([](const std::string &line) {
-                return mkatoms::recognise(line);
-            }) != solver;
+            return !is_recorded_without_a_preamble(recorded_case) &&
+                   first_non_blank_line(recorded_case).and_then([](const std::string &line) {
+                       return mkatoms::recognise(line);
+                   }) != solver;
         }) |
         std::ranges::to<std::vector>();
     CHECK(misread == std::vector<std::string>{});
+}
+
+TEST_CASE("the first line of a case recorded without a preamble recognises no solver") {
+    const std::vector<std::string> cases = recorded_cases() |
+                                           std::views::filter([](const std::string &recorded_case) {
+                                               return is_recorded_without_a_preamble(recorded_case);
+                                           }) |
+                                           std::ranges::to<std::vector>();
+    CHECK(cases == std::vector<std::string>{"clingo/verbosity-0"});
+    for (const std::string &recorded_case : cases) {
+        CAPTURE(recorded_case);
+        CHECK_FALSE(first_non_blank_line(recorded_case).and_then([](const std::string &line) {
+            return mkatoms::recognise(line);
+        }));
+    }
 }
 
 TEST_CASE("a clasp answer header without a preamble is read as clingcon") {

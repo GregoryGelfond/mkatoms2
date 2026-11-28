@@ -609,7 +609,7 @@ It follows GNU conventions:
   - every optimisation mode in §5.3;
   - `UNKNOWN` and truncated runs;
   - runs cut short: interrupted, or under a model limit;
-  - each unsupported mode of §5.4, refused;
+  - each unsupported mode of §5.4: refused, or, for a known limit, read as §5.4 says;
   - strings with spaces, commas and escaped quotes;
   - strong negation, and negative integers;
   - shown terms (`#show t : body.`);

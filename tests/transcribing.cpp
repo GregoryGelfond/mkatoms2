@@ -75,6 +75,10 @@ std::vector<std::string> recorded_cases() {
     return cases;
 }
 
+bool is_recorded_without_a_preamble(std::string_view recorded_case) {
+    return recorded_case == "clingo/verbosity-0";
+}
+
 std::optional<mkatoms::Solver> recorded_solver(std::string_view recorded_case) {
     const std::string_view directory = recorded_case.substr(0, recorded_case.find('/'));
     if (directory == synthetic_cases) {

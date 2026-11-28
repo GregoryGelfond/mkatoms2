@@ -38,4 +38,8 @@ std::vector<std::string> recorded_cases();
 // Returns the solver a case was recorded from, which only a synthetic case has none of.
 std::optional<mkatoms::Solver> recorded_solver(std::string_view recorded_case);
 
+// Whether a case was recorded from a solver that printed no preamble and began its output with a
+// line that recognition does not read, as clingo -V0 prints it.
+bool is_recorded_without_a_preamble(std::string_view recorded_case);
+
 #endif // MKATOMS_TESTS_TRANSCRIBING_HPP

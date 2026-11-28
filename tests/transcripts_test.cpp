@@ -152,8 +152,13 @@ TEST_CASE("each recorded transcript is read as expected") {
                   first_line(recorded_file(recorded_case, expectation.status_file)));
             const Reading recognised =
                 reading_of(recorded_case, {.selection = expectation.selection});
-            CHECK(recognised.output == named.output);
-            CHECK(recognised.result == named.result);
+            if (is_recorded_without_a_preamble(recorded_case)) {
+                CHECK(recognised.output.empty());
+                CHECK(recognised.result == "refused unrecognised_input 1");
+            } else {
+                CHECK(recognised.output == named.output);
+                CHECK(recognised.result == named.result);
+            }
             const Reading in_small_reads = reading_of(
                 recorded_case,
                 {.solver = recorded_solver(recorded_case), .selection = expectation.selection},

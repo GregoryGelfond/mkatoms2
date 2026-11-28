@@ -1,0 +1,1 @@
+clingo --enum-mode=cautious program.lp
