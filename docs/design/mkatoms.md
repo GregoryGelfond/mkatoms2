@@ -109,8 +109,9 @@ given permission to redistribute it.
 - **The bar for C++.** In the development builds, every warning enabled and fatal, on both
   compilers. No warning of any kind anywhere in the build (compiler, linker or CMake, including the
   third-party test libraries), checked by the gate from a clean build. A strict, curated static
-  analyser. Clean under AddressSanitizer and UndefinedBehaviorSanitizer. Toolchain kept
-  project-scoped.
+  analyser. Clean under AddressSanitizer and UndefinedBehaviorSanitizer. pixi holds the clang
+  toolchain and the tools, project-scoped; the g++ presets and the mutation preset build with
+  Homebrew's g++ 16 and LLVM 23.
 - **Dependencies.** The library and the binary depend on the C++ standard library alone, with one
   platform exception: reading a stream's bytes as they arrive uses POSIX `read` and `fileno`, in the
   file source only, because standard C++ has no read that returns before its buffer fills. A
@@ -147,12 +148,14 @@ Rust foundation library is wanted here, and performance is to be pursued in C++.
 
 The evidence is transcripts recorded with clingo 5.8.2, clingcon 5.2.1, zetesis 0.8.0, DLV 2.1.2 and
 WASP 2.0 (the `alviano/wasp` repository at commit `4332268`). They are the test suite's recorded
-cases (§9), under `tests/transcripts/`, each with its program and the exact solver command line,
-recorded on macOS arm64 with these solvers:
+cases (§9), under `tests/transcripts/`. A solver's recorded case holds its program and its exact
+command line, and was recorded on macOS arm64 with these solvers:
 - DLV 2.1.2's official static build;
 - WASP built from source at the commit above;
 - clingo and clingcon from conda-forge;
 - zetesis 0.8.0.
+
+A synthetic case, whose output is written by hand, holds neither.
 
 Each classifier is confirmed against its solver's printing code where that code is public, and its
 tests cite the file:
@@ -626,7 +629,8 @@ It follows GNU conventions:
 - **Mutation (Mull, clang build).** Every surviving mutant is killed by a new test or its code is
   deleted. Equivalent mutants are listed with their reasons.
 - **CRAP.** Below 10 for every function outside the tests, the benchmarks and the fuzz target
-  included. It is computed from lizard's cyclomatic complexity and llvm-cov's per-function coverage.
+  included. It is computed from lizard's modified cyclomatic complexity (`lizard -m`), and from
+  each function's line coverage over lizard's span of it, read from llvm-cov's segments.
 - **Duplication.** No block above a threshold that catches copied blocks of about five lines, as
   PMD's copy-paste detector finds them with its C++ tokenizer.
 - **Coverage floor.** Lines and branches, measured with llvm-cov, raised deliberately, and read file
@@ -640,9 +644,15 @@ It follows GNU conventions:
 
 ## 10. Toolchain and build
 
-- **pixi.** `pixi.toml` and `pixi.lock` carry the toolchains of §3. Tasks: configure and build per
-  preset, `test`, `gate`, `fuzz`, `mutate`, `crap`, `dup`, `bench`, `format`. Mull is fetched by a
-  task into the pixi environment, its checksum checked, and it is never committed.
+- **pixi.** `pixi.toml` and `pixi.lock` carry the toolchains of §3. Each task that tests, measures
+  or fuzzes configures and builds its own preset: `test-clang` and `test-gcc`, which `test` runs in
+  turn; `test-asan` and `test-gcc-asan`; `bench-clang` and `bench-gcc`, which `bench` runs in turn;
+  and `fuzz` and `fuzz-seeds`. The others are `format`, which applies clang-format's layout, and the
+  checks: `format-check`, `dup`, `tidy`, `lint-py`, `type-py`, `test-py`, `coverage`, `crap`,
+  `warnings`, `plain-build` and `readme-examples`. `gate` runs the checks, both suites, both
+  sanitizer suites and `fuzz-seeds` in turn, and on macOS arm64 it runs `fetch-mull` first, which
+  fetches Mull into the pixi environment, its checksum checked, and `mutate` last. Mull is never
+  committed.
 - **CMake presets.**
   - `clang-libcxx-{debug,release,asan,coverage,fuzz,mutation}`;
   - `gcc-libstdcxx-{debug,release,asan}`.
