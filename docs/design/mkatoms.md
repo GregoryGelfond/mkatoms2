@@ -569,12 +569,15 @@ It follows GNU conventions:
 ## 8. Performance and resource bounds
 
 - **Single pass, no temporary files.** At most one candidate is held.
-- **Memory** is the longest input line plus the candidate, with no fixed limits. The solver had to
+- **Memory** is the line reader's buffer, which holds the longest line and at most an I/O chunk
+  more; the open answer set and at most one candidate; and the output gathered and not yet written,
+  less than an I/O chunk and one rendered answer set. There are no fixed limits. The solver had to
   hold the same answer set itself.
 - **I/O and allocation.**
   - Reads and writes go through large buffers, with no per-character stream operations.
-  - An answer set's entries refer to its own copy of its entry line; only an event's entry line
-    refers to the line reader's buffer.
+  - An answer set's entries and assignments refer to its own copies of its entry and assignment
+    lines. Only the lines of two events refer to the line reader's buffer: `event::Entries`'s entry
+    line and `event::Assignments`'s assignment line.
   - The candidate lives in reusable storage.
   - Nothing is allocated per entry on the plain path.
 - **Linear time on every path.** A quadratic on any path over unbounded input is a defect. The test
