@@ -327,9 +327,8 @@ class Command(NamedTuple):
         its solver command."""
         if case is None:
             raise Halt(self.line_number, "a pipeline before any recorded case is named")
-        if not all((case / name).is_file() for name in (COMMAND_FILE, TRANSCRIPT_FILE)):
-            explanation = f"{case_name(case)} records no solver command and transcript"
-            raise Halt(self.line_number, explanation)
+        if not (case / COMMAND_FILE).is_file():
+            raise Halt(self.line_number, f"{case_name(case)} records no solver command")
         command_file = (case / COMMAND_FILE).read_bytes()
         recorded = utf_8_text(command_file, self.line_number, f"{case_name(case)}'s command")
         recorded = recorded.removesuffix("\n")
