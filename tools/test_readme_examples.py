@@ -397,7 +397,7 @@ def test_a_fence_of_tildes_fails(tmp_path: Path) -> None:
     assert check(tmp_path, readme) == 1
 
 
-def test_a_block_that_is_neither_an_example_nor_shown_fails(tmp_path: Path) -> None:
+def test_a_block_of_a_kind_that_the_check_does_not_read_fails(tmp_path: Path) -> None:
     readme = "## Notes\n\n```text\nanything\n```\n" + CONSUMER
     assert check(tmp_path, readme) == 1
 

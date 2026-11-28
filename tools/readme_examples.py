@@ -103,9 +103,9 @@ CASE_TARGET = re.compile(r"tests/transcripts/[^/()\s]+/[^/()\s]+/?")
 LABEL = re.compile(r"`([^`]+)`:")
 
 
-class UnrunnableExample(Exception):
-    """An example that cannot be run as the README shows it: the line it stands on, if one does,
-    and why."""
+class Halt(Exception):
+    """What stops the check: README text that it cannot read, or an example that it cannot run as
+    the README shows it; the line it stands on, if one does, and why."""
 
     def __init__(self, line_number: int | None, reason: str) -> None:
         super().__init__(reason)
@@ -137,10 +137,10 @@ class Workspace(NamedTuple):
     programs: Mapping[str, Path]
 
 
-class Block(NamedTuple):
-    """A fenced block of a README: the line its fence opens, its language, its lines, the file that
-    its label names, if it has one, the section it lies in, and the recorded case named last before
-    it, if one was."""
+class FencedBlock(NamedTuple):
+    """A fenced block of a README, as it reads: the line its fence opens, its language, its lines,
+    the file that its label names, if it has one, the section it lies in, and the recorded case
+    named last before it, if one was."""
 
     line_number: int
     language: str
@@ -155,10 +155,10 @@ def recorded_case_at(target: str, line_number: int, root: Path) -> Path:
     names none."""
     if not CASE_TARGET.fullmatch(target):
         explanation = f"a link into {RECORDED_CASES} that names no recorded case: {target}"
-        raise UnrunnableExample(line_number, explanation)
+        raise Halt(line_number, explanation)
     case = root / target.rstrip("/")
     if not (case / TRANSCRIPT_FILE).is_file():
-        raise UnrunnableExample(line_number, f"{target} holds no recorded case")
+        raise Halt(line_number, f"{target} holds no recorded case")
     return case
 
 
@@ -170,7 +170,7 @@ def cases_linked_in(line: str, line_number: int, root: Path) -> list[Path]:
     for mention in re.finditer(re.escape(RECORDED_CASES), line):
         if not any(link.start() <= mention.start() < link.end() for link in links):
             explanation = f"{RECORDED_CASES} is named other than by a link, [text](target), to it"
-            raise UnrunnableExample(line_number, explanation)
+            raise Halt(line_number, explanation)
     return [
         recorded_case_at(link[1], line_number, root)
         for link in links
@@ -213,7 +213,7 @@ def utf_8_text(written: bytes, line_number: int, subject: str) -> str:
     try:
         return written.decode("utf-8")
     except UnicodeDecodeError as failure:
-        raise UnrunnableExample(line_number, f"{subject} is not UTF-8") from failure
+        raise Halt(line_number, f"{subject} is not UTF-8") from failure
 
 
 def readme_text(readme: bytes) -> str:
@@ -222,7 +222,7 @@ def readme_text(readme: bytes) -> str:
         return readme.decode("utf-8")
     except UnicodeDecodeError as failure:
         line_number = readme[: failure.start].count(b"\n") + 1
-        raise UnrunnableExample(line_number, "the line is not UTF-8") from failure
+        raise Halt(line_number, "the line is not UTF-8") from failure
 
 
 def case_name(case: Path) -> str:
@@ -247,9 +247,9 @@ def words_of(typed: str, line_number: int) -> list[str]:
     try:
         words = shlex.split(typed)
     except ValueError as failure:
-        raise UnrunnableExample(line_number, f"{typed} is not a command: {failure}") from failure
+        raise Halt(line_number, f"{typed} is not a command: {failure}") from failure
     if not words:
-        raise UnrunnableExample(line_number, "a command names no program")
+        raise Halt(line_number, "a command names no program")
     return words
 
 
@@ -264,9 +264,9 @@ def run_program(
     elif "/" in program:
         executable = workspace.directory / program
         if not inside_workspace(executable, workspace):
-            raise UnrunnableExample(line_number, f"{program} lies outside the workspace")
+            raise Halt(line_number, f"{program} lies outside the workspace")
     else:
-        raise UnrunnableExample(line_number, f"no program {program} runs here")
+        raise Halt(line_number, f"no program {program} runs here")
     try:
         ran = subprocess.run(
             [str(executable), *words[1:]],
@@ -280,7 +280,7 @@ def run_program(
         )
     except subprocess.TimeoutExpired as failure:
         explanation = f"{program} runs past {COMMAND_SECONDS:g} seconds"
-        raise UnrunnableExample(line_number, explanation) from failure
+        raise Halt(line_number, explanation) from failure
     except FileNotFoundError as failure:
         return Completion(f"{program}: {failure.strerror}\n".encode(), NOT_FOUND)
     except OSError as failure:
@@ -314,7 +314,7 @@ class Command(NamedTuple):
         the transcript of a recorded case."""
         if self.typed == EXIT_STATUS:
             if previous is None:
-                raise UnrunnableExample(self.line_number, f"no command comes before {EXIT_STATUS}")
+                raise Halt(self.line_number, f"no command comes before {EXIT_STATUS}")
             return Completion(f"{previous.status}\n".encode(), 0)
         solver, _pipe, invocation = self.typed.rpartition(PIPE)
         given = self.transcript(solver, case) if solver else b""
@@ -326,18 +326,16 @@ class Command(NamedTuple):
         """Returns the transcript that a pipeline reads: the one that its recorded case records for
         its solver command."""
         if case is None:
-            raise UnrunnableExample(
-                self.line_number, "a pipeline before any recorded case is named"
-            )
+            raise Halt(self.line_number, "a pipeline before any recorded case is named")
         if not all((case / name).is_file() for name in (COMMAND_FILE, TRANSCRIPT_FILE)):
             explanation = f"{case_name(case)} records no solver command and transcript"
-            raise UnrunnableExample(self.line_number, explanation)
+            raise Halt(self.line_number, explanation)
         command_file = (case / COMMAND_FILE).read_bytes()
         recorded = utf_8_text(command_file, self.line_number, f"{case_name(case)}'s command")
         recorded = recorded.removesuffix("\n")
         if recorded != solver:
             explanation = f"{case_name(case)} records {recorded}, not {solver}"
-            raise UnrunnableExample(self.line_number, explanation)
+            raise Halt(self.line_number, explanation)
         return (case / TRANSCRIPT_FILE).read_bytes()
 
 
@@ -400,7 +398,7 @@ class ConsumerListing(NamedTuple):
         workspace, as in the source tree."""
         path = workspace.directory / self.name
         if not inside_workspace(path, workspace):
-            raise UnrunnableExample(self.line_number, f"{self.name} lies outside the workspace")
+            raise Halt(self.line_number, f"{self.name} lies outside the workspace")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(self.text)
         yield from ()
@@ -475,13 +473,11 @@ def plain_build_commands(script: Path, line_number: int) -> list[tuple[str, ...]
     """Returns the CMake commands that the plain build's script runs, in order, as compared with the
     install block; fails on a script that is missing, or that cannot be read as shell commands."""
     if not script.is_file():
-        raise UnrunnableExample(line_number, f"no plain build at {PLAIN_BUILD}")
+        raise Halt(line_number, f"no plain build at {PLAIN_BUILD}")
     try:
         commands = [plain_build_command(line) for line in script.read_text().splitlines()]
     except ValueError as failure:
-        raise UnrunnableExample(
-            line_number, f"{PLAIN_BUILD} cannot be read: {failure}"
-        ) from failure
+        raise Halt(line_number, f"{PLAIN_BUILD} cannot be read: {failure}") from failure
     return [command for command in commands if command is not None]
 
 
@@ -534,8 +530,8 @@ class ShownBlock(NamedTuple):
         return 0
 
 
-# What a block of a README is.
-Example = Session | CaseListing | ConsumerListing | ConsumerBuild | InstallBlock | ShownBlock
+# A block of a README, whatever its kind.
+Block = Session | CaseListing | ConsumerListing | ConsumerBuild | InstallBlock | ShownBlock
 
 
 def block_lines(lines: Iterator[tuple[int, str]], opened: int) -> tuple[str, ...]:
@@ -546,33 +542,33 @@ def block_lines(lines: Iterator[tuple[int, str]], opened: int) -> tuple[str, ...
         if line == FENCE:
             return tuple(taken)
         if line.lstrip() == FENCE:
-            raise UnrunnableExample(line_number, "a fence that is indented")
+            raise Halt(line_number, "a fence that is indented")
         taken.append(line)
-    raise UnrunnableExample(opened, "the block is not closed")
+    raise Halt(opened, "the block is not closed")
 
 
 def text_line(line: str, line_number: int) -> str:
-    """Returns a line of text outside the blocks; fails on one whose text, its indentation and any
-    block quote's markers set aside, begins a fence or a command."""
+    """Returns a line of text outside the fenced blocks; fails on one whose text, its indentation
+    and any block quote's markers set aside, begins a fence or a command."""
     text = line.lstrip(QUOTING)
     if text.startswith(FENCE_OPENINGS):
-        raise UnrunnableExample(line_number, "a fence that is indented, quoted or of tildes")
+        raise Halt(line_number, "a fence that is indented, quoted or of tildes")
     if text.startswith(PROMPT):
-        raise UnrunnableExample(line_number, "a command outside a session")
+        raise Halt(line_number, "a command outside a session")
     return line
 
 
-def blocks_in(readme: str, root: Path) -> list[Block]:
+def fenced_blocks_in(readme: str, root: Path) -> list[FencedBlock]:
     """Returns the fenced blocks of a README, whose links name recorded cases under root."""
     lines = iter(enumerate(readme.splitlines(), start=1))
     context = Context(section="", case=None, paragraph=(), last_paragraph=())
-    blocks = []
+    fenced_blocks = []
     for line_number, line in lines:
         if not line.startswith(FENCE):
             context = context.after(text_line(line, line_number), line_number, root)
             continue
-        blocks.append(
-            Block(
+        fenced_blocks.append(
+            FencedBlock(
                 line_number=line_number,
                 language=line.removeprefix(FENCE).strip(),
                 lines=block_lines(lines, line_number),
@@ -582,125 +578,125 @@ def blocks_in(readme: str, root: Path) -> list[Block]:
             )
         )
         context = context._replace(paragraph=(), last_paragraph=())
-    return blocks
+    return fenced_blocks
 
 
-def text_of(block: Block) -> str:
-    """Returns the text of a block's lines, each ending with a newline."""
-    return "".join(f"{line}\n" for line in block.lines)
+def text_of(fenced: FencedBlock) -> str:
+    """Returns the text of a fenced block's lines, each ending with a newline."""
+    return "".join(f"{line}\n" for line in fenced.lines)
 
 
-def commands_in(block: Block) -> tuple[Command, ...]:
+def commands_in(fenced: FencedBlock) -> tuple[Command, ...]:
     """Returns the commands of a console block, each with the lines shown after it."""
-    starts = [index for index, line in enumerate(block.lines) if line.startswith(PROMPT)]
+    starts = [index for index, line in enumerate(fenced.lines) if line.startswith(PROMPT)]
     if starts[:1] != [0]:
-        raise UnrunnableExample(block.line_number, "the session does not begin with a command")
+        raise Halt(fenced.line_number, "the session does not begin with a command")
     return tuple(
         Command(
-            line_number=block.line_number + 1 + start,
-            typed=block.lines[start].removeprefix(PROMPT),
-            shown="".join(f"{line}\n" for line in block.lines[start + 1 : end]),
+            line_number=fenced.line_number + 1 + start,
+            typed=fenced.lines[start].removeprefix(PROMPT),
+            shown="".join(f"{line}\n" for line in fenced.lines[start + 1 : end]),
         )
-        for start, end in zip(starts, [*starts[1:], len(block.lines)], strict=True)
+        for start, end in zip(starts, [*starts[1:], len(fenced.lines)], strict=True)
     )
 
 
-def case_listing(block: Block, name: str) -> CaseListing:
+def case_listing(fenced: FencedBlock, name: str) -> CaseListing:
     """Returns the listing of a file of the recorded case named last before its block."""
-    if block.case is None:
-        raise UnrunnableExample(block.line_number, f"a listing of {name} before any recorded case")
-    return CaseListing(block.line_number, block.case / name, text_of(block))
+    if fenced.case is None:
+        raise Halt(fenced.line_number, f"a listing of {name} before any recorded case")
+    return CaseListing(fenced.line_number, fenced.case / name, text_of(fenced))
 
 
-def consumer_listing(block: Block, name: str) -> ConsumerListing:
+def consumer_listing(fenced: FencedBlock, name: str) -> ConsumerListing:
     """Returns the listing of a file of the consumer."""
-    return ConsumerListing(block.line_number, name, text_of(block))
+    return ConsumerListing(fenced.line_number, name, text_of(fenced))
 
 
-def require_commands_in_sessions(block: Block) -> None:
+def require_commands_in_sessions(fenced: FencedBlock) -> None:
     """Fails on a command, a line typed after the prompt, in a block other than a session's."""
-    if block.language == SESSION_LANGUAGE:
+    if fenced.language == SESSION_LANGUAGE:
         return
-    commands = [index for index, line in enumerate(block.lines) if line.startswith(PROMPT)]
+    commands = [index for index, line in enumerate(fenced.lines) if line.startswith(PROMPT)]
     if commands:
-        raise UnrunnableExample(block.line_number + 1 + commands[0], "a command outside a session")
+        raise Halt(fenced.line_number + 1 + commands[0], "a command outside a session")
 
 
-def build_of(block: Block) -> ConsumerBuild:
-    """Returns the consumer's build that a block gives, a command for each line that is not
+def build_of(fenced: FencedBlock) -> ConsumerBuild:
+    """Returns the consumer's build that a fenced block gives, a command for each line that is not
     blank."""
     return ConsumerBuild(
         tuple(
-            BuildCommand(block.line_number + offset, line)
-            for offset, line in enumerate(block.lines, start=1)
+            BuildCommand(fenced.line_number + offset, line)
+            for offset, line in enumerate(fenced.lines, start=1)
             if line.strip()
         )
     )
 
 
-def example_of(block: Block) -> Example:
-    """Returns what a block is: a listing, a session, the consumer's build, the install block or a
-    shown block; fails on any other block."""
-    require_commands_in_sessions(block)
-    kind = (block.section, block.language)
-    if block.label is not None:
-        listing = consumer_listing if block.section == LIBRARY_SECTION else case_listing
-        return listing(block, block.label)
-    if block.language == SESSION_LANGUAGE:
-        return Session(commands_in(block), block.case)
+def block_of(fenced: FencedBlock) -> Block:
+    """Returns the block that a fenced block is: a listing, a session, the consumer's build, the
+    install block or a shown block; fails on a fenced block of any other kind."""
+    require_commands_in_sessions(fenced)
+    kind = (fenced.section, fenced.language)
+    if fenced.label is not None:
+        listing = consumer_listing if fenced.section == LIBRARY_SECTION else case_listing
+        return listing(fenced, fenced.label)
+    if fenced.language == SESSION_LANGUAGE:
+        return Session(commands_in(fenced), fenced.case)
     if kind == (LIBRARY_SECTION, SHELL_LANGUAGE):
-        return build_of(block)
+        return build_of(fenced)
     if kind == (INSTALL_SECTION, SHELL_LANGUAGE):
-        return InstallBlock(block.line_number, block.lines)
+        return InstallBlock(fenced.line_number, fenced.lines)
     if kind in SHOWN_BLOCKS:
-        return ShownBlock(block.line_number)
-    explanation = f'a "{block.language}" block in "{block.section}" is no example and is not shown'
-    raise UnrunnableExample(block.line_number, explanation)
+        return ShownBlock(fenced.line_number)
+    explanation = f'the check reads no "{fenced.language}" block in "{fenced.section}"'
+    raise Halt(fenced.line_number, explanation)
 
 
-def require_install_block(classified: Sequence[tuple[Block, Example]]) -> None:
+def require_install_block(classified: Sequence[tuple[FencedBlock, Block]]) -> None:
     """Fails on a README that shows no install block."""
-    if not any(isinstance(example, InstallBlock) for _block, example in classified):
-        raise UnrunnableExample(None, f'the section "{INSTALL_SECTION}" shows no install block')
+    if not any(isinstance(block, InstallBlock) for _fenced, block in classified):
+        raise Halt(None, f'the section "{INSTALL_SECTION}" shows no install block')
 
 
-def require_consumer(classified: Sequence[tuple[Block, Example]]) -> None:
+def require_consumer(classified: Sequence[tuple[FencedBlock, Block]]) -> None:
     """Fails on a README whose library section does not list, build and run the consumer."""
-    shown = {type(example) for block, example in classified if block.section == LIBRARY_SECTION}
+    shown = {type(block) for fenced, block in classified if fenced.section == LIBRARY_SECTION}
     if not {ConsumerListing, ConsumerBuild, Session} <= shown:
-        raise UnrunnableExample(
+        raise Halt(
             None, f'the section "{LIBRARY_SECTION}" does not list, build and run the consumer'
         )
 
 
 class Findings(NamedTuple):
-    """What running a README's examples found: how many examples it ran, each difference, and the
-    example it could not run, if it stopped at one."""
+    """What running a README's examples found: how many examples it ran, each difference, and what
+    stopped the check, if something did."""
 
     examples: int
     differences: list[Difference]
-    unrunnable_example: UnrunnableExample | None
+    halt: Halt | None
 
 
 def run_readme(readme: Path, programs: Mapping[str, Path]) -> Findings:
     """Runs every example of a README in a fresh workspace, with the executables of the programs
     that its commands name."""
     root = readme.parent.absolute()
-    blocks = blocks_in(readme_text(readme.read_bytes()), root)
-    classified = [(block, example_of(block)) for block in blocks]
+    fenced_blocks = fenced_blocks_in(readme_text(readme.read_bytes()), root)
+    classified = [(fenced, block_of(fenced)) for fenced in fenced_blocks]
     require_install_block(classified)
     require_consumer(classified)
-    examples = [example for _block, example in classified]
-    example_count = sum(example.example_count() for example in examples)
+    blocks = [block for _fenced, block in classified]
+    example_count = sum(block.example_count() for block in blocks)
     with tempfile.TemporaryDirectory(prefix="readme-examples-") as directory:
         workspace = Workspace(Path(directory), programs)
         (workspace.directory / SOURCE_TREE).symlink_to(root, target_is_directory=True)
         differences: list[Difference] = []
         try:
-            for example in examples:
-                differences.extend(example.run(workspace))
-        except UnrunnableExample as unrunnable_example:
-            return Findings(example_count, differences, unrunnable_example)
+            for block in blocks:
+                differences.extend(block.run(workspace))
+        except Halt as halt:
+            return Findings(example_count, differences, halt)
     return Findings(example_count, differences, None)
 
 
@@ -715,15 +711,15 @@ def main(arguments: Sequence[str]) -> int:
     programs = {"mkatoms": options.mkatoms.absolute(), "cmake": options.cmake.absolute()}
     try:
         findings = run_readme(readme, programs)
-    except UnrunnableExample as unrunnable_example:
-        findings = Findings(0, [], unrunnable_example)
+    except Halt as halt:
+        findings = Findings(0, [], halt)
     for difference in findings.differences:
         print(f"{readme.name}:{difference.line_number}: {difference.explanation}", file=sys.stderr)
-    if findings.unrunnable_example is not None:
-        line_number = findings.unrunnable_example.line_number
+    if findings.halt is not None:
+        line_number = findings.halt.line_number
         located = "" if line_number is None else f"{line_number}:"
-        print(f"{readme.name}:{located} {findings.unrunnable_example.reason}", file=sys.stderr)
-    if findings.differences or findings.unrunnable_example is not None:
+        print(f"{readme.name}:{located} {findings.halt.reason}", file=sys.stderr)
+    if findings.differences or findings.halt is not None:
         return 1
     print(f"{readme.name}: {findings.examples} examples as shown")
     return 0

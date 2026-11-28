@@ -435,8 +435,9 @@ The registry of the names mkatoms uses: one concept, one name.
   other command line, it writes its usage and fails.
 - **README check** (`tools/readme_examples.py`, `pixi run readme-examples`): runs every example of
   the README, on the mkatoms of the clang debug build, and fails on any difference between what an
-  example writes and what the README shows. Each fenced block, opened by three backticks at the
-  start of a line, is one of these, and any other block fails the check:
+  example writes and what the README shows. Each **fenced block** (`FencedBlock`), opened by three
+  backticks at the start of a line, is read as a **block** (`Block`) of one of these kinds, and a
+  fenced block of any other kind fails the check:
   - a **session**, a `console` block, which holds commands typed after `$ `, each followed by what
     it writes, its output and diagnostics in turn; `echo $?` writes the exit status of the command
     before it. A command runs `mkatoms`, `cmake` or a program at a path in the workspace, with no
@@ -460,12 +461,15 @@ The registry of the names mkatoms uses: one concept, one name.
   the source tree, as `mkatoms`. A consumer's file and a program's path must lie in the workspace
   itself, and not through the source tree. The check fails unless the README shows an install block,
   and its library section lists, builds and runs the consumer. It fails, at its line, on a line
-  outside the blocks whose text, its indentation and any block quote's `>` markers set aside, begins
-  with `$ `, three backticks or `~~~`; on a block whose closing fence is indented; on a mention of
-  `tests/transcripts`, in a heading, a link's title or a reference definition as elsewhere, other
-  than a link written `[text](target)` to it or to a recorded case; on a command that runs for more
-  than 600 seconds; and on a line of the README, a recorded case's file or a session's output that
-  is not UTF-8. Each difference found before an example that it cannot run is reported with it.
+  outside the fenced blocks whose text, its indentation and any block quote's `>` markers set aside,
+  begins with `$ `, three backticks or `~~~`; on a fenced block whose closing fence is indented; on
+  a mention of `tests/transcripts`, in a heading, a link's title or a reference definition as
+  elsewhere, other than a link written `[text](target)` to it or to a recorded case; on a command
+  that runs for more than 600 seconds; and on a line of the README, a recorded case's file or a
+  session's output that is not UTF-8. An **example** is what the check runs: a command of a session
+  or of the consumer's build, a listing, or the install block. A **halt** (`Halt`) is what stops the
+  check: README text that it cannot read, or an example that it cannot run, with the line it stands
+  on, if it has one, and why. Each difference found before a halt is reported with it.
 - **transcript recorder** (`tools/record-transcripts.sh`): records the transcript of every case
   under `tests/transcripts` that has a command. It runs the command in the case's directory and
   keeps what the command prints on standard output, whatever status it exits with, as the case's
