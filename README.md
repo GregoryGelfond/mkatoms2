@@ -270,7 +270,7 @@ states no time, so a zetesis transcript without its preamble needs `--solver zet
 | `1` | An inconclusive run: the input held no solver output, the solver reached no conclusion or stated that its result is unknown, the input ended inside an answer set, the search was cut short, or optimality was not proven. What the run established is written, and a diagnostic names what it lacks. |
 | `2` | A usage error, reported with `Try 'mkatoms --help'.` |
 | `3` | A refused transcript, reported with the line, what was refused and an excerpt. Output written before the refusal must not be trusted. |
-| `4` | A failure to read the input or to write the output, or memory exhausted (`mkatoms: out of memory`). A pipe whose reader has closed it, as `\| head` closes it, ends mkatoms instead by the signal SIGPIPE, with no diagnostic, while SIGPIPE keeps its default action; where SIGPIPE is ignored, the write fails, and mkatoms exits 4 with its diagnostic. |
+| `4` | A failure to read the input or to write the output, or memory exhausted (`mkatoms: out of memory`). A pipe whose reader has closed it, as `\| head` closes it, ends mkatoms instead by the signal SIGPIPE, with no diagnostic, where SIGPIPE has its default action and is not blocked; where SIGPIPE is ignored or blocked, the write fails, and mkatoms exits 4 with its diagnostic. |
 
 Answer sets go to standard output and diagnostics to standard error, each diagnostic a line that
 begins `mkatoms: `, which a usage error follows with the line `Try 'mkatoms --help'.`. A diagnostic

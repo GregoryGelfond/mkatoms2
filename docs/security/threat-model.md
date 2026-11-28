@@ -106,8 +106,8 @@ refusal's excerpt (`app/command.cpp:58`) and each argument that a usage error na
 
 **Checks.** `tests/escaped_test.cpp:27`, `tests/escaped_test.cpp:65`, `tests/escaped_test.cpp:98`
 and `tests/escaped_test.cpp:116`, for control bytes, bidirectional formatting characters, C1
-controls and malformed UTF-8; `tests/cli_test.cpp:125` ("an excerpt holding ESC prints it as an
-escape") and `tests/cli_test.cpp:135`, for a right-to-left override; and
+controls and malformed UTF-8; `tests/cli_test.cpp:173` ("an excerpt holding ESC prints it as an
+escape") and `tests/cli_test.cpp:183`, for a right-to-left override; and
 `tests/command_line_test.cpp:147`, for an argument with a control byte.
 
 ### 4.5 An excerpt cut inside a character
@@ -171,16 +171,16 @@ write passed over in silence.
 **Mitigation.** A read that a signal interrupts is repeated (`src/io.cpp:76–88`). A failure to read
 or write is an I/O failure with the C library's error number (`include/mkatoms/io.hpp:19–27`), which
 the command diagnoses and ends with exit status 4 (`app/command.cpp:127–130`). A write to a pipe
-whose reader has closed it is the exception while SIGPIPE keeps its default action: no code of the
-library or the command handles the signal, so it ends the process at once, as it ends most commands,
-with no diagnostic and without exit status 4. Where SIGPIPE is ignored, the write fails, and the
-command diagnoses it and exits 4 like any other failure to write.
+whose reader has closed it is the exception where SIGPIPE has its default action and is not blocked:
+no code of the library or the command handles the signal, so it ends the process at once, as it ends
+most commands, with no diagnostic and without exit status 4. Where SIGPIPE is ignored or blocked,
+the write fails, and the command diagnoses it and exits 4 like any other failure to write.
 
 **Checks.** `tests/io_test.cpp:205` ("a read that a signal interrupts is repeated"),
-`tests/cli_test.cpp:168` ("an input that cannot be read exits 4 with its diagnostic"),
-`tests/cli_test.cpp:175`, `tests/cli_test.cpp:182` ("a closed downstream pipe ends the run without
-diagnostics") and `tests/cli_test.cpp:195` ("a closed downstream pipe, where SIGPIPE is ignored,
-exits 4 with its diagnostic").
+`tests/cli_test.cpp:216` ("an input that cannot be read exits 4 with its diagnostic"),
+`tests/cli_test.cpp:223`, `tests/cli_test.cpp:230` ("a closed downstream pipe ends the run without
+diagnostics"), `tests/cli_test.cpp:243` ("a closed downstream pipe, where SIGPIPE is ignored, exits
+4 with its diagnostic") and `tests/cli_test.cpp:249` (the same, where SIGPIPE is blocked).
 
 ### 4.9 Output that a later refusal voids
 

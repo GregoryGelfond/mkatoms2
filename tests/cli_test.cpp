@@ -8,12 +8,16 @@
 #include <catch2/generators/catch_generators.hpp>
 
 #include <cerrno>
+#include <csignal>
 #include <cstddef>
 #include <cstring>
 #include <filesystem>
 #include <ranges>
 #include <string>
 #include <string_view>
+
+#include <pthread.h>
+#include <signal.h> // NOLINT(modernize-deprecated-headers): POSIX declares pthread_sigmask here
 
 namespace {
 
@@ -45,6 +49,50 @@ std::string brace_answer_sets_of_a(std::size_t count) {
 std::string io_diagnostic(std::string_view what, int error) {
     return "mkatoms: " + std::string{what} + ": " + std::strerror(error) + "\n";
 }
+
+// What mkatoms gave, written into a pipe whose reader closes it: its exit status, as the shell
+// writes it, and its diagnostics.
+struct ClosedPipeRun {
+    std::string exit_status;
+    std::string diagnostics;
+};
+
+// Runs mkatoms, after a shell's prelude, on more answer sets than a pipe holds, into a pipe that
+// head closes after one line.
+ClosedPipeRun run_into_a_closed_pipe(std::string_view prelude) {
+    const TemporaryDirectory directory;
+    const std::filesystem::path transcript = directory.file("transcript");
+    const std::filesystem::path exit_status = directory.file("exit-status");
+    const std::filesystem::path diagnostics = directory.file("diagnostics");
+    write_file(transcript, brace_answer_sets_of_a(answer_sets_beyond_a_pipe));
+    REQUIRE(exit_status_of("{ " + std::string{prelude} + mkatoms_with("") + " < " +
+                           shell_quoted(transcript) + " 2> " + shell_quoted(diagnostics) +
+                           "; echo $? > " + shell_quoted(exit_status) +
+                           "; } | head -n 1 > /dev/null") == 0);
+    return ClosedPipeRun{.exit_status = contents_of(exit_status),
+                         .diagnostics = contents_of(diagnostics)};
+}
+
+// Blocks SIGPIPE in this thread while it lives, so that the processes the thread starts inherit
+// the block.
+class BlockedSigpipe {
+  public:
+    BlockedSigpipe() {
+        sigset_t sigpipe{};
+        sigemptyset(&sigpipe);
+        sigaddset(&sigpipe, SIGPIPE);
+        REQUIRE(pthread_sigmask(SIG_BLOCK, &sigpipe, &previous_) == 0);
+    }
+
+    ~BlockedSigpipe() { static_cast<void>(pthread_sigmask(SIG_SETMASK, &previous_, nullptr)); }
+    BlockedSigpipe(const BlockedSigpipe &) = delete;
+    BlockedSigpipe(BlockedSigpipe &&) = delete;
+    BlockedSigpipe &operator=(const BlockedSigpipe &) = delete;
+    BlockedSigpipe &operator=(BlockedSigpipe &&) = delete;
+
+  private:
+    sigset_t previous_{};
+};
 
 } // namespace
 
@@ -193,15 +241,14 @@ TEST_CASE("a closed downstream pipe ends the run without diagnostics") {
 }
 
 TEST_CASE("a closed downstream pipe, where SIGPIPE is ignored, exits 4 with its diagnostic") {
-    const TemporaryDirectory directory;
-    const std::filesystem::path transcript = directory.file("transcript");
-    const std::filesystem::path exit_status = directory.file("exit-status");
-    const std::filesystem::path diagnostics = directory.file("diagnostics");
-    write_file(transcript, brace_answer_sets_of_a(answer_sets_beyond_a_pipe));
-    REQUIRE(exit_status_of("{ trap '' PIPE; " + mkatoms_with("") + " < " +
-                           shell_quoted(transcript) + " 2> " + shell_quoted(diagnostics) +
-                           "; echo $? > " + shell_quoted(exit_status) +
-                           "; } | head -n 1 > /dev/null") == 0);
-    CHECK(contents_of(exit_status) == "4\n");
-    CHECK(contents_of(diagnostics) == io_diagnostic("cannot write the output", EPIPE));
+    const ClosedPipeRun run = run_into_a_closed_pipe("trap '' PIPE; ");
+    CHECK(run.exit_status == "4\n");
+    CHECK(run.diagnostics == io_diagnostic("cannot write the output", EPIPE));
+}
+
+TEST_CASE("a closed downstream pipe, where SIGPIPE is blocked, exits 4 with its diagnostic") {
+    const BlockedSigpipe blocked;
+    const ClosedPipeRun run = run_into_a_closed_pipe("");
+    CHECK(run.exit_status == "4\n");
+    CHECK(run.diagnostics == io_diagnostic("cannot write the output", EPIPE));
 }
