@@ -169,16 +169,18 @@ one.
 write passed over in silence.
 
 **Mitigation.** A read that a signal interrupts is repeated (`src/io.cpp:76–88`). A failure to read
-or write is an I/O failure with the C library's error number (`include/mkatoms/io.hpp:19–27`),
-which the command diagnoses and ends with exit status 4 (`app/command.cpp:127–130`). A write to a
-pipe whose reader has closed it is the exception: no code of the library or the command handles
-the signal SIGPIPE, so it ends the process at once, as it ends most commands, with no diagnostic
-and without exit status 4.
+or write is an I/O failure with the C library's error number (`include/mkatoms/io.hpp:19–27`), which
+the command diagnoses and ends with exit status 4 (`app/command.cpp:127–130`). A write to a pipe
+whose reader has closed it is the exception while SIGPIPE keeps its default action: no code of the
+library or the command handles the signal, so it ends the process at once, as it ends most commands,
+with no diagnostic and without exit status 4. Where SIGPIPE is ignored, the write fails, and the
+command diagnoses it and exits 4 like any other failure to write.
 
 **Checks.** `tests/io_test.cpp:205` ("a read that a signal interrupts is repeated"),
 `tests/cli_test.cpp:168` ("an input that cannot be read exits 4 with its diagnostic"),
-`tests/cli_test.cpp:175`, and `tests/cli_test.cpp:182` ("a closed downstream pipe ends the run
-without diagnostics").
+`tests/cli_test.cpp:175`, `tests/cli_test.cpp:182` ("a closed downstream pipe ends the run without
+diagnostics") and `tests/cli_test.cpp:195` ("a closed downstream pipe, where SIGPIPE is ignored,
+exits 4 with its diagnostic").
 
 ### 4.9 Output that a later refusal voids
 

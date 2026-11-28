@@ -191,3 +191,17 @@ TEST_CASE("a closed downstream pipe ends the run without diagnostics") {
     CHECK(contents_of(first_line) == "a\n");
     CHECK(contents_of(diagnostics).empty());
 }
+
+TEST_CASE("a closed downstream pipe, where SIGPIPE is ignored, exits 4 with its diagnostic") {
+    const TemporaryDirectory directory;
+    const std::filesystem::path transcript = directory.file("transcript");
+    const std::filesystem::path exit_status = directory.file("exit-status");
+    const std::filesystem::path diagnostics = directory.file("diagnostics");
+    write_file(transcript, brace_answer_sets_of_a(answer_sets_beyond_a_pipe));
+    REQUIRE(exit_status_of("{ trap '' PIPE; " + mkatoms_with("") + " < " +
+                           shell_quoted(transcript) + " 2> " + shell_quoted(diagnostics) +
+                           "; echo $? > " + shell_quoted(exit_status) +
+                           "; } | head -n 1 > /dev/null") == 0);
+    CHECK(contents_of(exit_status) == "4\n");
+    CHECK(contents_of(diagnostics) == io_diagnostic("cannot write the output", EPIPE));
+}
