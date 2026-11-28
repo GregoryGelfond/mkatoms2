@@ -175,14 +175,14 @@ The entries of an answer set (§5.2) are listed space-separated in the clingo fa
 | | clingo 5.8 | clingcon 5.2 | zetesis 0.8 | DLV 2.1.2 | WASP 2.0 |
 |---|---|---|---|---|---|
 | preamble | `clingo version 5.8.2`, `Reading from …`, `Solving...` | `clingcon version 5.2.1`, `Reading from …`, `Solving...` | `zetesis 0.8.0 \| …`, `Backend: …` | `DLV 2.1.2`, blank line | `WASP 2.0`, blank line |
-| answer set | `Answer: N (Time: …)`, then one entry line | as clingo | `Answer: N`, then one entry line | `{a, b}` | `{a, b}` |
+| answer set | `Answer: N (Time: …)` or `Answer: N`, then one entry line | as clingo | `Answer: N`, then one entry line | `{a, b}` | `{a, b}` |
 | empty answer set | an empty entry line | an empty entry line | an empty entry line | `{}` | `{}` |
 | assignments | — | `Assignment:`, then one line `x=1 y=3` | — | — | — |
-| cost | `Optimization: c₁ … cₖ`, highest priority first | `Cost: c`, for `&minimize` | `Optimization: …` | `COST w@l …`, highest level first | `COST w@l …` |
-| optimum proven | `OPTIMUM FOUND` | `SATISFIABLE` after an exhaustive search: the `Models : N` statistic has no `+` | `OPTIMUM FOUND` | `OPTIMUM` | `OPTIMUM` |
+| cost | `Optimization: c₁ … cₖ`, highest priority first; `Progression : …`, skipped | `Cost: c`, for `&minimize`; clasp's `Optimization: …`, for a `#minimize` | `Optimization: …` | `COST w@l …`, highest level first | `COST w@l …`; its bounds, `COST LB: …` and `COST UB: …`, skipped |
+| optimum proven | `OPTIMUM FOUND` | `SATISFIABLE` after an exhaustive search: the `Models : N` statistic has no `+`; `OPTIMUM FOUND`, for a `#minimize` | `OPTIMUM FOUND`; `Optimum proved; …` after `INCOMPLETE: …` | `OPTIMUM` | `OPTIMUM` |
 | unsatisfiable | `UNSATISFIABLE` | `UNSATISFIABLE` | `UNSATISFIABLE` | `INCOHERENT` | `INCOHERENT` |
-| other conclusions | `SATISFIABLE`, `UNKNOWN` | `SATISFIABLE`, `UNKNOWN` | `SATISFIABLE` | none: a satisfiable run just ends | none |
-| postamble | statistics (`Models : …`, `Calls : …`, `Time : …`) | statistics | `Models: N`, `Time: …` | — | — |
+| other conclusions | `SATISFIABLE`, `UNKNOWN` | `SATISFIABLE`, `UNKNOWN` | `SATISFIABLE`; `INCOMPLETE: …`, read as unknown | none: a satisfiable run just ends | none |
+| postamble | statistics, of which `INTERRUPTED`, `TIME LIMIT`, `Models : N` or `N+`, `Optimum`, `Optimal` and `Optimization` are read, `Brave`, `Cautious` and `Consequences` refused, and the rest skipped | as clingo | `Models: N`, alone or with `(answer limit reached)` or `(search incomplete)`; `Time: …`, `Publication: …` and `Search coverage: …`, skipped | — | — |
 
 ### 5.2 Entries in output lines
 
