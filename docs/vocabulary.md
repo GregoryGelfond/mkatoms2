@@ -384,10 +384,11 @@ The registry of the names mkatoms uses: one concept, one name.
   compilation database (`MKATOMS_LINK_COMPILATION_DATABASE`, an option of development builds
   alone).
 - **warnings check** (`tools/warnings.sh`, `pixi run warnings`): configures every preset that the
-  machine offers, each in an empty build directory, builds every target of its default build and,
-  where it is defined, the **lifetime check** (`lifetime_bound_check`), which compiles under clang's
-  `-verify` values that refer to an answer set or a cost after it ends, and fails on any line of
-  CMake's, the compiler's or the linker's output that warns, or on a build that fails.
+  machine offers, each in an empty build directory, and builds every target of its default build
+  and, where it is defined, the lifetime check. The warnings check fails on any line of CMake's, the
+  compiler's or the linker's output that warns, or on a build that fails. The **lifetime check**
+  (`lifetime_bound_check`) compiles values that refer to an answer set or a cost after it ends,
+  under clang's `-verify`.
 - **seed run** (`pixi run fuzz-seeds`): the fuzz target run once on each of its seeds, without
   fuzzing.
 - **gate** (`tools/gate.sh`, `pixi run gate`): runs every check, the cheap ones first, then lists
