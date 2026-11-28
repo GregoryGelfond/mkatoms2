@@ -143,12 +143,12 @@ an optimum twice, or writes "no models found" for a run that concluded nothing, 
 - An inconclusive run exits 1 and names what it lacks, and a refused one exits 3
   (`app/command.cpp:35–51`, `app/command.cpp:110–124`).
 
-**Checks.** Every recorded case, under both selections (`tests/transcripts_test.cpp:142`, "each
+**Checks.** Every recorded case, under both selections (`tests/transcripts_test.cpp:159`, "each
 recorded transcript is read as expected"); the assembler's refusals (`tests/assembler_test.cpp:179`,
 `:195`, `:210`, `:223`, `:240`, `:285`, `:292` and `:299`); the properties that the optimal
-emissions are a subsequence of every reported one, that the emitted optima share one cost, and
-that each optimum is emitted once (`tests/assembler_property_test.cpp:300`, `:309` and `:320`);
-the classifiers' refusals (`tests/clasp_lines_test.cpp:246`, `tests/solver_test.cpp:192` and
+emissions are a subsequence of every reported one, that the emitted optima share one cost, and that
+each optimum is emitted once (`tests/assembler_property_test.cpp:300`, `:309` and `:320`); the
+classifiers' refusals (`tests/clasp_lines_test.cpp:246`, `tests/solver_test.cpp:209` and
 `tests/transcribe_test.cpp:209`); and the differential against mkatoms 2.20
 (`tests/differential_test.cpp`).
 
