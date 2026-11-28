@@ -437,7 +437,7 @@ The registry of the names mkatoms uses: one concept, one name.
 - **README check** (`tools/readme_examples.py`, `pixi run readme-examples`): runs every example of
   the README, on the mkatoms of the clang debug build, and fails on any difference between what an
   example writes and what the README shows. Each fenced block, opened by three backticks at the
-  start of a line, is one of these, and any other block is refused:
+  start of a line, is one of these, and any other block fails the check:
   - a **session**, a `console` block, which holds commands typed after `$ `, each followed by what
     it writes, its output and diagnostics in turn; `echo $?` writes the exit status of the command
     before it. A command runs `mkatoms`, `cmake` or a program at a path in the workspace, with no
@@ -459,11 +459,11 @@ The registry of the names mkatoms uses: one concept, one name.
   Every command runs in the **workspace**, a scratch directory that holds the consumer's files and
   the source tree, as `mkatoms`. A consumer's file and a program's path must lie in the workspace
   itself, and not through the source tree. The check fails unless the README shows an install
-  block, and its library section lists, builds and runs the consumer. It refuses, at its line, a
+  block, and its library section lists, builds and runs the consumer. It fails, at its line, on a
   `$ ` line outside a session, a fence that is indented or of tildes, a link into
   `tests/transcripts` that names no recorded case, a command that runs for more than 600 seconds,
   and a line of the README, a recorded case's file or a session's output that is not UTF-8. Each
-  difference found before a refusal is reported with it.
+  difference found before an example that it cannot run is reported with it.
 - **transcript recorder** (`tools/record-transcripts.sh`): records the transcript of every case
   under `tests/transcripts` that has a command. It runs the command in the case's directory and
   keeps what the command prints on standard output, whatever status it exits with, as the case's

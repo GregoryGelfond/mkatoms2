@@ -147,7 +147,7 @@ class Block(NamedTuple):
 
 
 def recorded_case_at(target: str, line_number: int, root: Path) -> Path:
-    """Returns the recorded case under root that a link's target names; refuses a target that
+    """Returns the recorded case under root that a link's target names; fails on a target that
     names none."""
     if not CASE_TARGET.fullmatch(target):
         explanation = f"a link into {RECORDED_CASES} that names no recorded case: {target}"
@@ -159,7 +159,7 @@ def recorded_case_at(target: str, line_number: int, root: Path) -> Path:
 
 
 def cases_linked_in(line: str, line_number: int, root: Path) -> list[Path]:
-    """Returns the recorded cases that the links of a line name, in order; refuses a link into the
+    """Returns the recorded cases that the links of a line name, in order; fails on a link into the
     recorded cases that names none."""
     return [
         recorded_case_at(target, line_number, root)
@@ -198,7 +198,7 @@ class Context(NamedTuple):
 
 
 def utf_8_text(written: bytes, line_number: int, subject: str) -> str:
-    """Returns the text of bytes read as UTF-8; refuses, at a line, a subject whose bytes are not
+    """Returns the text of bytes read as UTF-8; fails, at a line, on a subject whose bytes are not
     UTF-8."""
     try:
         return written.decode("utf-8")
@@ -207,7 +207,7 @@ def utf_8_text(written: bytes, line_number: int, subject: str) -> str:
 
 
 def readme_text(readme: bytes) -> str:
-    """Returns the text of a README; refuses, at its line, a byte that is not UTF-8."""
+    """Returns the text of a README; fails, at its line, on a byte that is not UTF-8."""
     try:
         return readme.decode("utf-8")
     except UnicodeDecodeError as failure:
@@ -233,7 +233,7 @@ def plain_environment() -> dict[str, str]:
 
 def words_of(typed: str, line_number: int) -> list[str]:
     """Returns the words of a command as typed, a program and its arguments, as a shell reads them;
-    refuses a command that names no program or that a shell cannot read."""
+    fails on a command that names no program or that a shell cannot read."""
     try:
         words = shlex.split(typed)
     except ValueError as failure:
@@ -343,7 +343,7 @@ class Session(NamedTuple):
 
     def run(self, workspace: Workspace) -> Iterator[Difference]:
         """Runs each command in turn, yielding each that writes other than the README shows;
-        refuses a command whose output is not UTF-8."""
+        fails on a command whose output is not UTF-8."""
         previous: Completion | None = None
         for command in self.commands:
             completion = command.run(self.case, previous, workspace)
@@ -364,7 +364,7 @@ class CaseListing(NamedTuple):
     text: str
 
     def run(self, workspace: Workspace) -> Iterator[Difference]:
-        """Yields how the file differs from the listing, if it does; refuses a file that is not
+        """Yields how the file differs from the listing, if it does; fails on a file that is not
         UTF-8."""
         if not self.path.is_file():
             explanation = f"{case_name(self.path.parent)} holds no {self.path.name}"
@@ -386,7 +386,7 @@ class ConsumerListing(NamedTuple):
     text: str
 
     def run(self, workspace: Workspace) -> Iterator[Difference]:
-        """Writes the file into the workspace, in its directory there; refuses a file outside the
+        """Writes the file into the workspace, in its directory there; fails on a file outside the
         workspace, as in the source tree."""
         path = workspace.directory / self.name
         if not inside_workspace(path, workspace):
@@ -463,7 +463,7 @@ def plain_build_command(line: str) -> tuple[str, ...] | None:
 
 def plain_build_commands(script: Path, line_number: int) -> list[tuple[str, ...]]:
     """Returns the CMake commands that the plain build's script runs, in order, as compared with the
-    install block; refuses a script that is missing, or that cannot be read as shell commands."""
+    install block; fails on a script that is missing, or that cannot be read as shell commands."""
     if not script.is_file():
         raise UnrunnableExample(line_number, f"no plain build at {PLAIN_BUILD}")
     try:
@@ -530,7 +530,7 @@ Example = Session | CaseListing | ConsumerListing | ConsumerBuild | InstallBlock
 
 def block_lines(lines: Iterator[tuple[int, str]], opened: int) -> tuple[str, ...]:
     """Takes from lines those of the block whose fence opens at a line, and its closing fence;
-    refuses an indented closing fence, and a block that is not closed."""
+    fails on an indented closing fence, and on a block that is not closed."""
     taken: list[str] = []
     for line_number, line in lines:
         if line == FENCE:
@@ -542,8 +542,8 @@ def block_lines(lines: Iterator[tuple[int, str]], opened: int) -> tuple[str, ...
 
 
 def text_line(line: str, line_number: int) -> str:
-    """Returns a line of text outside the blocks; refuses a fence that is indented or of tildes,
-    and a command outside a session."""
+    """Returns a line of text outside the blocks; fails on a fence that is indented or of tildes,
+    and on a command outside a session."""
     if FENCE_LIKE.match(line):
         raise UnrunnableExample(line_number, "a fence that is indented or of tildes")
     if line.startswith(PROMPT):
@@ -606,8 +606,8 @@ def consumer_listing(block: Block, name: str) -> ConsumerListing:
     return ConsumerListing(block.line_number, name, text_of(block))
 
 
-def refuse_commands_outside_session(block: Block) -> None:
-    """Refuses a command, a line typed after the prompt, in a block other than a session's."""
+def require_commands_in_sessions(block: Block) -> None:
+    """Fails on a command, a line typed after the prompt, in a block other than a session's."""
     if block.language == SESSION_LANGUAGE:
         return
     commands = [index for index, line in enumerate(block.lines) if line.startswith(PROMPT)]
@@ -629,8 +629,8 @@ def build_of(block: Block) -> ConsumerBuild:
 
 def example_of(block: Block) -> Example:
     """Returns what a block is: a listing, a session, the consumer's build, the install block or a
-    shown block; refuses any other block."""
-    refuse_commands_outside_session(block)
+    shown block; fails on any other block."""
+    require_commands_in_sessions(block)
     kind = (block.section, block.language)
     if block.label is not None:
         listing = consumer_listing if block.section == LIBRARY_SECTION else case_listing
@@ -648,13 +648,13 @@ def example_of(block: Block) -> Example:
 
 
 def require_install_block(classified: Sequence[tuple[Block, Example]]) -> None:
-    """Refuses a README that shows no install block."""
+    """Fails on a README that shows no install block."""
     if not any(isinstance(example, InstallBlock) for _block, example in classified):
         raise UnrunnableExample(None, f'the section "{INSTALL_SECTION}" shows no install block')
 
 
 def require_consumer(classified: Sequence[tuple[Block, Example]]) -> None:
-    """Refuses a README whose library section does not list, build and run the consumer."""
+    """Fails on a README whose library section does not list, build and run the consumer."""
     shown = {type(example) for block, example in classified if block.section == LIBRARY_SECTION}
     if not {ConsumerListing, ConsumerBuild, Session} <= shown:
         raise UnrunnableExample(
