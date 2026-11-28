@@ -292,6 +292,12 @@ The registry of the names mkatoms uses: one concept, one name.
   - `ShownTermAsFact`: a shown term under the facts view, which cannot write it as a fact. It is
     refused when its answer set is emitted, so an answer set never emitted is never refused for
     it.
+- **known limit**: what mkatoms or its checks cannot do, which the project states rather than
+  refuses or works around: a solver mode that nothing in its output tells from another, so that
+  mkatoms reads it as the other, such as clasp's `--solve-limit`, read as stopped at its limit, and
+  WASP's query mode, read as one answer set; or a limit of a tool or platform that the checks run
+  on, such as g++ 16's LeakSanitizer on macOS arm64. The design's §5.4 states the modes, and the
+  README's "Known limits" lists every one.
 - **command line** (`CommandLine`): the arguments after the program's name, as
   `parse_command_line` reads them, one at a time, with a **command-line parser**
   (`CommandLineParser`): a request, and the options of the transcription it asks for. It follows
