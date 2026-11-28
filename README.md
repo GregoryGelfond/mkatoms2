@@ -273,11 +273,10 @@ states no time, so a zetesis transcript without its preamble needs `--solver zet
 | `4` | A failure to read the input or to write the output, or memory exhausted (`mkatoms: out of memory`). A pipe whose reader has closed it, as `\| head` closes it, ends mkatoms instead by the signal SIGPIPE, with no diagnostic. |
 
 Answer sets go to standard output and diagnostics to standard error, each diagnostic a line that
-begins `mkatoms: `, which a usage error follows with the line `Try 'mkatoms --help'.`. A
-diagnostic writes as `\xHH` each byte it quotes that is neither printable
-ASCII nor part of a well-formed UTF-8 character at or above U+00A0, and each byte of a
-bidirectional formatting character, so that input can neither drive the terminal nor reorder how a
-line displays.
+begins `mkatoms: `, which a usage error follows with the line `Try 'mkatoms --help'.`. A diagnostic
+writes as `\xHH` each byte it quotes that is neither printable ASCII nor part of a well-formed UTF-8
+character at or above U+00A0, and each byte of a bidirectional formatting character, so that input
+can neither drive the terminal nor reorder how a line displays.
 
 ## Supported solvers
 
@@ -420,11 +419,11 @@ surface in its §6.7.
 ## Development
 
 The CMake presets make development builds, which switch on what a plain build never needs: fatal
-warnings, every one of clang's and a broad set of g++'s; the g++ 16.2 check; and the tests, the
-benchmarks, the fuzz target and mkatoms 2.20, with their downloads. For development,
-[pixi](https://pixi.sh) is an option that provides the pinned toolchain, clang 23.1.6 with libc++
-23.1.6, CMake 4.5, Ninja, the LLVM tools, Python and the analysis tools; the environment in which
-the presets build; and the gate:
+warnings, every one of clang's but the exclusions that `cmake/warnings.cmake` names, and a set of
+g++'s; the g++ 16.2 check; and the tests, the benchmarks, the fuzz target and mkatoms 2.20, with
+their downloads. For development, [pixi](https://pixi.sh) is an option that provides the pinned
+toolchain, clang 23.1.6 with libc++ 23.1.6, CMake 4.5, Ninja, the LLVM tools, Python and the
+analysis tools; the environment in which the presets build; and the gate:
 
 ```sh
 pixi run test
