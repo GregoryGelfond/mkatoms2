@@ -590,7 +590,9 @@ It follows GNU conventions:
     - one answer set of a million atoms;
     - long and escape-heavy strings;
     - optimisation runs with many improving answer sets.
-  - Both toolchains. Report MB/s and peak resident memory.
+  - Both toolchains. The stage benchmarks report Google Benchmark's bytes per second, which it shows
+    in binary units. The end-to-end runs report each program's MB/s, the transcript's bytes over 10⁶
+    times hyperfine's mean time, and its peak resident memory.
   - No performance claim without a measurement behind it.
 
 ## 9. Verification

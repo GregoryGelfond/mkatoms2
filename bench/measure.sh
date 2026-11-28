@@ -1,6 +1,7 @@
 #!/bin/sh
-# Runs the stage benchmarks of a build directory, then measures the time and peak memory of its
-# mkatoms and of its mkatoms 2.20 on a generated transcript of each shape that both write alike.
+# Runs the stage benchmarks of a build directory, then measures the time, the throughput and the
+# peak memory of its mkatoms and of its mkatoms 2.20 on a generated transcript of each shape that
+# both write alike.
 set -eu
 
 # Writes the usage and fails.
@@ -32,6 +33,20 @@ peak_memory() {
     fi
 }
 
+# Prints the throughput in MB/s of the command that hyperfine's export of its timings names, on a
+# transcript of a size in bytes: the size over 10^6 times the command's mean wall-clock time.
+throughput() {
+    python3 -c '
+import json, sys
+export, name, size = sys.argv[1], sys.argv[2], int(sys.argv[3])
+result = next(each for each in json.load(open(export))["results"] if each["name"] == name)
+seconds = result["summary"]["time_wall_clock"]
+assert seconds["unit"] == "second", seconds["unit"]
+mean = seconds["mean"]
+print(f"{size / (1e6 * mean):.1f}")
+' "$1" "$2" "$3"
+}
+
 # Runs the stage benchmarks, leaving out the lines that Google Benchmark writes where it cannot read
 # the CPU's clock rate, as on macOS arm64; any other line shows.
 stages=$transcripts/stages.txt
@@ -50,7 +65,8 @@ for measured in "many-small 1000000" "one-huge 1000000" "strings 100000" "optimi
     set -- $measured
     transcript=$transcripts/$1-$2.txt
     "$generate_transcript" "$1" "$2" > "$transcript"
-    echo "$1 $2: $(wc -c < "$transcript") bytes"
+    size=$(wc -c < "$transcript")
+    echo "$1 $2: $size bytes"
     "$mkatoms" < "$transcript" > "$transcripts/$1-mkatoms.out"
     "$original" < "$transcript" > "$transcripts/$1-2.20.out"
     if ! cmp -s "$transcripts/$1-mkatoms.out" "$transcripts/$1-2.20.out"; then
@@ -58,10 +74,12 @@ for measured in "many-small 1000000" "one-huge 1000000" "strings 100000" "optimi
         exit 1
     fi
     rm "$transcripts/$1-mkatoms.out" "$transcripts/$1-2.20.out"
-    hyperfine --shell=none --warmup 1 --min-runs 3 --input "$transcript" \
-        --export-json "$transcripts/$1-$2.json" \
+    timings=$transcripts/$1-$2.json
+    hyperfine --shell=none --warmup 1 --min-runs 3 --input "$transcript" --export-json "$timings" \
         --command-name "mkatoms $1" "$mkatoms" \
         --command-name "mkatoms 2.20 $1" "$original"
-    echo "mkatoms: $(peak_memory "$mkatoms" "$transcript")"
-    echo "mkatoms 2.20: $(peak_memory "$original" "$transcript")"
+    echo "mkatoms: $(throughput "$timings" "mkatoms $1" "$size") MB/s, \
+$(peak_memory "$mkatoms" "$transcript")"
+    echo "mkatoms 2.20: $(throughput "$timings" "mkatoms 2.20 $1" "$size") MB/s, \
+$(peak_memory "$original" "$transcript")"
 done

@@ -351,11 +351,11 @@ The registry of the names mkatoms uses: one concept, one name.
   shape and a count to standard output; for any other command line, it writes its usage and fails.
 - **stage benchmarks** (`stages_bench`): measure each stage of transcription, and transcription
   itself in memory on each transcript shape.
-- **measurement script** (`bench/measure.sh`): given one build directory that holds mkatoms,
-  mkatoms 2.20, the stage benchmarks and the transcript generator, runs the stage benchmarks, then
-  measures the time and peak memory of mkatoms and of mkatoms 2.20 on a generated transcript of
-  each shape that both write alike. For any other command line, it writes its usage and fails
-  before it creates anything.
+- **measurement script** (`bench/measure.sh`): given one build directory that holds mkatoms, mkatoms
+  2.20, the stage benchmarks and the transcript generator, runs the stage benchmarks, then measures
+  the time of mkatoms and of mkatoms 2.20 on a generated transcript of each shape that both write
+  alike, and prints each one's throughput, in MB/s from hyperfine's mean time, and its peak memory.
+  For any other command line, it writes its usage and fails before it creates anything.
 - **allocation tests** (`mkatoms_allocation_tests`): the tests that count allocations, those of the
   diagnostic of exhausted memory and of the line reader's storage, in a program of their own whose
   operator new counts them. Their names begin `allocations: `, and ASan's check that memory is freed
