@@ -54,11 +54,13 @@ A **plain build**, `cmake -B build`, `cmake --build build` and `cmake --install 
 fetches nothing, and installs the command alone.
 
 The **development builds** are what every preset of `CMakePresets.json` makes: each sets
-`MKATOMS_DEVELOPMENT`, which switches on every warning, fatal, the g++ 16.2 check, and the tests,
-the benchmarks, the fuzz target and mkatoms 2.20, with their downloads. Catch2 3.16.1, RapidCheck
-and Google Benchmark 1.10.0 are fetched from pinned URLs, checked by SHA-256, and built in each
-preset against its own standard library. The presets are `clang-libcxx-debug`, `-release`, `-asan`,
-`-coverage`, `-fuzz` and `-mutation`, and `gcc-libstdcxx-debug`, `-release` and `-asan`.
+`MKATOMS_DEVELOPMENT`, which switches on the warnings, all fatal, that `cmake/warnings.cmake` names:
+every one of clang's but the exclusions it gives with their reasons, and a set of g++'s. It also
+switches on the g++ 16.2 check, and the tests, the benchmarks, the fuzz target and mkatoms 2.20,
+with their downloads. Catch2 3.16.1, RapidCheck and Google Benchmark 1.10.0 are fetched from pinned
+URLs, checked by SHA-256, and built in each preset against its own standard library. The presets are
+`clang-libcxx-debug`, `-release`, `-asan`, `-coverage`, `-fuzz` and `-mutation`, and
+`gcc-libstdcxx-debug`, `-release` and `-asan`.
 
 The toolchains are clang 23.1.6 with libc++ 23.1.6 and g++ 16.2 with libstdc++. pixi provides
 clang, and on Linux x86_64 g++ as well, with CMake 4.5, Ninja, the LLVM tools, Python and the
@@ -135,11 +137,12 @@ The numbers are these:
   allocation.
 - **Both standard libraries.** The suite, and its sanitizer runs, pass under clang with libc++ and
   under g++ with libstdc++.
-- **No warning.** Every warning is enabled and fatal on both compilers, and so are the linker's.
-  The configure, compile and link output of every preset, built from clean, holds no line that
-  warns: not from the compiler, the linker or CMake. A fetched library enters as a system include;
-  one that still warned would get `-w` on its own target alone, with its reason, and never on this
-  code.
+- **No warning.** clang enables every warning but the exclusions that `cmake/warnings.cmake` names
+  with their reasons, g++ the set of warnings that it lists, and both compilers and the linker make
+  their warnings fatal. The configure, compile and link output of every preset, built from clean,
+  holds no line that warns: not from the compiler, the linker or CMake. A fetched library enters as
+  a system include; one that still warned would get `-w` on its own target alone, with its reason,
+  and never on this code.
 
 The suite holds the recorded cases under [`tests/transcripts`](tests/transcripts), what each solver
 printed and what mkatoms writes from it under each selection, and compares mkatoms with mkatoms
