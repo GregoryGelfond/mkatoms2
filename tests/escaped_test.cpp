@@ -108,6 +108,11 @@ TEST_CASE("a lone 0xC3 at the end is written as an escape") {
     CHECK(escaped("a\xC3") == R"(a\xc3)");
 }
 
+TEST_CASE("a character cut off by the end of its view is written as an escape per byte") {
+    constexpr std::string_view no_break_space = "\xC2\xA0"; // U+00A0
+    CHECK(escaped(no_break_space.substr(0, 1)) == R"(\xc2)");
+}
+
 TEST_CASE("malformed UTF-8 is written as one escape per byte") {
     const auto [malformed, escapes] = GENERATE(table<std::string_view, std::string_view>({
         {"\xC0\x80", R"(\xc0\x80)"},                         // an overlong U+0000
