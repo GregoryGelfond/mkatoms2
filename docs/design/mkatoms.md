@@ -99,19 +99,20 @@ given permission to redistribute it.
     pixi, no presets, no Ninja and no network.
   - The toolchains above are the project's development and verification toolchains. The
     development presets switch on what a plain build never requires:
-    - the pinned compiler checks;
-    - every warning, fatal;
+    - the g++ 16.2 check;
+    - the warnings that `cmake/warnings.cmake` names, all fatal: every one of clang's but the
+      exclusions named there, and a set of g++'s;
     - the tests, the benchmarks and the fuzz target, with their downloads;
-    - the oracle.
+    - mkatoms 2.20, built from the archive.
   - A plain build uses the compiler's default warnings.
   - The gate builds and installs mkatoms plainly with the macOS system compiler, and the README
     gives the steps.
-- **The bar for C++.** In the development builds, every warning enabled and fatal, on both
-  compilers. No warning of any kind anywhere in the build (compiler, linker or CMake, including the
-  third-party test libraries), checked by the gate from a clean build. A strict, curated static
-  analyser. Clean under AddressSanitizer and UndefinedBehaviorSanitizer. pixi holds the clang
-  toolchain and the tools, project-scoped; the g++ presets and the mutation preset build with
-  Homebrew's g++ 16 and LLVM 23.
+- **The bar for C++.** In the development builds, every clang warning but the named exclusions, and
+  a set of g++'s, all fatal. No warning of any kind anywhere in the build (compiler, linker or
+  CMake, including the third-party test libraries), checked by the gate from a clean build. A
+  strict, curated static analyser. Clean under AddressSanitizer and UndefinedBehaviorSanitizer. pixi
+  holds the clang toolchain and the tools, project-scoped; the g++ presets and the mutation preset
+  build with Homebrew's g++ 16 and LLVM 23.
 - **Dependencies.** The library and the binary depend on the C++ standard library alone, with one
   platform exception: reading a stream's bytes as they arrive uses POSIX `read` and `fileno`, in the
   file source only, because standard C++ has no read that returns before its buffer fills. A
@@ -332,7 +333,7 @@ concept, one name.
   - *entries*;
   - *assignments follow*;
   - *assignments*;
-  - *cost*;
+  - *cost reported*;
   - *optimum proven*;
   - *satisfiable*;
   - *unsatisfiable*;
@@ -350,7 +351,7 @@ concept, one name.
 - **entry**: one element of an answer-set line, either an *atom* or a *shown term* (§5.2), validated
   on input.
 - **assignment**: a clingcon variable and its integer value.
-- **cost**: weights by priority. clingo's is positional; the DLV family's is level-tagged.
+- **cost**: weights by priority. clingo's is positional; the DLV family's is levelled.
 - **answer set**: entries, plus assignments where the solver prints them, plus a cost where
   reported.
 - **candidate**: the costed answer set with the best cost so far, not yet emitted.
@@ -572,7 +573,8 @@ It follows GNU conventions:
   hold the same answer set itself.
 - **I/O and allocation.**
   - Reads and writes go through large buffers, with no per-character stream operations.
-  - Entries refer to the line buffer.
+  - An answer set's entries refer to its own copy of its entry line; only an event's entry line
+    refers to the line reader's buffer.
   - The candidate lives in reusable storage.
   - Nothing is allocated per entry on the plain path.
 - **Linear time on every path.** A quadratic on any path over unbounded input is a defect. The test
@@ -631,8 +633,8 @@ It follows GNU conventions:
 - **CRAP.** Below 10 for every function outside the tests, the benchmarks and the fuzz target
   included. It is computed from lizard's modified cyclomatic complexity (`lizard -m`), and from
   each function's line coverage over lizard's span of it, read from llvm-cov's segments.
-- **Duplication.** No block above a threshold that catches copied blocks of about five lines, as
-  PMD's copy-paste detector finds them with its C++ tokenizer.
+- **Duplication.** No block of 40 tokens or more, about five lines, found more than once, as PMD's
+  copy-paste detector finds them with its C++ tokenizer.
 - **Coverage floor.** Lines and branches, measured with llvm-cov, raised deliberately, and read file
   by file.
   - The check prints each file's line and branch coverage.
