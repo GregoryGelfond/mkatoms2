@@ -334,7 +334,8 @@ concept, one name.
   - *unsatisfiable*;
   - *unknown*;
   - *search exhausted*;
-  - *search stopped at limit*: the search stopped at the number of answer sets requested (§5.4);
+  - *search stopped at limit*: the search stopped before completing at a limit set on it, other
+    than time, such as the number of answer sets requested (§5.4);
   - *search cut short*;
   - *optimisation reported*: a cost statistic in the postamble;
   - *costs not optimised*: clasp's summary shows a run that reported costs without optimising them

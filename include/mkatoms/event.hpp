@@ -81,7 +81,7 @@ struct SearchExhausted {
     friend bool operator==(const SearchExhausted &, const SearchExhausted &) = default;
 };
 
-// A statistic showing that the search stopped at the requested number of answer sets.
+// A statistic showing that the search stopped at a limit set on it, other than time.
 struct SearchStoppedAtLimit {
     friend bool operator==(const SearchStoppedAtLimit &, const SearchStoppedAtLimit &) = default;
 };
