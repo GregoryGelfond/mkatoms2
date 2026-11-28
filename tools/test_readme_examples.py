@@ -121,7 +121,7 @@ def test_a_pipeline_reads_the_recorded_case_named_last_before_its_session(tmp_pa
     assert check(tmp_path, readme) == 0
 
 
-def test_a_pipeline_after_its_last_pipe_reads_a_solver_command_with_a_pipe(tmp_path: Path) -> None:
+def test_a_pipelines_solver_command_is_what_comes_before_its_last_pipe(tmp_path: Path) -> None:
     record_case(tmp_path, "wasp/opt", "gringo -o smodels program.lp | wasp", "{in(1)}\n")
     readme = (
         case_link("wasp/opt")
@@ -147,7 +147,9 @@ def test_a_pipeline_before_any_recorded_case_is_named_fails(tmp_path: Path) -> N
 
 
 def test_a_pipeline_on_a_recorded_case_without_a_command_fails(tmp_path: Path) -> None:
-    (tmp_path / "tests" / "transcripts" / "synthetic" / "crlf").mkdir(parents=True)
+    case = tmp_path / "tests" / "transcripts" / "synthetic" / "crlf"
+    case.mkdir(parents=True)
+    (case / "output.txt").write_text("in(1)\n")
     readme = case_link("synthetic/crlf") + session("$ clingo program.lp | mkatoms") + CONSUMER
     assert check(tmp_path, readme) == 1
 
@@ -188,7 +190,7 @@ def test_echo_exit_status_before_any_command_fails(tmp_path: Path) -> None:
     assert check(tmp_path, readme) == 1
 
 
-def test_a_command_of_a_program_that_runs_nowhere_fails(tmp_path: Path) -> None:
+def test_a_command_of_a_program_the_check_does_not_know_fails(tmp_path: Path) -> None:
     readme = session("$ true") + CONSUMER
     assert check(tmp_path, readme) == 1
 
@@ -200,7 +202,7 @@ def test_a_command_that_names_no_program_fails(tmp_path: Path) -> None:
 
 def test_a_command_with_an_unclosed_quote_fails(tmp_path: Path) -> None:
     readme = session("$ mkatoms --solver 'dlv") + CONSUMER
-    assert check(tmp_path, readme) == 1
+    assert check(tmp_path, readme, mkatoms="true\n") == 1
 
 
 def test_a_command_whose_program_cannot_be_run_writes_why_as_a_shell_does(tmp_path: Path) -> None:
@@ -307,6 +309,18 @@ def test_a_readme_without_the_library_section_fails(tmp_path: Path) -> None:
     assert check(tmp_path, session("$ mkatoms")) == 1
 
 
+def test_a_library_section_that_lists_no_file_of_the_consumer_fails(tmp_path: Path) -> None:
+    readme = CONSUMER.replace("`CMakeLists.txt`:\n\n```cmake\nproject(consumer)\n```\n", "")
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_library_section_that_does_not_build_the_consumer_fails(tmp_path: Path) -> None:
+    readme = CONSUMER.replace("```sh\ncmake -B build\n```\n", "").replace(
+        "$ build/consumer", "$ mkatoms"
+    )
+    assert check(tmp_path, readme) == 1
+
+
 def test_a_library_section_that_does_not_run_the_consumer_fails(tmp_path: Path) -> None:
     readme = CONSUMER.replace("```console\n$ build/consumer\n```\n", "")
     assert check(tmp_path, readme) == 1
@@ -314,6 +328,11 @@ def test_a_library_section_that_does_not_run_the_consumer_fails(tmp_path: Path) 
 
 def test_a_consumers_listing_of_a_file_outside_the_workspace_fails(tmp_path: Path) -> None:
     readme = CONSUMER.replace("`CMakeLists.txt`:", "`../CMakeLists.txt`:")
+    assert check(tmp_path, readme) == 1
+
+
+def test_a_consumers_listing_at_an_absolute_path_fails(tmp_path: Path) -> None:
+    readme = CONSUMER.replace("`CMakeLists.txt`:", f"`{tmp_path}/CMakeLists.txt`:")
     assert check(tmp_path, readme) == 1
 
 
