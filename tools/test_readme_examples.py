@@ -520,7 +520,7 @@ def test_a_command_that_runs_past_its_time_fails(
     assert check(tmp_path, readme, mkatoms="exec sleep 30\n") == 1
 
 
-def test_a_command_whose_output_is_not_utf_8_is_refused_at_its_line(
+def test_a_command_whose_output_is_not_utf_8_fails_at_its_line(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     readme = session("$ mkatoms", "shown") + CONSUMER
@@ -528,7 +528,7 @@ def test_a_command_whose_output_is_not_utf_8_is_refused_at_its_line(
     assert capsys.readouterr().err == "README.md:2: mkatoms writes text that is not UTF-8\n"
 
 
-def test_a_readme_that_is_not_utf_8_is_refused_at_its_line(
+def test_a_readme_that_is_not_utf_8_fails_at_its_line(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     check(tmp_path, b"# A README\n\xff\n" + CONSUMER.encode())

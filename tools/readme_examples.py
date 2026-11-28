@@ -668,7 +668,7 @@ class Findings(NamedTuple):
 
     examples: int
     differences: list[Difference]
-    unrunnable: UnrunnableExample | None
+    unrunnable_example: UnrunnableExample | None
 
 
 def run_readme(readme: Path, programs: Mapping[str, Path]) -> Findings:
@@ -688,8 +688,8 @@ def run_readme(readme: Path, programs: Mapping[str, Path]) -> Findings:
         try:
             for example in examples:
                 differences.extend(example.run(workspace))
-        except UnrunnableExample as unrunnable:
-            return Findings(example_count, differences, unrunnable)
+        except UnrunnableExample as unrunnable_example:
+            return Findings(example_count, differences, unrunnable_example)
     return Findings(example_count, differences, None)
 
 
@@ -704,15 +704,15 @@ def main(arguments: Sequence[str]) -> int:
     programs = {"mkatoms": options.mkatoms.absolute(), "cmake": options.cmake.absolute()}
     try:
         findings = run_readme(readme, programs)
-    except UnrunnableExample as unrunnable:
-        findings = Findings(0, [], unrunnable)
+    except UnrunnableExample as unrunnable_example:
+        findings = Findings(0, [], unrunnable_example)
     for difference in findings.differences:
         print(f"{readme.name}:{difference.line_number}: {difference.explanation}", file=sys.stderr)
-    if findings.unrunnable is not None:
-        line_number = findings.unrunnable.line_number
+    if findings.unrunnable_example is not None:
+        line_number = findings.unrunnable_example.line_number
         located = "" if line_number is None else f"{line_number}:"
-        print(f"{readme.name}:{located} {findings.unrunnable.reason}", file=sys.stderr)
-    if findings.differences or findings.unrunnable is not None:
+        print(f"{readme.name}:{located} {findings.unrunnable_example.reason}", file=sys.stderr)
+    if findings.differences or findings.unrunnable_example is not None:
         return 1
     print(f"{readme.name}: {findings.examples} examples as shown")
     return 0
