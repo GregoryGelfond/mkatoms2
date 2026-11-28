@@ -444,15 +444,17 @@ tests/transcripts/  the recorded cases
 fuzz/  bench/       the fuzz target and the benchmarks
 tools/              the gate, its checks and the transcript recorder
 original/           mkatoms 2.20, unmodified
-docs/               the design of record and the vocabulary
+docs/               the design of record, the vocabulary and the threat model
 ```
 
 ## Documentation
 
 - [`docs/design/mkatoms.md`](docs/design/mkatoms.md), the design of record.
 - [`docs/vocabulary.md`](docs/vocabulary.md), the registry of the names mkatoms uses.
+- [`docs/security/threat-model.md`](docs/security/threat-model.md), the threat model.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md), the standard the work is held to.
 - [`CHANGELOG.md`](CHANGELOG.md), what each version changes, and what 3.0.0 changes from 2.20.
+- [`SECURITY.md`](SECURITY.md), how to report a vulnerability.
 
 ## Credit
 
