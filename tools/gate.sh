@@ -1,6 +1,6 @@
 #!/bin/sh
-# Runs every check, the cheap ones first and, on macOS arm64, the mutation run last, stops at the
-# first that fails, and lists those that passed.
+# Runs every check, each a pixi task, the cheap ones first and, on macOS arm64, Mull's fetch first
+# and the mutation run last, stops at the first that fails, and lists those that passed.
 set -eu
 unset CDPATH
 
