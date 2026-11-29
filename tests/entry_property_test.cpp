@@ -1,5 +1,6 @@
-#include "entry.hpp"
+#include "answer_set.hpp"
 
+#include "entry.hpp"
 #include "printing.hpp" // IWYU pragma: keep
 
 #include <catch2/catch_test_macros.hpp>
@@ -17,6 +18,7 @@
 
 namespace {
 
+using mkatoms::AnswerSet;
 using mkatoms::Entry;
 using mkatoms::Separator;
 using enum mkatoms::EntryKind;
@@ -171,9 +173,9 @@ TEST_CASE("splitting entries joined by a separator gives them back") {
         const auto generated = *rc::gen::container<std::vector<GeneratedTerm>>(term(max_depth));
         for (const Separator separator : {Separator::space, Separator::comma_space}) {
             const std::string line = joined(generated, separator);
-            std::vector<Entry> entries;
-            RC_ASSERT(mkatoms::split_entries(line, separator, entries).has_value());
-            RC_ASSERT(entries == as_entries(generated));
+            AnswerSet answer_set;
+            RC_ASSERT(answer_set.assign_entries(line, separator).has_value());
+            RC_ASSERT(std::ranges::equal(answer_set.entries(), as_entries(generated)));
         }
     }));
 }

@@ -1,5 +1,6 @@
-#include "entry.hpp"
+#include "answer_set.hpp"
 
+#include "entry.hpp"
 #include "printing.hpp" // IWYU pragma: keep
 #include "refusal.hpp"
 
@@ -12,22 +13,31 @@
 #include <ranges>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
 
+using mkatoms::AnswerSet;
 using mkatoms::Entry;
+using mkatoms::EntryKind;
 using mkatoms::LineRefusalKind;
 using mkatoms::Separator;
 using enum mkatoms::EntryKind;
 using enum mkatoms::Separator;
 
-// Splits a line, giving its entries or the refusal.
-std::expected<std::vector<Entry>, LineRefusalKind> split(std::string_view line,
-                                                         Separator separator) {
-    std::vector<Entry> entries;
-    return mkatoms::split_entries(line, separator, entries).transform([&entries] {
-        return entries;
+// An entry's text and kind, its text copied so that it outlives the answer set that read it.
+using CopiedEntry = std::pair<std::string, EntryKind>;
+
+// Returns the entries that an answer set reads from an entry line, or the line's refusal.
+std::expected<std::vector<CopiedEntry>, LineRefusalKind> split(std::string_view line,
+                                                               Separator separator) {
+    AnswerSet answer_set;
+    return answer_set.assign_entries(line, separator).transform([&answer_set] {
+        return answer_set.entries() | std::views::transform([](const Entry &entry) {
+                   return CopiedEntry{std::string{entry.text}, entry.kind};
+               }) |
+               std::ranges::to<std::vector>();
     });
 }
 
@@ -38,46 +48,47 @@ TEST_CASE("an empty line has no entries") {
 }
 
 TEST_CASE("space-separated atoms are split") {
-    CHECK(split("a b c", space) ==
-          std::vector<Entry>{{"a", positive_atom}, {"b", positive_atom}, {"c", positive_atom}});
+    CHECK(split("a b c", space) == std::vector<CopiedEntry>{{"a", positive_atom},
+                                                            {"b", positive_atom},
+                                                            {"c", positive_atom}});
 }
 
 TEST_CASE("comma-separated atoms are split") {
     CHECK(split("a, b", comma_space) ==
-          std::vector<Entry>{{"a", positive_atom}, {"b", positive_atom}});
+          std::vector<CopiedEntry>{{"a", positive_atom}, {"b", positive_atom}});
 }
 
 TEST_CASE("a comma inside parentheses does not split") {
     CHECK(split("f(1,2) g", space) ==
-          std::vector<Entry>{{"f(1,2)", positive_atom}, {"g", positive_atom}});
+          std::vector<CopiedEntry>{{"f(1,2)", positive_atom}, {"g", positive_atom}});
     CHECK(split("f(1,2), g", comma_space) ==
-          std::vector<Entry>{{"f(1,2)", positive_atom}, {"g", positive_atom}});
+          std::vector<CopiedEntry>{{"f(1,2)", positive_atom}, {"g", positive_atom}});
 }
 
 TEST_CASE("a space inside a string does not split") {
     CHECK(split("s(\"x y\") t", space) ==
-          std::vector<Entry>{{"s(\"x y\")", positive_atom}, {"t", positive_atom}});
+          std::vector<CopiedEntry>{{"s(\"x y\")", positive_atom}, {"t", positive_atom}});
 }
 
 TEST_CASE("an escaped quote does not end a string") {
     CHECK(split("f(g(1),\"q\\\"z\")", space) ==
-          std::vector<Entry>{{"f(g(1),\"q\\\"z\")", positive_atom}});
+          std::vector<CopiedEntry>{{"f(g(1),\"q\\\"z\")", positive_atom}});
     CHECK(split("f(\"q\\\" z\") t", space) ==
-          std::vector<Entry>{{"f(\"q\\\" z\")", positive_atom}, {"t", positive_atom}});
+          std::vector<CopiedEntry>{{"f(\"q\\\" z\")", positive_atom}, {"t", positive_atom}});
 }
 
 TEST_CASE("a strongly negated atom is a negated atom") {
     const std::string_view term = GENERATE("-d", "-p(1)");
-    CHECK(split(term, space) == std::vector<Entry>{{term, negated_atom}});
+    CHECK(split(term, space) == std::vector<CopiedEntry>{{std::string{term}, negated_atom}});
 }
 
 TEST_CASE("a negative integer is a shown term") {
-    CHECK(split("-3", space) == std::vector<Entry>{{"-3", shown_term}});
+    CHECK(split("-3", space) == std::vector<CopiedEntry>{{"-3", shown_term}});
 }
 
 TEST_CASE("tuples, strings, integers and infinities are shown terms") {
     const std::string_view term = GENERATE("(a,b)", "()", "(a,)", "\"x\"", "3", "#inf", "#sup");
-    CHECK(split(term, space) == std::vector<Entry>{{term, shown_term}});
+    CHECK(split(term, space) == std::vector<CopiedEntry>{{std::string{term}, shown_term}});
 }
 
 TEST_CASE("malformed entries are refused") {
@@ -101,17 +112,5 @@ TEST_CASE("deep nesting is scanned without recursion") {
     const std::string line = (std::views::repeat(std::string_view{"f("}, depth) | std::views::join |
                               std::ranges::to<std::string>()) +
                              "a" + std::string(depth, ')');
-    CHECK(split(line, space) == std::vector<Entry>{{line, positive_atom}});
-}
-
-TEST_CASE("splitting replaces the entries held before") {
-    std::vector<Entry> entries{{.text = "stale", .kind = positive_atom}};
-    CHECK(mkatoms::split_entries("a", space, entries).has_value());
-    CHECK(entries == std::vector<Entry>{{"a", positive_atom}});
-}
-
-TEST_CASE("a refused line leaves no entries") {
-    std::vector<Entry> entries{{.text = "stale", .kind = positive_atom}};
-    CHECK_FALSE(mkatoms::split_entries("a b(", space, entries).has_value());
-    CHECK(entries.empty());
+    CHECK(split(line, space) == std::vector<CopiedEntry>{{line, positive_atom}});
 }
