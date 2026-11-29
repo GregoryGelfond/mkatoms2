@@ -1,5 +1,6 @@
 #include "io.hpp"
 
+#include "lifetime.hpp"
 #include "stream_reading.hpp"
 
 #include <cerrno>
@@ -49,6 +50,18 @@ std::span<char> lent_bytes(char *bytes, std::size_t size) noexcept { return {byt
 #ifdef __clang__
 #pragma clang diagnostic pop
 #endif
+
+// Returns a line taken with its terminator without it: a newline, and a carriage return before it.
+std::string_view without_terminator(std::string_view line MKATOMS_LIFETIME_BOUND) noexcept {
+    if (!line.ends_with('\n')) {
+        return line;
+    }
+    line.remove_suffix(1);
+    if (line.ends_with('\r')) {
+        line.remove_suffix(1);
+    }
+    return line;
+}
 
 // Returns the phrase that states what an I/O failure failed to do.
 std::string_view failed_act(IoFailure::Act act) noexcept {
@@ -104,70 +117,32 @@ std::expected<void, IoFailure> FileSink::write(std::string_view bytes) {
 LineReader::LineReader(ByteSource &source) : source_{&source} {}
 
 std::expected<std::optional<std::string_view>, IoFailure> LineReader::next() {
-    for (;;) {
-        if (const std::optional<std::size_t> newline = next_newline()) {
-            return take_terminated_line(*newline);
+    std::size_t newline = std::string_view{buffer_}.find('\n', searched_);
+    while (newline == std::string_view::npos && input_ == Input::open) {
+        searched_ = buffer_.size();
+        if (const std::expected<void, IoFailure> refilled = refill(); !refilled) {
+            return std::unexpected(refilled.error());
         }
-        if (input_ == Input::ended) {
-            return take_last_line();
-        }
-        if (const std::expected<void, IoFailure> filled = fill(); !filled) {
-            return std::unexpected(filled.error());
-        }
+        newline = std::string_view{buffer_}.find('\n', searched_);
     }
+    if (unread_ == buffer_.size()) {
+        return std::nullopt;
+    }
+    const std::size_t resume = newline == std::string_view::npos ? buffer_.size() : newline + 1;
+    const std::string_view line =
+        std::string_view{buffer_} | std::views::drop(unread_) | std::views::take(resume - unread_);
+    unread_ = resume;
+    searched_ = resume;
+    ++line_number_;
+    return without_terminator(line);
 }
 
 std::uint64_t LineReader::line_number() const noexcept { return line_number_; }
 
-std::optional<std::size_t> LineReader::next_newline() noexcept {
-    const std::size_t found = std::string_view{buffer_}.find('\n', searched_);
-    if (found == std::string_view::npos) {
-        searched_ = buffer_.size();
-        return std::nullopt;
-    }
-    return found;
-}
-
-std::string_view LineReader::take_terminated_line(std::size_t newline) noexcept {
-    std::string_view line = take_line(newline, newline + 1);
-    if (line.ends_with('\r')) {
-        line.remove_suffix(1);
-    }
-    return line;
-}
-
-std::optional<std::string_view> LineReader::take_last_line() noexcept {
-    if (unread_ == buffer_.size()) {
-        return std::nullopt;
-    }
-    return take_line(buffer_.size(), buffer_.size());
-}
-
-std::string_view LineReader::take_line(std::size_t end, std::size_t resume) noexcept {
-    const std::string_view line =
-        std::string_view{buffer_} | std::views::drop(unread_) | std::views::take(end - unread_);
-    unread_ = resume;
-    searched_ = resume;
-    ++line_number_;
-    return line;
-}
-
-std::expected<void, IoFailure> LineReader::fill() {
-    drop_returned_bytes();
-    return read_more().transform([this](std::size_t count) {
-        if (count == 0) {
-            input_ = Input::ended;
-        }
-    });
-}
-
-void LineReader::drop_returned_bytes() {
+std::expected<void, IoFailure> LineReader::refill() {
     buffer_.erase(0, unread_);
     searched_ -= unread_;
     unread_ = 0;
-}
-
-std::expected<std::size_t, IoFailure> LineReader::read_more() {
     const std::size_t kept = buffer_.size();
     std::expected<std::size_t, IoFailure> read{std::size_t{0}};
     std::exception_ptr thrown;
@@ -183,7 +158,11 @@ std::expected<std::size_t, IoFailure> LineReader::read_more() {
     if (thrown) {
         std::rethrow_exception(thrown);
     }
-    return read;
+    return read.transform([this](std::size_t count) {
+        if (count == 0) {
+            input_ = Input::ended;
+        }
+    });
 }
 
 } // namespace mkatoms

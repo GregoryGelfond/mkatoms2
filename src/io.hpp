@@ -108,26 +108,9 @@ class LineReader {
     // Whether the source may give more bytes.
     enum class Input : std::uint8_t { open, ended };
 
-    // Returns where the next newline in the unread bytes lies, if they hold one.
-    std::optional<std::size_t> next_newline() noexcept;
-
-    // Returns the line that the newline at newline ends, without its terminator, and reads past.
-    std::string_view take_terminated_line(std::size_t newline) noexcept;
-
-    // Returns the unread bytes as the last line, which no newline ends; none if there are none.
-    std::optional<std::string_view> take_last_line() noexcept;
-
-    // Returns the unread bytes up to end as the next line, numbering it, and resumes at resume.
-    std::string_view take_line(std::size_t end, std::size_t resume) noexcept;
-
-    // Reads more of the input after the unread bytes, noting its end.
-    std::expected<void, IoFailure> fill();
-
-    // Drops the bytes of the lines already returned from the front of the buffer.
-    void drop_returned_bytes();
-
-    // Appends one read of the source to the buffer, returning how many bytes it read.
-    std::expected<std::size_t, IoFailure> read_more();
+    // Drops the bytes of the lines already returned, then appends one read of the source, noting
+    // the input's end.
+    std::expected<void, IoFailure> refill();
 
     ByteSource *source_;       // never null
     std::string buffer_;       // the bytes read and not yet dropped
