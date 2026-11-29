@@ -51,6 +51,8 @@ bench-clang = "cmake --preset clang-libcxx-release && cmake --build --preset cla
 bench-gcc = "cmake --preset gcc-libstdcxx-release && cmake --build --preset gcc-libstdcxx-release && sh bench/measure.sh build/gcc-libstdcxx-release"
 # Runs both; extra arguments reach both runs of the measurement script.
 bench = "sh -c 'pixi run bench-clang \"$@\" && pixi run bench-gcc \"$@\"' bench"
+# Builds and installs mkatoms with CMake alone, fails on any line of its build's output that warns,
+# and checks the installed mkatoms against every recorded case.
 plain-build = "sh tools/plain-build.sh"
 # clang-tidy over the sources of the clang debug build, eight files at a time.
 tidy = "cmake --preset clang-libcxx-debug && run-clang-tidy -quiet -j 8 -p build/clang-libcxx-debug \"^$PIXI_PROJECT_ROOT/(src|app|tests|fuzz|bench)/\""

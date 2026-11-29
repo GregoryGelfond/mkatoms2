@@ -1,7 +1,8 @@
 #!/bin/sh
 # Builds and installs mkatoms with CMake alone, in a cleared environment with the system compiler,
-# checks that it installed the Release configuration, then checks the installed mkatoms against
-# every recorded case.
+# fails if any line of CMake's, the compiler's or the linker's output warns, checks that it
+# installed the Release configuration, then checks the installed mkatoms against every recorded
+# case.
 set -eu
 unset CDPATH
 
@@ -15,8 +16,16 @@ plainly() {
     env -i HOME="$HOME" PATH=/usr/bin:/bin "$@"
 }
 
-(cd "$source" && plainly "$cmake" -B "$scratch/build")
-plainly "$cmake" --build "$scratch/build" --parallel 8
+if ! { (cd "$source" && plainly "$cmake" -B "$scratch/build") &&
+    plainly "$cmake" --build "$scratch/build" --parallel 8; } > "$scratch/build.log" 2>&1; then
+    cat "$scratch/build.log" >&2
+    exit 1
+fi
+cat "$scratch/build.log"
+if grep -i warning "$scratch/build.log" >&2; then
+    echo "the plain build's output warns" >&2
+    exit 1
+fi
 plainly "$cmake" --install "$scratch/build" --prefix "$scratch/prefix" > "$scratch/install.log"
 cat "$scratch/install.log"
 if ! grep -q -x -- '-- Install configuration: "Release"' "$scratch/install.log"; then
