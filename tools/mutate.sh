@@ -38,6 +38,14 @@ run_mull mkatoms_tests "$source/mull.yml"
 run_mull mkatoms_allocation_tests "$source/mull-allocation-tests.yml"
 "$mull/mull-reporter" --allow-surviving --reporters IDE --report-dir "$build" \
     --report-name mutants "$build/mutants.sqlite"
+# Fails, naming each, on a mutant whose runs replace its code in more than one way.
+ambiguous_mutants=$(/usr/bin/sqlite3 "$build/mutants.sqlite" "select mutant_id ||
+    ': more than one replacement across the runs' from mutant group by mutant_id
+    having count(distinct mutation_replacement) > 1")
+if [ -n "$ambiguous_mutants" ]; then
+    echo "$ambiguous_mutants" >&2
+    exit 1
+fi
 # Mull's status of a mutant's run in which every test passed.
 passed=2
 # The survivors, the mutants every run of which passed, and the listed equivalent mutants, each as
