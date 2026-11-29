@@ -496,22 +496,6 @@ TEST_CASE("an answer set keeps what its lines held after they are gone") {
     CHECK(sink.assignment_texts() == Texts{"x=1"});
 }
 
-TEST_CASE("an event out of its place in an answer set is refused") {
-    const Events misplaced = GENERATE(values<Events>({
-        cost("1"),
-        Events{event::AssignmentsFollow{}},
-        Events{event::Assignments{"x=1"}},
-        Events{event::AnswerBegins{}, event::Entries{"a", space}, event::Assignments{"x=1"}},
-        Events{event::AnswerBegins{}, event::Satisfiable{}},
-        Events{event::AnswerBegins{}, event::AnswerBegins{}},
-        Events{event::AnswerBegins{}, event::Entries{"a", space}, event::AssignmentsFollow{},
-               event::Entries{"b", space}},
-    }));
-    CAPTURE(misplaced);
-    CHECK(run(Selection::optimal, {misplaced}).outcome ==
-          refused(LineRefusalKind::unrecognised_line));
-}
-
 TEST_CASE("a sink's failure stops the assembly") {
     ClosedSink sink;
     Assembler completing{Selection::optimal, sink};

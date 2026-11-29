@@ -115,9 +115,6 @@ class Assembler {
     // Whether the statistics show that the search was cut short.
     enum class Search : std::uint8_t { not_cut_short, cut_short };
 
-    // Whether an event may come where the open answer set stands.
-    [[nodiscard]] bool in_place(const Event &event) const noexcept;
-
     // Whether the open answer set awaits a line that the protocol fixes.
     [[nodiscard]] bool awaits_line() const noexcept;
 

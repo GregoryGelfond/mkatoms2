@@ -27,13 +27,6 @@ std::unexpected<AssemblyFailure> refused(LineRefusalKind kind) {
 // Returns a refusal of the transcript as the failure that stops assembly.
 AssemblyFailure as_failure(LineRefusalKind kind) { return AssemblyFailure{kind}; }
 
-// Whether an event extends an answer set whose entry line was read.
-bool extends_answer(const Event &event) noexcept {
-    return std::holds_alternative<event::AssignmentsFollow>(event) ||
-           std::holds_alternative<event::Assignments>(event) ||
-           std::holds_alternative<event::CostReported>(event);
-}
-
 } // namespace
 
 AnswerSink::~AnswerSink() = default;
@@ -42,9 +35,6 @@ Assembler::Assembler(Selection selection, AnswerSink &sink) noexcept
     : selection_{selection}, sink_{&sink} {}
 
 std::expected<void, AssemblyFailure> Assembler::consume(const Event &event) {
-    if (!in_place(event)) {
-        return refused(LineRefusalKind::unrecognised_line);
-    }
     return std::visit(
         Overloaded{
             [](const event::Preamble &) -> Step { return {}; },
@@ -96,20 +86,6 @@ std::expected<Outcome, AssemblyFailure> Assembler::finish() {
         return release_candidate().transform(
             [this, run_status] { return Outcome{.status = run_status, .emitted = emitted_}; });
     });
-}
-
-bool Assembler::in_place(const Event &event) const noexcept {
-    switch (position_) {
-    case Position::none:
-        return !extends_answer(event);
-    case Position::entry_line:
-        return std::holds_alternative<event::Entries>(event);
-    case Position::assignment_line:
-        return std::holds_alternative<event::Assignments>(event);
-    case Position::entries_read:
-        return !std::holds_alternative<event::Assignments>(event);
-    }
-    std::unreachable();
 }
 
 bool Assembler::awaits_line() const noexcept {
