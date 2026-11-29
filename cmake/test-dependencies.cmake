@@ -1,4 +1,4 @@
-# Test and measurement libraries, fetched and built with this build's compiler and standard library.
+# Test libraries, fetched and built with this build's compiler and standard library.
 include(FetchContent)
 
 FetchContent_Declare(
@@ -26,16 +26,3 @@ FetchContent_MakeAvailable(rapidcheck)
 file(GLOB_RECURSE rapidcheck_sources "${rapidcheck_SOURCE_DIR}/src/*.cpp")
 add_library(rapidcheck STATIC ${rapidcheck_sources})
 target_include_directories(rapidcheck SYSTEM PUBLIC "${rapidcheck_SOURCE_DIR}/include")
-
-# Google Benchmark, without its own tests, its installation, or its warnings as errors.
-set(BENCHMARK_ENABLE_TESTING OFF)
-set(BENCHMARK_ENABLE_INSTALL OFF)
-set(BENCHMARK_ENABLE_WERROR OFF)
-FetchContent_Declare(
-    benchmark
-    URL https://github.com/google/benchmark/archive/refs/tags/v1.10.0.tar.gz
-    URL_HASH SHA256=acc5c7c0fbed855c4aaa2d7c3c36fb82b0c15c28f4e151e3f679c2fc0aa404af
-    DOWNLOAD_NO_PROGRESS TRUE
-    SYSTEM
-)
-FetchContent_MakeAvailable(benchmark)

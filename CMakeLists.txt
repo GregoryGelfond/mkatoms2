@@ -3,9 +3,10 @@ project(mkatoms VERSION 3.0.0 LANGUAGES CXX)
 
 include(CMakeDependentOption)
 
-option(MKATOMS_DEVELOPMENT
-       "Fatal warnings, the g++ 16.2 check, and the tests, benchmarks, fuzz target and mkatoms 2.20"
-       OFF)
+option(
+    MKATOMS_DEVELOPMENT
+    "Fatal warnings, the g++ 16.2 check, tests, transcript generator, fuzz target and mkatoms 2.20"
+    OFF)
 cmake_dependent_option(
     MKATOMS_LINK_COMPILATION_DATABASE
     "Make build/compile_commands.json, which the editor reads, a link to this build's" OFF

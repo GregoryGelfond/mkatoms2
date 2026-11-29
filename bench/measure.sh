@@ -1,7 +1,6 @@
 #!/bin/sh
-# Runs the stage benchmarks of a build directory, then measures the time, the throughput and the
-# peak memory of its mkatoms and of its mkatoms 2.20 on a generated transcript of each shape that
-# both write alike.
+# Measures the time, the throughput and the peak memory of a build directory's mkatoms and of its
+# mkatoms 2.20 on a generated transcript of each shape that both write alike.
 set -eu
 
 # Writes the usage and fails.
@@ -16,9 +15,8 @@ fail_with_usage() {
 build=$1
 mkatoms=$build/mkatoms
 original=$build/tests/mkatoms220/mkatoms220
-stages_bench=$build/bench/stages_bench
 generate_transcript=$build/bench/generate_transcript
-for program in "$mkatoms" "$original" "$stages_bench" "$generate_transcript"; do
+for program in "$mkatoms" "$original" "$generate_transcript"; do
     [ -f "$program" ] && [ -x "$program" ] || fail_with_usage
 done
 transcripts=$build/bench/transcripts
@@ -54,20 +52,6 @@ if not isinstance(mean, (int, float)) or mean <= 0:
 print(f"{size / (1e6 * mean):.1f}")
 ' "$1" "$2" "$3"
 }
-
-# Runs the stage benchmarks, leaving out the lines that Google Benchmark writes where it cannot read
-# the CPU's clock rate, as on macOS arm64; any other line shows.
-stages=$transcripts/stages.txt
-if ! "$stages_bench" > "$stages" 2>&1; then
-    cat "$stages" >&2
-    exit 1
-fi
-grep -v -x -F \
-    -e 'Unable to determine clock rate from sysctl: hw.cpufrequency: No such file or directory' \
-    -e 'This does not affect benchmark measurements, only the metadata output.' \
-    -e '***WARNING*** Failed to set thread affinity. Estimated CPU frequency may be incorrect.' \
-    "$stages" || [ $? -eq 1 ]
-rm "$stages"
 
 for measured in "many-small 1000000" "one-huge 1000000" "strings 100000" "optimisation 100000"; do
     set -- $measured

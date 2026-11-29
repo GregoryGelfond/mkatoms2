@@ -145,8 +145,7 @@
             "targets": [
                 "mkatoms_command",
                 "mkatoms220",
-                "generate_transcript",
-                "stages_bench"
+                "generate_transcript"
             ]
         },
         {
@@ -181,8 +180,7 @@
             "targets": [
                 "mkatoms_command",
                 "mkatoms220",
-                "generate_transcript",
-                "stages_bench"
+                "generate_transcript"
             ]
         },
         {

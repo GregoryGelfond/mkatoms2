@@ -28,7 +28,6 @@ add_executable(mkatoms_tests
     generate_transcript_test.cpp
     input_header_test.cpp
     io_test.cpp
-    measure_test.cpp
     recorded_case_check_test.cpp
     refusal_test.cpp
     running.cpp
@@ -50,7 +49,6 @@ target_compile_definitions(mkatoms_tests PRIVATE
     MKATOMS_BINARY="$<TARGET_FILE:mkatoms_command>"
     MKATOMS220_BINARY="$<TARGET_FILE:mkatoms220>"
     GENERATE_TRANSCRIPT_BINARY="$<TARGET_FILE:generate_transcript>"
-    MEASURE_SCRIPT="${PROJECT_SOURCE_DIR}/bench/measure.sh"
     RECORDED_CASE_CHECK="${PROJECT_SOURCE_DIR}/tools/check-recorded-cases.sh"
     TRANSCRIPT_RECORDER="${PROJECT_SOURCE_DIR}/tools/record-transcripts.sh")
 add_dependencies(mkatoms_tests mkatoms_command mkatoms220 generate_transcript)

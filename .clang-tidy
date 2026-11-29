@@ -29,8 +29,7 @@ CheckOptions:
   # A diagnostic whose write fails has nowhere to be reported, and the fuzz target needs only that
   # transcription returns; a cast to void discards those results in so many words.
   bugprone-unused-return-value.AllowCastToVoid: true
-  # RapidCheck and Google Benchmark are used through their umbrella headers, rapidcheck.h and
-  # benchmark/benchmark.h, which include their other headers. On macOS the POSIX declarations live
-  # in the SDK's private headers, such as sys/_types/_ssize_t.h, behind the POSIX headers that the
-  # code includes, such as sys/types.h.
-  misc-include-cleaner.IgnoreHeaders: 'rapidcheck\.h;rapidcheck/.*;benchmark/.*;_stdio\.h;sys/_types/.*;sys/fcntl\.h;sys/signal\.h;sys/spawn\.h;sys/types\.h'
+  # RapidCheck is used through its umbrella header, rapidcheck.h, which includes its other headers.
+  # On macOS the POSIX declarations live in the SDK's private headers, such as
+  # sys/_types/_ssize_t.h, behind the POSIX headers that the code includes, such as sys/types.h.
+  misc-include-cleaner.IgnoreHeaders: 'rapidcheck\.h;rapidcheck/.*;_stdio\.h;sys/_types/.*;sys/fcntl\.h;sys/signal\.h;sys/spawn\.h;sys/types\.h'
