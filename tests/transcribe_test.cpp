@@ -18,7 +18,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <optional>
 #include <ranges>
 #include <string>
 #include <string_view>
@@ -31,9 +30,9 @@ using mkatoms::Failure;
 using mkatoms::io_chunk_bytes;
 using mkatoms::IoFailure;
 using mkatoms::LineRefusalKind;
+using mkatoms::Outcome;
 using mkatoms::Refusal;
 using mkatoms::RefusalKind;
-using mkatoms::Report;
 using mkatoms::ShownTermAsFact;
 using mkatoms::Solver;
 using mkatoms::Status;
@@ -137,9 +136,9 @@ std::string answer_sets_filling(std::size_t chunks) {
 
 } // namespace
 
-TEST_CASE("empty input reaches no conclusion") {
+TEST_CASE("empty input's status is no input") {
     const Transcribed empty = transcribed("");
-    CHECK(empty.result == Report{{Status::no_conclusion, 0}, std::nullopt});
+    CHECK(empty.result == Outcome{Status::no_input, 0});
     CHECK(empty.output.empty());
 }
 
@@ -166,7 +165,7 @@ TEST_CASE("a second transcript after the first is refused") {
 
 TEST_CASE("crlf and lf transcripts give the same bytes") {
     const Transcribed lf = transcribed(std::string{two_answer_sets});
-    REQUIRE(lf.result == Report{{Status::conclusive, 2}, Solver::clingo});
+    REQUIRE(lf.result == Outcome{Status::conclusive, 2});
     const Transcribed crlf = transcribed(with_crlf(two_answer_sets));
     CHECK(crlf.output == lf.output);
     CHECK(crlf.result == lf.result);
@@ -219,12 +218,11 @@ TEST_CASE("a named solver is not contradicted by a first non-blank line that is 
     }));
     CAPTURE(solver);
     CHECK(transcribed(std::string{transcript}, {.solver = solver}).result ==
-          Report{{Status::conclusive, 1}, solver});
+          Outcome{Status::conclusive, 1});
 }
 
 TEST_CASE("the first non-blank line picks the classifier") {
-    CHECK(transcribed("\n\nWASP 2.0\n\n{a}\n").result ==
-          Report{{Status::conclusive, 1}, Solver::wasp});
+    CHECK(transcribed("\n\nWASP 2.0\n\n{a}\n").result == Outcome{Status::conclusive, 1});
 }
 
 TEST_CASE("a shown term written as a fact is refused at the line that emits it") {

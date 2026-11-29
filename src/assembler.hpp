@@ -21,6 +21,7 @@ enum class Selection : std::uint8_t { optimal, every_reported };
 // What a transcript establishes about its run.
 enum class Status : std::uint8_t {
     conclusive,          // the solver stated its conclusion, and proved any optimum it reported
+    no_input,            // the transcript has no line but blank ones
     no_conclusion,       // the transcript ends without a conclusion
     unknown,             // the solver stated that it reached no conclusion
     truncated,           // the transcript ends inside an answer set's lines

@@ -23,9 +23,6 @@ class Classifier {
     // Classifies the lines of a transcript of solver.
     explicit Classifier(Solver solver);
 
-    // Returns the solver whose lines this classifier reads.
-    [[nodiscard]] Solver solver() const noexcept;
-
     // Returns a line's event or refuses a misplaced line; an Entries or Assignments event refers
     // to the line.
     [[nodiscard]] Classification classify(std::string_view line);
@@ -43,7 +40,6 @@ class Classifier {
     // Returns the classifier of a protocol, before it has read any line.
     static Lines lines_of(Protocol protocol) noexcept;
 
-    Solver solver_;
     Lines lines_;
     FirstNonBlankLine first_non_blank_line_ = FirstNonBlankLine::unread;
 };

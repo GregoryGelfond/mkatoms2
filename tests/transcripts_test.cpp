@@ -73,6 +73,8 @@ std::string_view status_text(Status status) {
     switch (status) {
     case Status::conclusive:
         return "conclusive";
+    case Status::no_input:
+        return "no_input";
     case Status::no_conclusion:
         return "no_conclusion";
     case Status::unknown:
@@ -127,9 +129,9 @@ std::string_view kind_text(const RefusalKind &kind) {
 
 // Returns a transcription's result as a status file spells it: the run's status, or the refusal's
 // kind and line.
-std::string result_text(const std::expected<mkatoms::Report, mkatoms::Failure> &result) {
+std::string result_text(const std::expected<mkatoms::Outcome, mkatoms::Failure> &result) {
     if (result) {
-        return std::string{status_text(result->outcome.status)};
+        return std::string{status_text(result->status)};
     }
     if (const auto *refusal = std::get_if<mkatoms::Refusal>(&result.error())) {
         return "refused " + std::string{kind_text(refusal->kind)} + " " +

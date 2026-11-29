@@ -18,10 +18,7 @@
 
 namespace mkatoms {
 
-Classifier::Classifier(Solver solver)
-    : solver_{solver}, lines_{lines_of(row_of(solver).protocol)} {}
-
-Solver Classifier::solver() const noexcept { return solver_; }
+Classifier::Classifier(Solver solver) : lines_{lines_of(row_of(solver).protocol)} {}
 
 Classification Classifier::classify(std::string_view line) {
     if (first_non_blank_line_ == FirstNonBlankLine::read && solver_of_banner(line)) {

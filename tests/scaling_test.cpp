@@ -1,3 +1,4 @@
+#include "assembler.hpp"
 #include "io.hpp"
 #include "streaming.hpp"
 #include "transcribe.hpp"
@@ -34,7 +35,7 @@ ProcessorTime processor_time_to_transcribe(const std::string &transcript) {
     ChunkedSource input{transcript, mkatoms::io_chunk_bytes};
     DiscardingSink output;
     const std::clock_t start = std::clock();
-    const std::expected<mkatoms::Report, mkatoms::Failure> transcribed =
+    const std::expected<mkatoms::Outcome, mkatoms::Failure> transcribed =
         mkatoms::transcribe(input, output, {});
     const std::clock_t end = std::clock();
     REQUIRE(transcribed.has_value());

@@ -25,19 +25,10 @@ struct Options {
 // Why transcription stopped: a refusal of the transcript, or a failure to read or write.
 using Failure = std::variant<Refusal, IoFailure>;
 
-// What a transcription establishes: the run's outcome, and the solver whose classifier read the
-// transcript, which none did if the transcript has no non-blank line.
-struct Report {
-    Outcome outcome;
-    std::optional<Solver> solver;
-
-    friend bool operator==(const Report &, const Report &) = default;
-};
-
 // Reads a transcript from input and writes the answer sets that options select to output, as
-// their view writes them; returns the run's report, or the failure that stopped it.
-[[nodiscard]] std::expected<Report, Failure> transcribe(ByteSource &input, ByteSink &output,
-                                                        const Options &options);
+// their view writes them; returns the run's outcome, or the failure that stopped it.
+[[nodiscard]] std::expected<Outcome, Failure> transcribe(ByteSource &input, ByteSink &output,
+                                                         const Options &options);
 
 } // namespace mkatoms
 

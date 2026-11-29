@@ -32,12 +32,14 @@ constexpr std::string_view out_of_memory_diagnostic = "mkatoms: out of memory\n"
 static_assert(out_of_memory_diagnostic.starts_with(diagnostic_prefix));
 
 // Returns what an inconclusive run lacks, as its diagnostic names it; none for a conclusive run.
-std::optional<std::string_view> missing_from(const mkatoms::Report &report) noexcept {
-    switch (report.outcome.status) {
+std::optional<std::string_view> missing_from(const mkatoms::Outcome &outcome) noexcept {
+    switch (outcome.status) {
     case mkatoms::Status::conclusive:
         return std::nullopt;
+    case mkatoms::Status::no_input:
+        return "no solver output";
     case mkatoms::Status::no_conclusion:
-        return report.solver ? "the solver reached no conclusion" : "no solver output";
+        return "the solver reached no conclusion";
     case mkatoms::Status::unknown:
         return "the solver's result is unknown";
     case mkatoms::Status::truncated:
@@ -92,7 +94,7 @@ class Command {
 
     // Transcribes the input to the output, and returns the exit status.
     ExitStatus transcribe_input(const mkatoms::Options &options) {
-        const std::expected<mkatoms::Report, mkatoms::Failure> transcribed =
+        const std::expected<mkatoms::Outcome, mkatoms::Failure> transcribed =
             mkatoms::transcribe(*input_, *output_, options);
         if (!transcribed) {
             return std::visit([this](const auto &failure) { return end_with(failure); },
@@ -107,9 +109,9 @@ class Command {
         return written ? ExitStatus::success : end_with(written.error());
     }
 
-    // Diagnoses what a report lacks, if anything, and returns the exit status.
-    ExitStatus end_with(const mkatoms::Report &report) {
-        const std::optional<std::string_view> missing = missing_from(report);
+    // Diagnoses what an outcome lacks, if anything, and returns the exit status.
+    ExitStatus end_with(const mkatoms::Outcome &outcome) {
+        const std::optional<std::string_view> missing = missing_from(outcome);
         if (!missing) {
             return ExitStatus::success;
         }

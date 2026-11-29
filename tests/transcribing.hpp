@@ -1,6 +1,7 @@
 #ifndef MKATOMS_TESTS_TRANSCRIBING_HPP
 #define MKATOMS_TESTS_TRANSCRIBING_HPP
 
+#include "assembler.hpp"
 #include "io.hpp"
 #include "solver.hpp"
 #include "transcribe.hpp"
@@ -13,10 +14,10 @@
 #include <string_view>
 #include <vector>
 
-// What transcribing a transcript gave: the bytes it wrote, and its report or the failure.
+// What transcribing a transcript gave: the bytes it wrote, and its outcome or the failure.
 struct Transcribed {
     std::string output;
-    std::expected<mkatoms::Report, mkatoms::Failure> result;
+    std::expected<mkatoms::Outcome, mkatoms::Failure> result;
 };
 
 // Transcribes a transcript under options, served in reads of at most chunk_bytes.

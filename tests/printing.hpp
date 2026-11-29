@@ -25,9 +25,10 @@ CATCH_REGISTER_ENUM(mkatoms::EntryKind, mkatoms::EntryKind::positive_atom,
 CATCH_REGISTER_ENUM(mkatoms::Separator, mkatoms::Separator::space, mkatoms::Separator::comma_space)
 CATCH_REGISTER_ENUM(mkatoms::Selection, mkatoms::Selection::optimal,
                     mkatoms::Selection::every_reported)
-CATCH_REGISTER_ENUM(mkatoms::Status, mkatoms::Status::conclusive, mkatoms::Status::no_conclusion,
-                    mkatoms::Status::unknown, mkatoms::Status::truncated,
-                    mkatoms::Status::cut_short, mkatoms::Status::optimality_unproven)
+CATCH_REGISTER_ENUM(mkatoms::Status, mkatoms::Status::conclusive, mkatoms::Status::no_input,
+                    mkatoms::Status::no_conclusion, mkatoms::Status::unknown,
+                    mkatoms::Status::truncated, mkatoms::Status::cut_short,
+                    mkatoms::Status::optimality_unproven)
 CATCH_REGISTER_ENUM(mkatoms::Form, mkatoms::Form::plain, mkatoms::Form::facts)
 CATCH_REGISTER_ENUM(mkatoms::Wrapping, mkatoms::Wrapping::none, mkatoms::Wrapping::meta_model)
 CATCH_REGISTER_ENUM(mkatoms::Marker, mkatoms::Marker::written, mkatoms::Marker::omitted)
@@ -99,15 +100,6 @@ template <> struct StringMaker<mkatoms::Outcome> {
     static std::string convert(const mkatoms::Outcome &outcome) {
         return "{" + Detail::stringify(outcome.status) + ", " + Detail::stringify(outcome.emitted) +
                " emitted}";
-    }
-};
-
-// Prints a report as its outcome and the solver whose transcript was read, if any.
-template <> struct StringMaker<mkatoms::Report> {
-    static std::string convert(const mkatoms::Report &report) {
-        const std::string solver =
-            report.solver ? Detail::stringify(*report.solver) : std::string{"no solver"};
-        return "{" + Detail::stringify(report.outcome) + ", " + solver + "}";
     }
 };
 

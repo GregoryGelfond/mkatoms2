@@ -161,16 +161,21 @@ TEST_CASE("an unknown solver name names no solver") {
 }
 
 TEST_CASE("a classifier reads the lines of the solver it was made for") {
-    const auto [solver, banner] = GENERATE(table<Solver, std::string_view>({
-        {Solver::clingo, "clingo version 5.8.2"},
-        {Solver::clingcon, "clingcon version 5.2.1"},
-        {Solver::zetesis, "zetesis 0.8.0 | Copyright (c) 2026 Gregory Gelfond | MIT License"},
-        {Solver::dlv, "DLV 2.1.2"},
-        {Solver::wasp, "WASP 2.0"},
+    const auto [solver, classified] = GENERATE(table<Solver, std::vector<Classification>>({
+        {Solver::clingo,
+         {event::AnswerBegins{}, event::Entries{"a", space},
+          std::unexpected(LineRefusalKind::unrecognised_line)}},
+        {Solver::clingcon,
+         {event::AnswerBegins{}, event::Entries{"a", space}, event::AssignmentsFollow{}}},
+        {Solver::zetesis,
+         {event::SettledAnswersFollow{}, event::Entries{"a", space},
+          std::unexpected(LineRefusalKind::unrecognised_line)}},
+        {Solver::dlv, {event::Preamble{}, event::Preamble{}, event::Preamble{}}},
+        {Solver::wasp, {event::Preamble{}, event::Preamble{}, event::Preamble{}}},
     }));
+    CAPTURE(solver);
     Classifier classifier{solver};
-    CHECK(classifier.solver() == solver);
-    CHECK(classify_lines(classifier, {banner}) == std::vector<Classification>{event::Preamble{}});
+    CHECK(classify_lines(classifier, {"Answer: 1", "a", "Assignment:"}) == classified);
 }
 
 TEST_CASE("a classifier skips another solver's banner as the first non-blank line") {

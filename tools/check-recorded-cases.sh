@@ -21,7 +21,7 @@ trap 'rm -rf "$written"' EXIT
 exit_status_for() {
     case $1 in
     conclusive) echo 0 ;;
-    no_conclusion | unknown | truncated | cut_short | optimality_unproven) echo 1 ;;
+    no_input | no_conclusion | unknown | truncated | cut_short | optimality_unproven) echo 1 ;;
     "refused "*) echo 3 ;;
     *)
         echo "no exit status is known for the status $1" >&2

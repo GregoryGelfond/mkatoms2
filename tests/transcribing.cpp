@@ -1,5 +1,6 @@
 #include "transcribing.hpp"
 
+#include "assembler.hpp"
 #include "solver.hpp"
 #include "streaming.hpp"
 #include "transcribe.hpp"
@@ -44,7 +45,7 @@ Transcribed transcribed(std::string transcript, const mkatoms::Options &options,
                         std::size_t chunk_bytes) {
     ChunkedSource input{std::move(transcript), chunk_bytes};
     CollectingSink output;
-    std::expected<mkatoms::Report, mkatoms::Failure> result =
+    std::expected<mkatoms::Outcome, mkatoms::Failure> result =
         mkatoms::transcribe(input, output, options);
     return Transcribed{.output = output.bytes(), .result = std::move(result)};
 }
