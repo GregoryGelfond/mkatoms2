@@ -205,6 +205,32 @@ TEST_CASE("a refusal leaves the pending candidate unwritten") {
     CHECK(refusal.output.empty());
 }
 
+TEST_CASE("a cost after a bound line is the cost of the answer set before it") {
+    const Transcribed transcription = transcribed("WASP 2.0\n"
+                                                  "\n"
+                                                  "{a}\n"
+                                                  "COST UB: 2\n"
+                                                  "COST 2@1\n"
+                                                  "{b}\n"
+                                                  "COST UB: 1\n"
+                                                  "COST 1@1\n"
+                                                  "OPTIMUM\n");
+    CHECK(transcription.result == Outcome{Status::conclusive, 1});
+    CHECK(transcription.output == "b\n::endmodel\n");
+}
+
+TEST_CASE("a progression line leaves the answer set before it open") {
+    CHECK(transcribed(std::string{clingo_preamble} + "Answer: 1 (Time: 0.000s)\n"
+                                                     "a\n"
+                                                     "Optimization: 1\n"
+                                                     "Answer: 2 (Time: 0.000s)\n"
+                                                     "b\n"
+                                                     "Optimization: 2\n"
+                                                     "Progression : [1;2] (Error: 1 Time: 0.000s)\n"
+                                                     "OPTIMUM FOUND\n")
+              .result == refused(11, LineRefusalKind::cost_worsened, "OPTIMUM FOUND"));
+}
+
 TEST_CASE("a named solver that another solver's banner contradicts is refused") {
     CHECK(transcribed(recorded_file("clingo/opt", "output.txt"), {.solver = Solver::wasp}).result ==
           refused(1, LineRefusalKind::contradicting_banner, "clingo version 5.8.2"));
