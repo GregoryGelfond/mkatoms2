@@ -8,7 +8,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <exception>
 #include <expected>
 #include <optional>
 #include <ranges>
@@ -100,13 +99,13 @@ std::expected<std::size_t, IoFailure> uninterrupted_read(ReadFunction single_rea
     }
 }
 
-std::expected<std::size_t, IoFailure> FileSource::read(std::span<char> buffer) {
+std::expected<std::size_t, IoFailure> FileSource::read(std::span<char> buffer) noexcept {
     return uninterrupted_read(::read, ::fileno(file_), buffer);
 }
 
 FileSink::FileSink(std::FILE &file) noexcept : file_{&file} {}
 
-std::expected<void, IoFailure> FileSink::write(std::string_view bytes) {
+std::expected<void, IoFailure> FileSink::write(std::string_view bytes) noexcept {
     if (write_bytes(file_, bytes) < bytes.size() || std::fflush(file_) != 0) {
         return std::unexpected(
             IoFailure{.act = IoFailure::Act::write_output, .error_number = errno});
@@ -145,19 +144,11 @@ std::expected<void, IoFailure> LineReader::refill() {
     unread_ = 0;
     const std::size_t kept = buffer_.size();
     std::expected<std::size_t, IoFailure> read{std::size_t{0}};
-    std::exception_ptr thrown;
-    buffer_.resize_and_overwrite(
-        kept + io_chunk_bytes, [&](char *bytes, std::size_t size) noexcept {
-            try {
-                read = source_->read(lent_bytes(bytes, size).subspan(kept));
-            } catch (...) {
-                thrown = std::current_exception();
-            }
-            return kept + read.value_or(std::size_t{0});
-        });
-    if (thrown) {
-        std::rethrow_exception(thrown);
-    }
+    buffer_.resize_and_overwrite(kept + io_chunk_bytes,
+                                 [&](char *bytes, std::size_t size) noexcept {
+                                     read = source_->read(lent_bytes(bytes, size).subspan(kept));
+                                     return kept + read.value_or(std::size_t{0});
+                                 });
     return read.transform([this](std::size_t count) {
         if (count == 0) {
             input_ = Input::ended;

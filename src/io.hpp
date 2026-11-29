@@ -73,7 +73,8 @@ class FileSource final : public ByteSource {
     explicit FileSource(std::FILE &file MKATOMS_LIFETIME_BOUND) noexcept;
 
     // Reads the bytes the stream has ready into the front of buffer, retrying an interrupted read.
-    [[nodiscard]] std::expected<std::size_t, IoFailure> read(std::span<char> buffer) override;
+    [[nodiscard]] std::expected<std::size_t, IoFailure>
+    read(std::span<char> buffer) noexcept override;
 
   private:
     std::FILE *file_;
@@ -86,7 +87,7 @@ class FileSink final : public ByteSink {
     explicit FileSink(std::FILE &file MKATOMS_LIFETIME_BOUND) noexcept;
 
     // Writes bytes to the stream and flushes them.
-    [[nodiscard]] std::expected<void, IoFailure> write(std::string_view bytes) override;
+    [[nodiscard]] std::expected<void, IoFailure> write(std::string_view bytes) noexcept override;
 
   private:
     std::FILE *file_;
