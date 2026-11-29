@@ -5,7 +5,6 @@
 #include "assignment.hpp"
 #include "command.hpp"
 #include "command_line.hpp"
-#include "cost.hpp"
 #include "entry.hpp"
 #include "event.hpp"
 #include "io.hpp"
@@ -159,13 +158,6 @@ template <> struct StringMaker<mkatoms::Assignment> {
     }
 };
 
-// Prints a cost as its weights, highest priority first.
-template <> struct StringMaker<mkatoms::Cost> {
-    static std::string convert(const mkatoms::Cost &cost) {
-        return Detail::stringify(cost.weights());
-    }
-};
-
 // Prints an event as its kind, with the line or cost it carries.
 template <> struct StringMaker<mkatoms::Event> {
     // Prints each kind of event.
@@ -192,8 +184,8 @@ template <> struct StringMaker<mkatoms::Event> {
         std::string operator()(const mkatoms::event::Assignments &assignments) const {
             return "Assignments{" + Detail::stringify(assignments.line) + "}";
         }
-        std::string operator()(const mkatoms::event::CostReported &reported) const {
-            return "CostReported{" + Detail::stringify(reported.cost) + "}";
+        std::string operator()(const mkatoms::event::CostReported & /*event*/) const {
+            return "CostReported";
         }
         std::string operator()(const mkatoms::event::OptimumProven & /*event*/) const {
             return "OptimumProven";

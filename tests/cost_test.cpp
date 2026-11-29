@@ -8,24 +8,14 @@
 #include <catch2/generators/catch_generators.hpp>
 
 #include <compare>
-#include <cstdint>
 #include <expected>
-#include <limits>
-#include <ranges>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace {
 
 using mkatoms::Cost;
 using mkatoms::LineRefusalKind;
-
-// Returns the weights of a cost that was read, highest priority first.
-std::vector<std::int64_t> weights(const std::expected<Cost, LineRefusalKind> &cost) {
-    REQUIRE(cost.has_value());
-    return cost->weights() | std::ranges::to<std::vector>();
-}
 
 // Returns the positional cost that weights spell, which must be well formed.
 Cost positional(std::string_view weights) {
@@ -42,16 +32,6 @@ Cost levelled(std::string_view pairs) {
 }
 
 } // namespace
-
-TEST_CASE("a positional cost keeps its weights in the order printed") {
-    CHECK(weights(Cost::positional("2")) == std::vector<std::int64_t>{2});
-    CHECK(weights(Cost::positional("1 0")) == std::vector<std::int64_t>{1, 0});
-}
-
-TEST_CASE("a levelled cost orders its weights from the highest level down") {
-    CHECK(weights(Cost::levelled("1@2 0@1")) == std::vector<std::int64_t>{1, 0});
-    CHECK(weights(Cost::levelled("0@1 1@2")) == std::vector<std::int64_t>{1, 0});
-}
 
 TEST_CASE("costs of one shape compare by their highest priority first") {
     CHECK(positional("1 1") > positional("1 0"));
@@ -100,14 +80,11 @@ TEST_CASE("a positional and a levelled cost are unordered") {
     CHECK(positional("1") != levelled("1@1"));
 }
 
-TEST_CASE("a negative weight is a weight") {
-    CHECK(weights(Cost::positional("-5")) == std::vector<std::int64_t>{-5});
-}
+TEST_CASE("a negative weight is a weight") { CHECK(positional("-5") < positional("0")); }
 
 TEST_CASE("the extreme 64-bit weights are weights") {
-    CHECK(weights(Cost::positional("9223372036854775807 -9223372036854775808")) ==
-          std::vector<std::int64_t>{std::numeric_limits<std::int64_t>::max(),
-                                    std::numeric_limits<std::int64_t>::min()});
+    CHECK(positional("9223372036854775807") > positional("9223372036854775806"));
+    CHECK(positional("-9223372036854775808") < positional("-9223372036854775807"));
 }
 
 TEST_CASE("a weight beyond 64 bits is refused") {

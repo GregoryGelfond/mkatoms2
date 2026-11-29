@@ -9,7 +9,6 @@
 #include <expected>
 #include <functional>
 #include <ranges>
-#include <span>
 #include <string_view>
 #include <system_error>
 #include <utility>
@@ -103,8 +102,6 @@ std::expected<Cost, LineRefusalKind> Cost::levelled(std::string_view pairs) {
                             std::ranges::to<std::vector>()};
         });
 }
-
-std::span<const std::int64_t> Cost::weights() const noexcept { return weights_; }
 
 bool Cost::same_shape(const Cost &other) const noexcept {
     return levels_ == other.levels_ && weights_.size() == other.weights_.size();

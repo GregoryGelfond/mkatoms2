@@ -1,13 +1,11 @@
 #ifndef MKATOMS_COST_HPP
 #define MKATOMS_COST_HPP
 
-#include "lifetime.hpp"
 #include "refusal.hpp"
 
 #include <compare>
 #include <cstdint>
 #include <expected>
-#include <span>
 #include <string_view>
 #include <vector>
 
@@ -21,9 +19,6 @@ class Cost {
 
     // Reads a cost printed as weights tagged with their levels, such as "1@2 0@1".
     [[nodiscard]] static std::expected<Cost, LineRefusalKind> levelled(std::string_view pairs);
-
-    // Returns the weights, highest priority first.
-    [[nodiscard]] std::span<const std::int64_t> weights() const noexcept MKATOMS_LIFETIME_BOUND;
 
     // Whether other has the same priorities: the same levels, or as many weights when positional.
     [[nodiscard]] bool same_shape(const Cost &other) const noexcept;
