@@ -164,7 +164,8 @@ class Assembler {
     // Applies the optimal selection's rules to the completed answer set.
     std::expected<void, AssemblyFailure> select();
 
-    // Emits the completed answer set, which is settled, once its cost is admitted.
+    // Once the completed answer set's cost is admitted, drops the pending candidate and emits the
+    // answer set, which is settled.
     std::expected<void, AssemblyFailure> emit_settled();
 
     // Admits the settled answer set's cost, if it has one, unless the best so far rules it out.
