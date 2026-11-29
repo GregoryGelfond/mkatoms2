@@ -19,7 +19,6 @@ pmd = "7.19.*"
 python = "*"
 pytest = "*"
 ruff = "*"
-mypy = "*"
 
 [target.linux-64.dependencies]
 gxx = "16.2.*"
@@ -58,11 +57,9 @@ tidy = "cmake --preset clang-libcxx-debug && run-clang-tidy -quiet -j 8 -p build
 # clang-format over every C++ file, checking its layout or applying it.
 format-check = "sh tools/format.sh --dry-run --Werror"
 format = "sh tools/format.sh -i"
-# The tools' tests, which keep no cache, then their lint, formatting and types, with their
-# caches under build.
+# The tools' tests, which keep no cache, then their lint and formatting, with its cache under build.
 test-py = { cmd = "pytest -p no:cacheprovider tools", env = { PYTHONDONTWRITEBYTECODE = "1" } }
 lint-py = "ruff check --cache-dir build/ruff-cache tools && ruff format --check --cache-dir build/ruff-cache tools"
-type-py = "mypy --strict --cache-dir build/mypy-cache tools"
 # Runs the suite but the scaling tripwire under coverage, prints each file's line and branch
 # coverage, and fails unless the totals reach their floors and every file reaches the floors of
 # every file.

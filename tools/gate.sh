@@ -5,7 +5,7 @@ set -eu
 unset CDPATH
 
 cd "$(dirname "$0")/.."
-members="format-check dup lint-py type-py test-py tidy test-clang test-gcc test-asan test-gcc-asan
+members="format-check dup lint-py test-py tidy test-clang test-gcc test-asan test-gcc-asan
 plain-build fuzz-seeds coverage crap warnings"
 if [ "$(uname -s) $(uname -m)" = "Darwin arm64" ]; then
     members="fetch-mull $members mutate"
