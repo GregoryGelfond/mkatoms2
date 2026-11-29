@@ -1,0 +1,6 @@
+# The mutants that the allocation tests' run takes, those of src/io.cpp and the command's files, and
+# its workers.
+includePaths:
+  - /(src/io\.cpp|app/[^/]+)$
+parallelization:
+  executionWorkers: 8

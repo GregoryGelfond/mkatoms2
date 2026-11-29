@@ -29,20 +29,21 @@ Run run_check_on_stand_in(std::string_view script) {
 
 } // namespace
 
-TEST_CASE("the recorded-case check passes mkatoms on each selection of every recorded case") {
+TEST_CASE("the recorded-case check passes mkatoms on each selection of every recorded case",
+          "[tool]") {
     const Run run = run_check(shell_quoted(MKATOMS_BINARY));
     CHECK(run.exit_status == EXIT_SUCCESS);
     CHECK(run.output == std::to_string(2 * recorded_cases().size()) + " runs as expected\n");
     CHECK(run.diagnostics.empty());
 }
 
-TEST_CASE("the recorded-case check fails a program whose output differs") {
+TEST_CASE("the recorded-case check fails a program whose output differs", "[tool]") {
     const Run run = run_check_on_stand_in("\"$MKATOMS\" \"$@\" > /dev/null\n");
     CHECK(run.exit_status == EXIT_FAILURE);
     CHECK(run.diagnostics.contains("clingo/enumeration, optimal: the output differs\n"));
 }
 
-TEST_CASE("the recorded-case check fails a program whose exit status differs") {
+TEST_CASE("the recorded-case check fails a program whose exit status differs", "[tool]") {
     const Run run = run_check_on_stand_in("\"$MKATOMS\" \"$@\"\nexit 0\n");
     CHECK(run.exit_status == EXIT_FAILURE);
     CHECK(run.diagnostics.contains("clingo/unknown, optimal: exit status 0, not 1\n"));

@@ -28,7 +28,8 @@ Run run_generator(std::string_view arguments) {
 
 } // namespace
 
-TEST_CASE("the transcript generator writes a transcript of the shape and count it is given") {
+TEST_CASE("the transcript generator writes a transcript of the shape and count it is given",
+          "[tool]") {
     const auto [arguments, shape, count] =
         GENERATE(table<std::string_view, TranscriptShape, std::size_t>({
             {"many-small 2", TranscriptShape::many_small, 2},
@@ -44,7 +45,8 @@ TEST_CASE("the transcript generator writes a transcript of the shape and count i
 }
 
 TEST_CASE("the transcript generator fails on a count that is not a positive number in decimal "
-          "digits") {
+          "digits",
+          "[tool]") {
     const std::string_view count =
         GENERATE(as<std::string_view>{}, "0", "-1", "+1", "1x", "x", "''", "' 1'");
     CAPTURE(count);
@@ -54,21 +56,22 @@ TEST_CASE("the transcript generator fails on a count that is not a positive numb
     CHECK(run.diagnostics == usage);
 }
 
-TEST_CASE("the transcript generator fails on a count larger than the largest std::size_t") {
+TEST_CASE("the transcript generator fails on a count larger than the largest std::size_t",
+          "[tool]") {
     const Run run = run_generator("many-small " + std::string{count_past_the_largest});
     CHECK(run.exit_status == EXIT_FAILURE);
     CHECK(run.output.empty());
     CHECK(run.diagnostics == usage);
 }
 
-TEST_CASE("the transcript generator fails on a shape it does not name") {
+TEST_CASE("the transcript generator fails on a shape it does not name", "[tool]") {
     const Run run = run_generator("huge 1");
     CHECK(run.exit_status == EXIT_FAILURE);
     CHECK(run.output.empty());
     CHECK(run.diagnostics == usage);
 }
 
-TEST_CASE("the transcript generator fails on anything but a shape and a count") {
+TEST_CASE("the transcript generator fails on anything but a shape and a count", "[tool]") {
     const std::string_view arguments =
         GENERATE(as<std::string_view>{}, "", "many-small", "many-small 1 1");
     CAPTURE(arguments);
@@ -78,7 +81,7 @@ TEST_CASE("the transcript generator fails on anything but a shape and a count") 
     CHECK(run.diagnostics == usage);
 }
 
-TEST_CASE("the transcript generator fails when it cannot write its transcript") {
+TEST_CASE("the transcript generator fails when it cannot write its transcript", "[tool]") {
     CHECK(exit_status_of(shell_quoted(GENERATE_TRANSCRIPT_BINARY) + " many-small 1 >&-") ==
           EXIT_FAILURE);
 }

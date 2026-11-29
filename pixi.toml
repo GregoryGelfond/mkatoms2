@@ -84,6 +84,7 @@ gate = "sh tools/gate.sh"
 fetch-mull = "sh tools/fetch-mull.sh"
 # The warnings check, which builds the mutation preset with Mull's plugin.
 warnings = { cmd = "sh tools/warnings.sh", depends-on = ["fetch-mull"] }
-# Runs each test program once for each of Mull's mutants, and fails unless the mutants that no
-# program kills are the listed equivalent mutants.
+# Runs mkatoms_tests once for each of Mull's mutants and mkatoms_allocation_tests once for each of
+# those of src/io.cpp and app, and fails unless the mutants that no program kills are the listed
+# equivalent mutants.
 mutate = { cmd = "sh tools/mutate.sh", depends-on = ["fetch-mull"] }
