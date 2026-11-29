@@ -15,9 +15,9 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
         -Wno-switch-default        # asks for a default even when every enumerator has a case,
                                    # which -Wcovered-switch-default forbids; -Wswitch checks those
                                    # switches for completeness
-        -Wno-lifetime-safety-invalidation # treats a caller's container as invalid once it has
-                                   # changed, so it refuses an output vector cleared and then
-                                   # filled, as split_entries's is
+        -Wno-lifetime-safety-invalidation # takes any change to a container for one that
+                                   # invalidates every reference to it, so it refuses appending
+                                   # twice to an output string, as the views do
     )
 elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_compile_options(mkatoms_warnings INTERFACE
