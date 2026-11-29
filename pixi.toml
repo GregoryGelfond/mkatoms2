@@ -43,6 +43,8 @@ test-clang = "cmake --preset clang-libcxx-debug && cmake --build --preset clang-
 test-gcc = "cmake --preset gcc-libstdcxx-debug && cmake --build --preset gcc-libstdcxx-debug && ctest --preset gcc-libstdcxx-debug"
 # Runs both; extra arguments reach both ctest runs.
 test = "sh -c 'pixi run test-clang \"$@\" && pixi run test-gcc \"$@\"' test"
+# The suite but the scaling tripwire, under ASan and UBSan, with clang and libc++, and with g++ and
+# libstdc++.
 test-asan = "cmake --preset clang-libcxx-asan && cmake --build --preset clang-libcxx-asan && ctest --preset clang-libcxx-asan"
 test-gcc-asan = "cmake --preset gcc-libstdcxx-asan && cmake --build --preset gcc-libstdcxx-asan && ctest --preset gcc-libstdcxx-asan"
 fuzz = { cmd = "cmake --preset clang-libcxx-fuzz && cmake --build --preset clang-libcxx-fuzz && build/clang-libcxx-fuzz/fuzz/transcribe_fuzz -max_total_time=300 -rss_limit_mb=2048 -timeout=10 -artifact_prefix=build/clang-libcxx-fuzz/fuzz/ build/clang-libcxx-fuzz/fuzz/corpus build/clang-libcxx-fuzz/fuzz/seeds", env = { ASAN_OPTIONS = "detect_leaks=1:leak_check_at_exit=0" } }
@@ -61,8 +63,9 @@ format = "sh tools/format.sh -i"
 test-py = { cmd = "pytest -p no:cacheprovider tools", env = { PYTHONDONTWRITEBYTECODE = "1" } }
 lint-py = "ruff check --cache-dir build/ruff-cache tools && ruff format --check --cache-dir build/ruff-cache tools"
 type-py = "mypy --strict --cache-dir build/mypy-cache tools"
-# Runs the suite under coverage, prints each file's line and branch coverage, and fails unless the
-# totals reach their floors and every file reaches the floors of every file.
+# Runs the suite but the scaling tripwire under coverage, prints each file's line and branch
+# coverage, and fails unless the totals reach their floors and every file reaches the floors of
+# every file.
 coverage = { cmd = "sh tools/coverage.sh && python tools/coverage_floor.py --coverage build/clang-libcxx-coverage/coverage.json --project . --lines 98 --branches 98 --file-lines 93 --file-branches 91", depends-on = ["test-py"] }
 # Fails on any block of 40 tokens or more, about five lines of this code, found more than once.
 dup = "pmd cpd --language cpp --minimum-tokens 40 --dir src --dir include --dir app --dir bench --dir fuzz"

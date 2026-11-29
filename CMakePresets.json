@@ -200,13 +200,23 @@
             }
         },
         {
+            "name": "instrumented",
+            "hidden": true,
+            "inherits": "common",
+            "filter": {
+                "exclude": {
+                    "label": "^scaling$"
+                }
+            }
+        },
+        {
             "name": "clang-libcxx-debug",
             "inherits": "common",
             "configurePreset": "clang-libcxx-debug"
         },
         {
             "name": "clang-libcxx-asan",
-            "inherits": "common",
+            "inherits": "instrumented",
             "configurePreset": "clang-libcxx-asan",
             "environment": {
                 "ASAN_OPTIONS": "detect_leaks=1:alloc_dealloc_mismatch=1"
@@ -214,7 +224,7 @@
         },
         {
             "name": "clang-libcxx-coverage",
-            "inherits": "common",
+            "inherits": "instrumented",
             "configurePreset": "clang-libcxx-coverage",
             "environment": {
                 "LLVM_PROFILE_FILE": "${sourceDir}/build/clang-libcxx-coverage/profiles/%m.profraw"
@@ -227,7 +237,7 @@
         },
         {
             "name": "gcc-libstdcxx-asan",
-            "inherits": "common",
+            "inherits": "instrumented",
             "configurePreset": "gcc-libstdcxx-asan",
             "environment": {
                 "ASAN_OPTIONS": "alloc_dealloc_mismatch=1"

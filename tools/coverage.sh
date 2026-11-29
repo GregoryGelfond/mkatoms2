@@ -1,7 +1,7 @@
 #!/bin/sh
-# Builds mkatoms for coverage, runs the suite with each program it runs writing its profile, and
-# writes llvm-cov's report of the code in src, include, app, bench and fuzz that those programs
-# hold: the two test programs, mkatoms and the transcript generator.
+# Builds mkatoms for coverage, runs the suite but the scaling tripwire with each program it runs
+# writing its profile, and writes llvm-cov's report of the code in src, include, app, bench and fuzz
+# that those programs hold: the two test programs, mkatoms and the transcript generator.
 set -eu
 unset CDPATH
 
