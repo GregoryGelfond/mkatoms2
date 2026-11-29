@@ -16,8 +16,14 @@ plainly() {
     env -i HOME="$HOME" PATH=/usr/bin:/bin "$@"
 }
 
-if ! { (cd "$source" && plainly "$cmake" -B "$scratch/build") &&
-    plainly "$cmake" --build "$scratch/build" --parallel 8; } > "$scratch/build.log" 2>&1; then
+# Configures, builds and installs mkatoms in the scratch directory.
+build_and_install() {
+    (cd "$source" && plainly "$cmake" -B "$scratch/build") &&
+        plainly "$cmake" --build "$scratch/build" --parallel 8 &&
+        plainly "$cmake" --install "$scratch/build" --prefix "$scratch/prefix"
+}
+
+if ! build_and_install > "$scratch/build.log" 2>&1; then
     cat "$scratch/build.log" >&2
     exit 1
 fi
@@ -26,9 +32,7 @@ if grep -i warning "$scratch/build.log" >&2; then
     echo "the plain build's output warns" >&2
     exit 1
 fi
-plainly "$cmake" --install "$scratch/build" --prefix "$scratch/prefix" > "$scratch/install.log"
-cat "$scratch/install.log"
-if ! grep -q -x -- '-- Install configuration: "Release"' "$scratch/install.log"; then
+if ! grep -q -x -- '-- Install configuration: "Release"' "$scratch/build.log"; then
     echo "the plain build installed a configuration other than Release" >&2
     exit 1
 fi
