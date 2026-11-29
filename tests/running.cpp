@@ -37,6 +37,12 @@ std::filesystem::path new_temporary_directory() {
     return path;
 }
 
+// Returns the status that a process exited with, as its wait status states it.
+int exit_status_in(int wait_status) {
+    REQUIRE(WIFEXITED(wait_status));
+    return WEXITSTATUS(wait_status);
+}
+
 } // namespace
 
 TemporaryDirectory::TemporaryDirectory() : path_{new_temporary_directory()} {}
@@ -69,11 +75,6 @@ std::string shell_quoted(const std::filesystem::path &path) {
            (path.string() | std::views::split('\'') |
             std::views::join_with(std::string_view{"'\\''"}) | std::ranges::to<std::string>()) +
            "'";
-}
-
-int exit_status_in(int wait_status) {
-    REQUIRE(WIFEXITED(wait_status));
-    return WEXITSTATUS(wait_status);
 }
 
 int exit_status_of(const std::string &command) {

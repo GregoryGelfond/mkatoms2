@@ -37,7 +37,6 @@ add_executable(mkatoms_tests
     term_scanner_test.cpp
     transcribe_test.cpp
     transcribing.cpp
-    transcript_recorder_test.cpp
     transcripts_test.cpp
     version_test.cpp
     view_test.cpp
@@ -49,8 +48,7 @@ target_compile_definitions(mkatoms_tests PRIVATE
     MKATOMS_BINARY="$<TARGET_FILE:mkatoms_command>"
     MKATOMS220_BINARY="$<TARGET_FILE:mkatoms220>"
     GENERATE_TRANSCRIPT_BINARY="$<TARGET_FILE:generate_transcript>"
-    RECORDED_CASE_CHECK="${PROJECT_SOURCE_DIR}/tools/check-recorded-cases.sh"
-    TRANSCRIPT_RECORDER="${PROJECT_SOURCE_DIR}/tools/record-transcripts.sh")
+    RECORDED_CASE_CHECK="${PROJECT_SOURCE_DIR}/tools/check-recorded-cases.sh")
 add_dependencies(mkatoms_tests mkatoms_command mkatoms220 generate_transcript)
 target_link_libraries(mkatoms_tests PRIVATE
     mkatoms mkatoms_cli streaming transcript_shapes input_header mkatoms_warnings
