@@ -66,19 +66,15 @@ constexpr std::array option_sets{
 };
 
 // A part of the option sets: all of them, those of one selection, or those of one form.
-enum class Part : std::uint8_t { all, optimal, every_reported, facts, plain };
+enum class Part : std::uint8_t { all, every_reported, plain };
 
 // Whether an option set lies in a part of the option sets.
 bool lies_in(Part part, const OptionSet &option_set) {
     switch (part) {
     case Part::all:
         return true;
-    case Part::optimal:
-        return option_set.selection == Selection::optimal;
     case Part::every_reported:
         return option_set.selection == Selection::every_reported;
-    case Part::facts:
-        return option_set.form == Form::facts;
     case Part::plain:
         return option_set.form == Form::plain;
     }
