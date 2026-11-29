@@ -76,7 +76,6 @@ add_library(mkatoms STATIC
     src/solver.cpp
     src/term_scanner.cpp
     src/transcribe.cpp
-    src/version.cpp
     src/view.cpp
 )
 target_include_directories(mkatoms PUBLIC src app)

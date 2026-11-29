@@ -38,7 +38,6 @@ add_executable(mkatoms_tests
     transcribe_test.cpp
     transcribing.cpp
     transcripts_test.cpp
-    version_test.cpp
     view_test.cpp
     zetesis_lines_test.cpp
 )
