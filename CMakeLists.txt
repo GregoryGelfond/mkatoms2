@@ -56,6 +56,8 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 include(cmake/warnings.cmake)
 
 add_library(mkatoms STATIC
+    app/command.cpp
+    app/command_line.cpp
     src/answer_set.cpp
     src/assembler.cpp
     src/assignment.cpp
@@ -77,19 +79,14 @@ add_library(mkatoms STATIC
     src/version.cpp
     src/view.cpp
 )
-target_include_directories(mkatoms PUBLIC src)
+target_include_directories(mkatoms PUBLIC src app)
 target_compile_features(mkatoms PUBLIC cxx_std_23)
 target_compile_definitions(mkatoms PRIVATE MKATOMS_VERSION="${PROJECT_VERSION}")
 target_link_libraries(mkatoms PRIVATE mkatoms_warnings)
 
-add_library(mkatoms_cli STATIC app/command.cpp app/command_line.cpp)
-target_include_directories(mkatoms_cli PUBLIC app)
-target_compile_definitions(mkatoms_cli PRIVATE MKATOMS_VERSION="${PROJECT_VERSION}")
-target_link_libraries(mkatoms_cli PUBLIC mkatoms PRIVATE mkatoms_warnings)
-
 add_executable(mkatoms_command app/main.cpp)
 set_target_properties(mkatoms_command PROPERTIES OUTPUT_NAME mkatoms)
-target_link_libraries(mkatoms_command PRIVATE mkatoms_cli mkatoms_warnings)
+target_link_libraries(mkatoms_command PRIVATE mkatoms mkatoms_warnings)
 
 include(GNUInstallDirs)
 install(TARGETS mkatoms_command RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")

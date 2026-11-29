@@ -50,7 +50,7 @@ target_compile_definitions(mkatoms_tests PRIVATE
     RECORDED_CASE_CHECK="${PROJECT_SOURCE_DIR}/tools/check-recorded-cases.sh")
 add_dependencies(mkatoms_tests mkatoms_command mkatoms220 generate_transcript)
 target_link_libraries(mkatoms_tests PRIVATE
-    mkatoms mkatoms_cli streaming transcript_shapes input_header mkatoms_warnings
+    mkatoms streaming transcript_shapes input_header mkatoms_warnings
     Catch2::Catch2WithMain rapidcheck)
 # A test fails after a minute; the scaling tripwire, after five, and it writes the checks it passes.
 # A test's tags are its labels.
@@ -64,7 +64,7 @@ add_executable(mkatoms_allocation_tests
 target_compile_definitions(mkatoms_allocation_tests PRIVATE
     MKATOMS_TRANSCRIPTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/transcripts")
 target_link_libraries(mkatoms_allocation_tests PRIVATE
-    mkatoms mkatoms_cli streaming mkatoms_warnings Catch2::Catch2WithMain)
+    mkatoms streaming mkatoms_warnings Catch2::Catch2WithMain)
 # Memory that libc++ allocates through ASan's operator new returns through this program's delete,
 # so ASan's check that each allocation is freed in its own way is off for its tests, whose names
 # begin with its prefix.
