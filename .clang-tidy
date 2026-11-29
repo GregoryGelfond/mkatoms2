@@ -15,7 +15,7 @@ Checks:
   # Adjacent parameters of one type are common and named for their roles.
   - -bugprone-easily-swappable-parameters
   # Where a list breaks is the formatter's matter: a trailing comma would make clang-format put
-  # each element on its own line, as it would each field of the table of UTF-8 shapes.
+  # each element on its own line.
   - -readability-trailing-comma
   # Braces call an initializer-list constructor wherever one fits: its fix turned a vector of
   # zero counts, std::vector<std::size_t>(improving, 0), into the two counts improving and 0.

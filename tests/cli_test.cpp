@@ -1,5 +1,6 @@
 #include "command_line.hpp"
 #include "printing.hpp" // IWYU pragma: keep
+#include "refusal.hpp"
 #include "running.hpp"
 #include "transcribing.hpp"
 
@@ -190,6 +191,41 @@ TEST_CASE("an excerpt holding a right-to-left override prints it as escapes") {
     CHECK(run.diagnostics ==
           R"(mkatoms: line 1: not the output of a supported solver: a\xe2\x80\xaeb)"
           "\n");
+}
+
+TEST_CASE("an excerpt holding a character beyond ASCII prints its bytes as escapes") {
+    const TemporaryDirectory directory;
+    const std::filesystem::path transcript = directory.file("transcript");
+    write_file(transcript, "caf\xC3\xA9\n");
+    const Run run = run_mkatoms("", transcript);
+    CHECK(run.exit_status == 3);
+    CHECK(run.diagnostics == R"(mkatoms: line 1: not the output of a supported solver: caf\xc3\xa9)"
+                             "\n");
+}
+
+TEST_CASE("a line of more bytes 0x80 than an excerpt holds gives an excerpt of their escapes") {
+    const TemporaryDirectory directory;
+    const std::filesystem::path transcript = directory.file("transcript");
+    write_file(transcript, "Answer: 1 (Time: 0.000s)\n" +
+                               std::string(mkatoms::excerpt_bytes + 1, '\x80') + "\n");
+    const Run run = run_mkatoms("", transcript);
+    CHECK(run.exit_status == 3);
+    CHECK(run.diagnostics ==
+          "mkatoms: line 2: malformed entry: " +
+              (std::views::repeat(std::string_view{R"(\x80)"}, mkatoms::excerpt_bytes) |
+               std::views::join | std::ranges::to<std::string>()) +
+              "\n");
+}
+
+TEST_CASE("a character cut at an excerpt's end prints as the escapes of its bytes before the cut") {
+    const TemporaryDirectory directory;
+    const std::filesystem::path transcript = directory.file("transcript");
+    const std::string before(mkatoms::excerpt_bytes - 1, 'x');
+    write_file(transcript, before + "\xC3\xA9\n");
+    const Run run = run_mkatoms("", transcript);
+    CHECK(run.exit_status == 3);
+    CHECK(run.diagnostics ==
+          "mkatoms: line 1: not the output of a supported solver: " + before + R"(\xc3)" + "\n");
 }
 
 TEST_CASE("a usage error exits 2") {

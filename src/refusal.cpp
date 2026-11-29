@@ -1,11 +1,8 @@
 #include "refusal.hpp"
 
 #include "overloaded.hpp"
-#include "utf8.hpp"
 
-#include <cstddef>
-#include <iterator>
-#include <ranges>
+#include <algorithm>
 #include <string_view>
 #include <utility>
 #include <variant>
@@ -56,14 +53,8 @@ std::string_view describe(const RefusalKind &kind) noexcept {
 }
 
 std::string_view excerpt_of(std::string_view text) noexcept {
-    if (text.size() <= excerpt_bytes) {
-        return text;
-    }
-    const auto continuation_at_cut = text | std::views::take(excerpt_bytes + 1) |
-                                     std::views::drop(1) | std::views::reverse |
-                                     std::views::take_while(continues_character);
-    return text | std::views::take(excerpt_bytes - static_cast<std::size_t>(
-                                                       std::ranges::distance(continuation_at_cut)));
+    text.remove_suffix(text.size() - std::min(text.size(), excerpt_bytes));
+    return text;
 }
 
 } // namespace mkatoms

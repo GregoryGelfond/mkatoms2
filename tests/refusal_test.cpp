@@ -59,20 +59,17 @@ TEST_CASE("an excerpt of a longer ASCII text holds its first 80 bytes") {
           std::string(excerpt_bytes, 'x'));
 }
 
-TEST_CASE("an excerpt never ends inside a UTF-8 character") {
+TEST_CASE("an excerpt cuts a character that its end crosses") {
     const std::string_view character =
         GENERATE(two_byte_character, three_byte_character, four_byte_character);
     const std::size_t bytes_before_cut = GENERATE_COPY(range(std::size_t{1}, character.size()));
     CAPTURE(character.size(), bytes_before_cut);
     const std::string before(excerpt_bytes - bytes_before_cut, 'x');
-    CHECK(mkatoms::excerpt_of(before + std::string{character} + "y") == before);
+    CHECK(mkatoms::excerpt_of(before + std::string{character} + "y") ==
+          before + std::string{character.substr(0, bytes_before_cut)});
 }
 
-TEST_CASE("an excerpt keeps a character that its last byte ends") {
-    const std::string_view character =
-        GENERATE(two_byte_character, three_byte_character, four_byte_character);
-    CAPTURE(character.size());
-    const std::string kept =
-        std::string(excerpt_bytes - character.size(), 'x') + std::string{character};
-    CHECK(mkatoms::excerpt_of(kept + "y") == kept);
+TEST_CASE("an excerpt of a longer text of continuation bytes holds its first 80 bytes") {
+    CHECK(mkatoms::excerpt_of(std::string(excerpt_bytes + 1, '\x80')) ==
+          std::string(excerpt_bytes, '\x80'));
 }

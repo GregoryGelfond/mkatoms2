@@ -152,10 +152,11 @@ TEST_CASE("text that is not solver output is refused at its first non-blank line
           refused(line, LineRefusalKind::unrecognised_input, "a :- not b."));
 }
 
-TEST_CASE("the excerpt of a refused line ends at a character boundary") {
+TEST_CASE("the excerpt of a refused line cuts a character at its 80th byte") {
     const std::string before(mkatoms::excerpt_bytes - 1, 'x');
     CHECK(transcribed(before + std::string{e_acute} + "\n").result ==
-          refused(1, LineRefusalKind::unrecognised_input, before));
+          refused(1, LineRefusalKind::unrecognised_input,
+                  before + std::string{e_acute.substr(0, 1)}));
 }
 
 TEST_CASE("a second transcript after the first is refused") {
