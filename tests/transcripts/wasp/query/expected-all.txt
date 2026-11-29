@@ -1,6 +1,0 @@
-c
-s("x y")
-f(g(1),"q\"z")
-neg(-3)
--d
-::endmodel

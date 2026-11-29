@@ -1,3 +1,0 @@
-clingcon_assignment(x,2)
-clingcon_assignment(y,2)
-::endmodel

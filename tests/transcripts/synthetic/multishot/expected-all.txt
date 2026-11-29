@@ -1,3 +1,0 @@
-::endmodel
-b
-::endmodel

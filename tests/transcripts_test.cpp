@@ -29,29 +29,32 @@ using mkatoms::RefusalKind;
 using mkatoms::Selection;
 using mkatoms::Status;
 
-// What a recorded case gives under a selection: the files holding its output and its status.
+// What a recorded case gives under a selection: the files holding its output and its status with
+// its solver named, and those of its reading by recognition where that reading differs.
 struct Expectation {
-    Selection selection;
     std::string_view output_file;
     std::string_view status_file;
     std::string_view recognised_output_file;
     std::string_view recognised_status_file;
 };
 
-// The expectations of every recorded case, one for each selection: of its reading with its solver
-// named, and the files that hold those of its reading by recognition where it differs.
-constexpr std::array expectations{
-    Expectation{.selection = Selection::optimal,
-                .output_file = "expected-optimal.txt",
-                .status_file = "expected-status",
-                .recognised_output_file = "expected-optimal-recognised.txt",
-                .recognised_status_file = "expected-status-recognised"},
-    Expectation{.selection = Selection::every_reported,
-                .output_file = "expected-all.txt",
-                .status_file = "expected-status-all",
-                .recognised_output_file = "expected-all-recognised.txt",
-                .recognised_status_file = "expected-status-all-recognised"},
-};
+// What every recorded case gives under the optimal selection.
+constexpr Expectation optimal_expectation{.output_file = "expected-optimal.txt",
+                                          .status_file = "expected-status",
+                                          .recognised_output_file =
+                                              "expected-optimal-recognised.txt",
+                                          .recognised_status_file = "expected-status-recognised"};
+
+// What a recorded case gives under every reported answer set, which it holds only where that
+// differs from what it gives under the optimal selection.
+constexpr Expectation every_reported_expectation{
+    .output_file = "expected-all.txt",
+    .status_file = "expected-status-all",
+    .recognised_output_file = "expected-all-recognised.txt",
+    .recognised_status_file = "expected-status-all-recognised"};
+
+// The selections that every recorded case is read under.
+constexpr std::array selections{Selection::optimal, Selection::every_reported};
 
 // A read size that splits most lines of a transcript across reads.
 constexpr std::size_t small_chunk_bytes = 7;
@@ -142,6 +145,16 @@ std::string recorded_output(std::string_view recorded_case, std::string_view nam
     return recorded_file(recorded_case, name);
 }
 
+// Returns what a recorded case gives under a selection.
+Expectation expectation_of(std::string_view recorded_case, Selection selection) {
+    if (selection == Selection::every_reported &&
+        std::filesystem::exists(
+            recorded_file_path(recorded_case, every_reported_expectation.status_file))) {
+        return every_reported_expectation;
+    }
+    return optimal_expectation;
+}
+
 // Returns the first line of a text, without its newline.
 std::string first_line(const std::string &text) { return text.substr(0, text.find('\n')); }
 
@@ -159,16 +172,15 @@ Reading reading_of(std::string_view recorded_case, const Options &options,
 TEST_CASE("each recorded transcript is read as expected") {
     const std::string recorded_case = GENERATE(from_range(recorded_cases()));
     DYNAMIC_SECTION("transcript " << recorded_case << " is read as expected") {
-        for (const Expectation &expectation : expectations) {
-            CAPTURE(expectation.selection);
-            const Reading named =
-                reading_of(recorded_case, {.solver = recorded_solver(recorded_case),
-                                           .selection = expectation.selection});
+        for (const Selection selection : selections) {
+            CAPTURE(selection);
+            const Expectation expectation = expectation_of(recorded_case, selection);
+            const Reading named = reading_of(
+                recorded_case, {.solver = recorded_solver(recorded_case), .selection = selection});
             CHECK(named.output == recorded_file(recorded_case, expectation.output_file));
             CHECK(named.result ==
                   first_line(recorded_file(recorded_case, expectation.status_file)));
-            const Reading recognised =
-                reading_of(recorded_case, {.selection = expectation.selection});
+            const Reading recognised = reading_of(recorded_case, {.selection = selection});
             if (holds_recognised_expectations(recorded_case)) {
                 CHECK(recognised.output ==
                       recorded_output(recorded_case, expectation.recognised_output_file));
@@ -179,8 +191,7 @@ TEST_CASE("each recorded transcript is read as expected") {
                 CHECK(recognised.result == named.result);
             }
             const Reading in_small_reads = reading_of(
-                recorded_case,
-                {.solver = recorded_solver(recorded_case), .selection = expectation.selection},
+                recorded_case, {.solver = recorded_solver(recorded_case), .selection = selection},
                 small_chunk_bytes);
             CHECK(in_small_reads.output == named.output);
             CHECK(in_small_reads.result == named.result);

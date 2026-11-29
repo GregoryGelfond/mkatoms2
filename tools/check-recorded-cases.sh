@@ -37,16 +37,18 @@ differences() {
     selection=$2
     recorded_case=${case_dir#"$transcripts"/}
     solver=${recorded_case%%/*}
-    if [ "$selection" = all ]; then
-        set -- -x
+    set --
+    [ "$selection" = optimal ] || set -- -x
+    [ "$solver" = synthetic ] || set -- "$@" "--solver=$solver"
+    # The files of the case's expectations under the selection, which a case holds under all only
+    # where they differ from those under optimal.
+    if [ "$selection" = all ] && [ -e "$case_dir/expected-status-all" ]; then
         expected_output=expected-all.txt
         status_file=expected-status-all
     else
-        set --
         expected_output=expected-optimal.txt
         status_file=expected-status
     fi
-    [ "$solver" = synthetic ] || set -- "$@" "--solver=$solver"
     exit_status=0
     "$mkatoms" "$@" < "$case_dir/output.txt" > "$written/output" 2> /dev/null || exit_status=$?
     status=$(head -n 1 "$case_dir/$status_file")
