@@ -19,7 +19,6 @@ add_executable(mkatoms_tests
     clingcon_lines_test.cpp
     clasp_lines_test.cpp
     command_line_test.cpp
-    command_test.cpp
     cost_test.cpp
     differential_test.cpp
     entry_property_test.cpp
@@ -57,7 +56,8 @@ catch_discover_tests(mkatoms_tests TEST_SPEC "~[scaling]" ADD_TAGS_AS_LABELS PRO
 catch_discover_tests(mkatoms_tests TEST_SPEC "[scaling]" EXTRA_ARGS --success ADD_TAGS_AS_LABELS
                      PROPERTIES TIMEOUT 300)
 
-# The tests that count allocations, in a program whose operator new counts them.
+# The tests that count allocations or exhaust memory, in a program whose operator new counts each
+# allocation and fails it while memory is exhausted.
 add_executable(mkatoms_allocation_tests
     allocations.cpp allocation_test.cpp running.cpp transcribing.cpp)
 target_compile_definitions(mkatoms_allocation_tests PRIVATE

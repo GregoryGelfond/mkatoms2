@@ -6,18 +6,14 @@
 #include "running.hpp"
 #include "streaming.hpp"
 
-#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
-#include <catch2/generators/catch_generators.hpp>
 
+#include <array>
 #include <cstddef>
-#include <cstdint>
 #include <cstdio>
 #include <expected>
-#include <new>
 #include <optional>
 #include <ranges>
-#include <span>
 #include <string>
 
 namespace {
@@ -25,36 +21,17 @@ namespace {
 using mkatoms::io_chunk_bytes;
 using mkatoms::LineReader;
 
-// Runs out of memory at its first read, keeping how many allocations had been made by then.
-class OutOfMemorySource final : public mkatoms::ByteSource {
-  public:
-    // Throws std::bad_alloc, as an allocation that memory cannot satisfy does.
-    [[noreturn]] std::expected<std::size_t, mkatoms::IoFailure>
-    read(std::span<char> /*buffer*/) override {
-        allocations_before_ = allocations_made();
-        throw std::bad_alloc{};
-    }
+// The arguments, after the program's name, of a run that exhausted memory stops.
+constexpr std::array<const char *, 1> out_of_memory_arguments{"-x"};
 
-    // Returns how many allocations have been made since memory ran out.
-    [[nodiscard]] std::size_t allocations_since() const noexcept {
-        return allocations_made() - allocations_before_;
-    }
-
-  private:
-    std::size_t allocations_before_ = 0;
-};
-
-// A standard error that takes what is written to it, or one that fails every write.
-enum class StandardError : std::uint8_t { writable, unwritable };
-
-// Returns a stream that stands in for a standard error.
-File opened(StandardError standard_error) {
-    if (standard_error == StandardError::unwritable) {
-        return opened_directory();
-    }
-    File file{std::tmpfile()};
-    REQUIRE(file != nullptr);
-    return file;
+// Runs the command with an argument while memory is exhausted, writing its diagnostics to a
+// stream, and returns its exit status.
+ExitStatus run_out_of_memory(std::FILE &stream) {
+    ChunkedSource input{"", io_chunk_bytes};
+    DiscardingSink output;
+    mkatoms::FileSink diagnostics{stream};
+    const ExhaustedMemory exhausted;
+    return run_command(out_of_memory_arguments, input, output, diagnostics);
 }
 
 // Returns how many lines a reader gives, up to the end of the input or a read failure.
@@ -84,16 +61,17 @@ std::size_t allocations_to_read(std::size_t reads) {
 
 } // namespace
 
-TEST_CASE("the diagnostic of exhausted memory is written without allocating") {
-    const StandardError standard_error =
-        GENERATE(StandardError::writable, StandardError::unwritable);
-    CAPTURE(standard_error == StandardError::unwritable);
-    const File stream = opened(standard_error);
-    OutOfMemorySource input;
-    CollectingSink output;
-    mkatoms::FileSink diagnostics{*stream};
-    static_cast<void>(run_command({}, input, output, diagnostics));
-    CHECK(input.allocations_since() == 0);
+TEST_CASE("exhausted memory is diagnosed as out of memory with exit status 4") {
+    const File stream{std::tmpfile()};
+    REQUIRE(stream != nullptr);
+    CHECK(run_out_of_memory(*stream) == ExitStatus::resource_failure);
+    REQUIRE(std::fseek(stream.get(), 0, SEEK_SET) == 0);
+    CHECK(remaining_bytes(stream.get()) == "mkatoms: out of memory\n");
+}
+
+TEST_CASE("exhausted memory exits 4 when its diagnostic cannot be written") {
+    const File directory = opened_directory();
+    CHECK(run_out_of_memory(*directory) == ExitStatus::resource_failure);
 }
 
 TEST_CASE("a line reader's storage does not grow with its input") {

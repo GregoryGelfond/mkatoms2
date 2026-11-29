@@ -99,15 +99,6 @@ File temporary_file(std::string_view contents) {
     return file;
 }
 
-// Returns the bytes of a file from where it stands to its end.
-std::string remaining_bytes(std::FILE *file) {
-    std::string bytes;
-    for (int byte = std::fgetc(file); byte != EOF; byte = std::fgetc(file)) {
-        bytes.push_back(static_cast<char>(byte));
-    }
-    return bytes;
-}
-
 } // namespace
 
 TEST_CASE("lines are split at newlines") {

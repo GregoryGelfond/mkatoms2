@@ -62,6 +62,14 @@ File opened_directory() {
     return directory;
 }
 
+std::string remaining_bytes(std::FILE *file) {
+    std::string bytes;
+    for (int byte = std::fgetc(file); byte != EOF; byte = std::fgetc(file)) {
+        bytes.push_back(static_cast<char>(byte));
+    }
+    return bytes;
+}
+
 void write_file(const std::filesystem::path &path, std::string_view bytes) {
     std::ofstream file{path, std::ios::binary};
     REQUIRE(file.is_open());

@@ -44,6 +44,9 @@ using File = std::unique_ptr<std::FILE, Closing>;
 // Returns a directory opened as a stream, which can be neither read nor written.
 File opened_directory();
 
+// Returns the bytes of a file from where it stands to its end.
+std::string remaining_bytes(std::FILE *file);
+
 // What a run of a program gave: its exit status, and what it wrote to standard output and to
 // standard error.
 struct Run {
