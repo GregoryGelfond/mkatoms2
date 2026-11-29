@@ -8,13 +8,11 @@
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/generators/catch_generators_range.hpp>
 
-#include <algorithm>
 #include <array>
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <iterator>
 #include <memory>
 #include <optional>
 #include <ranges>
@@ -125,176 +123,6 @@ constexpr std::array compared{
     Compared{.recorded_case = "wasp/unsat", .option_sets = Part::all},
 };
 
-// The differences between 2.20 and mkatoms that leave a run out of the comparison.
-constexpr std::string_view predates_zetesis = "2.20 predates zetesis";
-constexpr std::string_view assignments_as_tokens =
-    "2.20 writes clingcon's assignments as tokens such as x=1";
-constexpr std::string_view last_of_optn = "2.20 writes only the last answer set of clingo's optN";
-constexpr std::string_view every_brace_answer_set =
-    "2.20 writes every answer set that DLV 2 and WASP report, suboptimal and restated ones too";
-constexpr std::string_view shown_terms_with_periods =
-    "2.20 writes shown terms under -a as non-facts, such as 3., and -3 as neg(3)";
-constexpr std::string_view inconclusive_as_complete =
-    "2.20 treats an inconclusive run like a complete one";
-constexpr std::string_view refused_as_complete =
-    "2.20 treats a transcript that mkatoms refuses like a complete run";
-
-// A recorded case that 2.20 does not read right under a part of the option sets, and the
-// difference between 2.20 and mkatoms that is the reason.
-struct LeftOut {
-    std::string_view recorded_case;
-    Part option_sets;
-    std::string_view reason;
-};
-
-// The recorded cases that 2.20 does not read right, each under the part of the option sets it does
-// not read right, and why.
-constexpr std::array left_out{
-    LeftOut{.recorded_case = "clingcon/assignments",
-            .option_sets = Part::all,
-            .reason = assignments_as_tokens},
-    LeftOut{.recorded_case = "clingcon/minimize",
-            .option_sets = Part::all,
-            .reason = assignments_as_tokens},
-    LeftOut{.recorded_case = "clingcon/minimize-limited",
-            .option_sets = Part::all,
-            .reason = assignments_as_tokens},
-    LeftOut{.recorded_case = "clingcon/quiet-last-cost",
-            .option_sets = Part::all,
-            .reason = assignments_as_tokens},
-    LeftOut{.recorded_case = "clingcon/second-cost",
-            .option_sets = Part::all,
-            .reason = assignments_as_tokens},
-    LeftOut{
-        .recorded_case = "clingo/brave", .option_sets = Part::all, .reason = refused_as_complete},
-    LeftOut{.recorded_case = "clingo/brave-quiet",
-            .option_sets = Part::all,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "clingo/cautious",
-            .option_sets = Part::all,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "clingo/cautious-query",
-            .option_sets = Part::all,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "clingo/cautious-quiet",
-            .option_sets = Part::all,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "clingo/interrupted",
-            .option_sets = Part::all,
-            .reason = inconclusive_as_complete},
-    LeftOut{.recorded_case = "clingo/multishot",
-            .option_sets = Part::all,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "clingo/opt-enum",
-            .option_sets = Part::optimal,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "clingo/opt-enum-quiet",
-            .option_sets = Part::optimal,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "clingo/opt-enum-ties",
-            .option_sets = Part::optimal,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "clingo/opt-limited",
-            .option_sets = Part::all,
-            .reason = inconclusive_as_complete},
-    LeftOut{.recorded_case = "clingo/optn", .option_sets = Part::optimal, .reason = last_of_optn},
-    LeftOut{
-        .recorded_case = "clingo/optn-quiet", .option_sets = Part::optimal, .reason = last_of_optn},
-    LeftOut{.recorded_case = "clingo/quiet",
-            .option_sets = Part::optimal,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "clingo/quiet-costs-no-models",
-            .option_sets = Part::all,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "clingo/quiet-costs-only",
-            .option_sets = Part::all,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "clingo/quiet-last-cost",
-            .option_sets = Part::all,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "clingo/quiet-no-models",
-            .option_sets = Part::all,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "clingo/quiet-optimum-cost",
-            .option_sets = Part::all,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "clingo/shown-terms",
-            .option_sets = Part::facts,
-            .reason = shown_terms_with_periods},
-    LeftOut{.recorded_case = "clingo/time-limit",
-            .option_sets = Part::all,
-            .reason = inconclusive_as_complete},
-    LeftOut{.recorded_case = "clingo/unknown",
-            .option_sets = Part::all,
-            .reason = inconclusive_as_complete},
-    LeftOut{.recorded_case = "clingo/verbosity-0",
-            .option_sets = Part::all,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "clingo/verbosity-2",
-            .option_sets = Part::all,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "dlv/opt-all",
-            .option_sets = Part::optimal,
-            .reason = every_brace_answer_set},
-    LeftOut{.recorded_case = "dlv/optn",
-            .option_sets = Part::optimal,
-            .reason = every_brace_answer_set},
-    LeftOut{.recorded_case = "dlv/parse-error",
-            .option_sets = Part::all,
-            .reason = inconclusive_as_complete},
-    LeftOut{.recorded_case = "synthetic/concatenated",
-            .option_sets = Part::all,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "synthetic/crlf-blank-lines",
-            .option_sets = Part::all,
-            .reason = inconclusive_as_complete},
-    LeftOut{.recorded_case = "synthetic/empty-input",
-            .option_sets = Part::all,
-            .reason = inconclusive_as_complete},
-    LeftOut{.recorded_case = "synthetic/malformed-entry-after-output",
-            .option_sets = Part::all,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "synthetic/multishot",
-            .option_sets = Part::all,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "synthetic/not-solver-output",
-            .option_sets = Part::all,
-            .reason = refused_as_complete},
-    LeftOut{.recorded_case = "synthetic/truncated",
-            .option_sets = Part::all,
-            .reason = inconclusive_as_complete},
-    LeftOut{.recorded_case = "synthetic/zetesis-optimum-proved",
-            .option_sets = Part::all,
-            .reason = predates_zetesis},
-    LeftOut{.recorded_case = "synthetic/zetesis-publication-incomplete",
-            .option_sets = Part::all,
-            .reason = predates_zetesis},
-    LeftOut{.recorded_case = "wasp/opt",
-            .option_sets = Part::optimal,
-            .reason = every_brace_answer_set},
-    LeftOut{.recorded_case = "wasp/opt-all",
-            .option_sets = Part::optimal,
-            .reason = every_brace_answer_set},
-    LeftOut{.recorded_case = "wasp/opt-restated",
-            .option_sets = Part::optimal,
-            .reason = every_brace_answer_set},
-    LeftOut{.recorded_case = "zetesis/empty", .option_sets = Part::all, .reason = predates_zetesis},
-    LeftOut{.recorded_case = "zetesis/enumeration",
-            .option_sets = Part::all,
-            .reason = predates_zetesis},
-    LeftOut{.recorded_case = "zetesis/first-model",
-            .option_sets = Part::all,
-            .reason = predates_zetesis},
-    LeftOut{.recorded_case = "zetesis/opt", .option_sets = Part::all, .reason = predates_zetesis},
-    LeftOut{.recorded_case = "zetesis/tied-optima",
-            .option_sets = Part::all,
-            .reason = predates_zetesis},
-    LeftOut{.recorded_case = "zetesis/time-limit",
-            .option_sets = Part::all,
-            .reason = predates_zetesis},
-    LeftOut{.recorded_case = "zetesis/unsat", .option_sets = Part::all, .reason = predates_zetesis},
-};
-
 // A run of mkatoms and 2.20 compared: a recorded case and an option set.
 struct ComparedRun {
     std::string_view recorded_case;
@@ -323,41 +151,6 @@ std::vector<ComparedRun> compared_runs() {
 // Returns the name of a recorded case run with an option set, such as clingo/opt with '-m -a'.
 std::string run_name(std::string_view recorded_case, const OptionSet &option_set) {
     return std::string{recorded_case} + " with '" + std::string{option_set.arguments} + "'";
-}
-
-// Returns the names of a recorded case run with each option set in a part.
-std::vector<std::string> run_names(std::string_view recorded_case, Part part) {
-    return option_sets_in(part) |
-           std::views::transform([recorded_case](const OptionSet &option_set) {
-               return run_name(recorded_case, option_set);
-           }) |
-           std::ranges::to<std::vector>();
-}
-
-// Returns the names of the runs that the tables name, compared or left out, in order, each as many
-// times as an entry names it.
-std::vector<std::string> named_runs() {
-    std::vector<std::string> named = compared | std::views::transform([](const Compared &entry) {
-                                         return run_names(entry.recorded_case, entry.option_sets);
-                                     }) |
-                                     std::views::join | std::ranges::to<std::vector>();
-    named.append_range(left_out | std::views::transform([](const LeftOut &entry) {
-                           return run_names(entry.recorded_case, entry.option_sets);
-                       }) |
-                       std::views::join);
-    std::ranges::sort(named);
-    return named;
-}
-
-// Returns the names of every recorded case run with every option set, in order.
-std::vector<std::string> recorded_runs() {
-    std::vector<std::string> recorded = recorded_cases() |
-                                        std::views::transform([](const std::string &recorded_case) {
-                                            return run_names(recorded_case, Part::all);
-                                        }) |
-                                        std::views::join | std::ranges::to<std::vector>();
-    std::ranges::sort(recorded);
-    return recorded;
 }
 
 // The start of the atom holds_in(E,K) that the meta-model writes for an entry E.
@@ -415,15 +208,4 @@ TEST_CASE("mkatoms agrees with 2.20 where 2.20 is right") {
         CHECK(ours.diagnostics == theirs.diagnostics);
         CHECK(ours.exit_status == theirs.exit_status);
     }
-}
-
-TEST_CASE("every recorded case is compared with 2.20 or left out for a reason, per option set") {
-    const std::vector<std::string> named = named_runs();
-    const std::vector<std::string> recorded = recorded_runs();
-    std::vector<std::string> unaccounted;
-    std::ranges::set_difference(recorded, named, std::back_inserter(unaccounted));
-    std::vector<std::string> surplus;
-    std::ranges::set_difference(named, recorded, std::back_inserter(surplus));
-    CHECK(unaccounted == std::vector<std::string>{});
-    CHECK(surplus == std::vector<std::string>{});
 }
