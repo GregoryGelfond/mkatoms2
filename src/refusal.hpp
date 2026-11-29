@@ -1,7 +1,7 @@
 #ifndef MKATOMS_REFUSAL_HPP
 #define MKATOMS_REFUSAL_HPP
 
-#include "mkatoms/lifetime.hpp"
+#include "lifetime.hpp"
 
 #include <cstddef>
 #include <cstdint>

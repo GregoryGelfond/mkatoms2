@@ -1,4 +1,4 @@
-#include "mkatoms/version.hpp"
+#include "version.hpp"
 
 #include <string_view>
 

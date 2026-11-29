@@ -1,8 +1,8 @@
 #ifndef MKATOMS_ENTRY_READING_HPP
 #define MKATOMS_ENTRY_READING_HPP
 
-#include "mkatoms/entry.hpp"
-#include "mkatoms/refusal.hpp"
+#include "entry.hpp"
+#include "refusal.hpp"
 #include "separated.hpp"
 #include "term_scanner.hpp"
 

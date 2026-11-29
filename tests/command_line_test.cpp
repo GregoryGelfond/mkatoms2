@@ -1,10 +1,10 @@
 #include "command_line.hpp"
 
-#include "mkatoms/assembler.hpp"
-#include "mkatoms/solver.hpp"
-#include "mkatoms/transcribe.hpp"
-#include "mkatoms/view.hpp"
+#include "assembler.hpp"
 #include "printing.hpp" // IWYU pragma: keep
+#include "solver.hpp"
+#include "transcribe.hpp"
+#include "view.hpp"
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>

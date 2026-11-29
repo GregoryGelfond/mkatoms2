@@ -1,4 +1,4 @@
-#include "mkatoms/entry.hpp"
+#include "entry.hpp"
 
 #include "printing.hpp" // IWYU pragma: keep
 

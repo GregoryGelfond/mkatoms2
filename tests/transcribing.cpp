@@ -1,8 +1,8 @@
 #include "transcribing.hpp"
 
-#include "mkatoms/solver.hpp"
-#include "mkatoms/transcribe.hpp"
+#include "solver.hpp"
 #include "streaming.hpp"
+#include "transcribe.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 

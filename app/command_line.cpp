@@ -1,10 +1,10 @@
 #include "command_line.hpp"
 
-#include "mkatoms/assembler.hpp"
-#include "mkatoms/escaped.hpp"
-#include "mkatoms/lifetime.hpp"
-#include "mkatoms/solver.hpp"
-#include "mkatoms/view.hpp"
+#include "assembler.hpp"
+#include "escaped.hpp"
+#include "lifetime.hpp"
+#include "solver.hpp"
+#include "view.hpp"
 
 #include <algorithm>
 #include <array>

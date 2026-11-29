@@ -1,8 +1,8 @@
 #ifndef MKATOMS_ASSIGNMENT_READING_HPP
 #define MKATOMS_ASSIGNMENT_READING_HPP
 
-#include "mkatoms/assignment.hpp"
-#include "mkatoms/refusal.hpp"
+#include "assignment.hpp"
+#include "refusal.hpp"
 #include "separated.hpp"
 #include "term_scanner.hpp"
 

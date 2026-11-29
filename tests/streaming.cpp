@@ -1,6 +1,6 @@
 #include "streaming.hpp"
 
-#include "mkatoms/io.hpp"
+#include "io.hpp"
 
 #include <algorithm>
 #include <cstddef>

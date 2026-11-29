@@ -1,11 +1,11 @@
-#include "mkatoms/answer_set.hpp"
+#include "answer_set.hpp"
 
+#include "assignment.hpp"
 #include "assignment_reading.hpp"
+#include "cost.hpp"
+#include "entry.hpp"
 #include "entry_reading.hpp"
-#include "mkatoms/assignment.hpp"
-#include "mkatoms/cost.hpp"
-#include "mkatoms/entry.hpp"
-#include "mkatoms/refusal.hpp"
+#include "refusal.hpp"
 
 #include <cstddef>
 #include <expected>

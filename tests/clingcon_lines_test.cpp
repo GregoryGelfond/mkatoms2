@@ -3,11 +3,11 @@
 
 #include "classify/clasp_lines.hpp"
 #include "classifying.hpp"
-#include "mkatoms/cost.hpp"
-#include "mkatoms/entry.hpp"
-#include "mkatoms/event.hpp"
-#include "mkatoms/refusal.hpp"
+#include "cost.hpp"
+#include "entry.hpp"
+#include "event.hpp"
 #include "printing.hpp" // IWYU pragma: keep
+#include "refusal.hpp"
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>

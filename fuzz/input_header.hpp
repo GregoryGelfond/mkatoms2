@@ -1,7 +1,7 @@
 #ifndef MKATOMS_FUZZ_INPUT_HEADER_HPP
 #define MKATOMS_FUZZ_INPUT_HEADER_HPP
 
-#include "mkatoms/transcribe.hpp"
+#include "transcribe.hpp"
 
 #include <cstddef>
 #include <cstdint>

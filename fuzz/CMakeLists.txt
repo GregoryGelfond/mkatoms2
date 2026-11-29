@@ -1,7 +1,6 @@
 # The input header of the fuzz target's inputs: the options and the read size that it selects.
 add_library(input_header STATIC input_header.cpp)
-target_include_directories(input_header PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
-                           PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_include_directories(input_header PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(input_header PUBLIC mkatoms PRIVATE mkatoms_warnings)
 
 # Only clang builds the fuzz target and its seeds.

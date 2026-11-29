@@ -1,8 +1,8 @@
 #ifndef MKATOMS_VIEW_HPP
 #define MKATOMS_VIEW_HPP
 
-#include "mkatoms/answer_set.hpp"
-#include "mkatoms/refusal.hpp"
+#include "answer_set.hpp"
+#include "refusal.hpp"
 
 #include <cstdint>
 #include <expected>

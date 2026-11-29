@@ -3,8 +3,8 @@
 #include "clasp_lines.hpp"
 #include "classification.hpp"
 #include "clingo_family.hpp"
-#include "mkatoms/event.hpp"
-#include "mkatoms/refusal.hpp"
+#include "event.hpp"
+#include "refusal.hpp"
 
 #include <expected>
 #include <ranges>

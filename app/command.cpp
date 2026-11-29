@@ -1,12 +1,12 @@
 #include "command.hpp"
 
+#include "assembler.hpp"
 #include "command_line.hpp"
-#include "mkatoms/assembler.hpp"
-#include "mkatoms/escaped.hpp"
-#include "mkatoms/io.hpp"
-#include "mkatoms/lifetime.hpp"
-#include "mkatoms/refusal.hpp"
-#include "mkatoms/transcribe.hpp"
+#include "escaped.hpp"
+#include "io.hpp"
+#include "lifetime.hpp"
+#include "refusal.hpp"
+#include "transcribe.hpp"
 
 #include <expected>
 #include <new>

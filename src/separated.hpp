@@ -1,7 +1,7 @@
 #ifndef MKATOMS_SEPARATED_HPP
 #define MKATOMS_SEPARATED_HPP
 
-#include "mkatoms/refusal.hpp"
+#include "refusal.hpp"
 
 #include <concepts>
 #include <cstddef>

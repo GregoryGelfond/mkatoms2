@@ -1,6 +1,6 @@
 // Compiled by clang with -verify: each marked line must draw its diagnostic, and nothing else may.
-#include "mkatoms/answer_set.hpp"
-#include "mkatoms/cost.hpp"
+#include "answer_set.hpp"
+#include "cost.hpp"
 
 #include <cstdint>
 #include <optional>

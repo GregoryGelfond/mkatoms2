@@ -1,10 +1,10 @@
-#include "mkatoms/assembler.hpp"
+#include "assembler.hpp"
 
-#include "mkatoms/answer_set.hpp"
-#include "mkatoms/cost.hpp"
-#include "mkatoms/event.hpp"
-#include "mkatoms/refusal.hpp"
+#include "answer_set.hpp"
+#include "cost.hpp"
+#include "event.hpp"
 #include "overloaded.hpp"
+#include "refusal.hpp"
 
 #include <compare>
 #include <expected>

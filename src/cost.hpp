@@ -1,8 +1,8 @@
 #ifndef MKATOMS_COST_HPP
 #define MKATOMS_COST_HPP
 
-#include "mkatoms/lifetime.hpp"
-#include "mkatoms/refusal.hpp"
+#include "lifetime.hpp"
+#include "refusal.hpp"
 
 #include <compare>
 #include <cstdint>

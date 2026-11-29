@@ -1,9 +1,9 @@
-#include "mkatoms/view.hpp"
+#include "view.hpp"
 
-#include "mkatoms/answer_set.hpp"
-#include "mkatoms/entry.hpp"
-#include "mkatoms/refusal.hpp"
+#include "answer_set.hpp"
+#include "entry.hpp"
 #include "printing.hpp" // IWYU pragma: keep
+#include "refusal.hpp"
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>

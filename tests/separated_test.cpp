@@ -2,8 +2,8 @@
 #include "entry_reading.hpp"
 #include "separated.hpp"
 
-#include "mkatoms/assignment.hpp"
-#include "mkatoms/entry.hpp"
+#include "assignment.hpp"
+#include "entry.hpp"
 #include "printing.hpp" // IWYU pragma: keep
 
 #include <catch2/catch_test_macros.hpp>

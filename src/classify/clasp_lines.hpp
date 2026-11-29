@@ -3,7 +3,7 @@
 
 #include "classification.hpp"
 #include "clingo_family.hpp"
-#include "mkatoms/event.hpp"
+#include "event.hpp"
 
 #include <cstdint>
 #include <optional>

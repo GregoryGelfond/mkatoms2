@@ -4,7 +4,7 @@
 #include "clasp_lines.hpp"
 #include "classification.hpp"
 #include "clingo_family.hpp"
-#include "mkatoms/event.hpp"
+#include "event.hpp"
 
 #include <cstdint>
 #include <string_view>

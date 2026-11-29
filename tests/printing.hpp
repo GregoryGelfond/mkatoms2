@@ -1,18 +1,18 @@
 #ifndef MKATOMS_TESTS_PRINTING_HPP
 #define MKATOMS_TESTS_PRINTING_HPP
 
+#include "assembler.hpp"
+#include "assignment.hpp"
 #include "command.hpp"
 #include "command_line.hpp"
-#include "mkatoms/assembler.hpp"
-#include "mkatoms/assignment.hpp"
-#include "mkatoms/cost.hpp"
-#include "mkatoms/entry.hpp"
-#include "mkatoms/event.hpp"
-#include "mkatoms/io.hpp"
-#include "mkatoms/refusal.hpp"
-#include "mkatoms/solver.hpp"
-#include "mkatoms/transcribe.hpp"
-#include "mkatoms/view.hpp"
+#include "cost.hpp"
+#include "entry.hpp"
+#include "event.hpp"
+#include "io.hpp"
+#include "refusal.hpp"
+#include "solver.hpp"
+#include "transcribe.hpp"
+#include "view.hpp"
 
 #include <catch2/catch_tostring.hpp>
 

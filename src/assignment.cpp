@@ -1,7 +1,7 @@
-#include "mkatoms/assignment.hpp"
+#include "assignment.hpp"
 
 #include "assignment_reading.hpp"
-#include "mkatoms/refusal.hpp"
+#include "refusal.hpp"
 #include "term_scanner.hpp"
 
 #include <cstddef>

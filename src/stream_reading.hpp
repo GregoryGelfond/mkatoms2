@@ -1,7 +1,7 @@
 #ifndef MKATOMS_STREAM_READING_HPP
 #define MKATOMS_STREAM_READING_HPP
 
-#include "mkatoms/io.hpp"
+#include "io.hpp"
 
 #include <cstddef>
 #include <expected>

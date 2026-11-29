@@ -1,12 +1,12 @@
 #ifndef MKATOMS_TESTS_ASSEMBLING_HPP
 #define MKATOMS_TESTS_ASSEMBLING_HPP
 
-#include "mkatoms/answer_set.hpp"
-#include "mkatoms/assembler.hpp"
-#include "mkatoms/cost.hpp"
-#include "mkatoms/event.hpp"
-#include "mkatoms/lifetime.hpp"
-#include "mkatoms/refusal.hpp"
+#include "answer_set.hpp"
+#include "assembler.hpp"
+#include "cost.hpp"
+#include "event.hpp"
+#include "lifetime.hpp"
+#include "refusal.hpp"
 
 #include <expected>
 #include <ranges>

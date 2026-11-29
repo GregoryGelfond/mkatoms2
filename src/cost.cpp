@@ -1,7 +1,7 @@
-#include "mkatoms/cost.hpp"
+#include "cost.hpp"
 
 #include "digits.hpp"
-#include "mkatoms/refusal.hpp"
+#include "refusal.hpp"
 
 #include <algorithm>
 #include <cstddef>

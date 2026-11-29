@@ -1,8 +1,8 @@
-#include "mkatoms/assembler.hpp"
-#include "mkatoms/solver.hpp"
-#include "mkatoms/view.hpp"
+#include "assembler.hpp"
 #include "running.hpp"
+#include "solver.hpp"
 #include "transcribing.hpp"
+#include "view.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>

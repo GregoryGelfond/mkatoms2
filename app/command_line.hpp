@@ -1,7 +1,7 @@
 #ifndef MKATOMS_COMMAND_LINE_HPP
 #define MKATOMS_COMMAND_LINE_HPP
 
-#include "mkatoms/transcribe.hpp"
+#include "transcribe.hpp"
 
 #include <cstdint>
 #include <expected>

@@ -1,7 +1,7 @@
 #ifndef MKATOMS_TESTS_RUNNING_HPP
 #define MKATOMS_TESTS_RUNNING_HPP
 
-#include "mkatoms/lifetime.hpp"
+#include "lifetime.hpp"
 
 #include <cstdio>
 #include <filesystem>

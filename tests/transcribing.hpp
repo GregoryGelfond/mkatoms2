@@ -1,9 +1,9 @@
 #ifndef MKATOMS_TESTS_TRANSCRIBING_HPP
 #define MKATOMS_TESTS_TRANSCRIBING_HPP
 
-#include "mkatoms/io.hpp"
-#include "mkatoms/solver.hpp"
-#include "mkatoms/transcribe.hpp"
+#include "io.hpp"
+#include "solver.hpp"
+#include "transcribe.hpp"
 
 #include <cstddef>
 #include <expected>

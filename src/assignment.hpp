@@ -1,7 +1,7 @@
 #ifndef MKATOMS_ASSIGNMENT_HPP
 #define MKATOMS_ASSIGNMENT_HPP
 
-#include "mkatoms/refusal.hpp"
+#include "refusal.hpp"
 
 #include <expected>
 #include <string_view>

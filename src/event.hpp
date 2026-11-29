@@ -1,8 +1,8 @@
 #ifndef MKATOMS_EVENT_HPP
 #define MKATOMS_EVENT_HPP
 
-#include "mkatoms/cost.hpp"
-#include "mkatoms/entry.hpp"
+#include "cost.hpp"
+#include "entry.hpp"
 
 #include <string_view>
 #include <variant>

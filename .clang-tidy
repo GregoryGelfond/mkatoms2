@@ -21,9 +21,7 @@ Checks:
   # zero counts, std::vector<std::size_t>(improving, 0), into the two counts improving and 0.
   - -modernize-return-braced-init-list
 WarningsAsErrors: '*'
-HeaderFilterRegex: '/(include|src|app|tests|bench|fuzz)/'
-# The toolchain's headers, whose paths hold an include directory, are not the project's.
-ExcludeHeaderFilterRegex: '/\.pixi/'
+HeaderFilterRegex: '/(src|app|tests|bench|fuzz)/'
 CheckOptions:
   misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic: true
   # A diagnostic whose write fails has nowhere to be reported, and the fuzz target needs only that

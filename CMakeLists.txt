@@ -77,7 +77,7 @@ add_library(mkatoms STATIC
     src/version.cpp
     src/view.cpp
 )
-target_include_directories(mkatoms PUBLIC include PRIVATE src)
+target_include_directories(mkatoms PUBLIC src)
 target_compile_features(mkatoms PUBLIC cxx_std_23)
 target_compile_definitions(mkatoms PRIVATE MKATOMS_VERSION="${PROJECT_VERSION}")
 target_link_libraries(mkatoms PRIVATE mkatoms_warnings)

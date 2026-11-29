@@ -1,5 +1,5 @@
 #include "digits.hpp"
-#include "mkatoms/io.hpp"
+#include "io.hpp"
 #include "transcript_shapes.hpp"
 
 #include <cstddef>

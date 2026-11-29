@@ -1,6 +1,6 @@
 #include "input_header.hpp"
-#include "mkatoms/transcribe.hpp"
 #include "streaming.hpp"
+#include "transcribe.hpp"
 
 #include <algorithm>
 #include <array>

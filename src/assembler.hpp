@@ -1,12 +1,12 @@
 #ifndef MKATOMS_ASSEMBLER_HPP
 #define MKATOMS_ASSEMBLER_HPP
 
-#include "mkatoms/answer_set.hpp"
-#include "mkatoms/cost.hpp"
-#include "mkatoms/event.hpp"
-#include "mkatoms/io.hpp"
-#include "mkatoms/lifetime.hpp"
-#include "mkatoms/refusal.hpp"
+#include "answer_set.hpp"
+#include "cost.hpp"
+#include "event.hpp"
+#include "io.hpp"
+#include "lifetime.hpp"
+#include "refusal.hpp"
 
 #include <cstdint>
 #include <expected>

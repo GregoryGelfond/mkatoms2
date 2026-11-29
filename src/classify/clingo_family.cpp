@@ -1,9 +1,9 @@
 #include "clingo_family.hpp"
 
 #include "classification.hpp"
+#include "cost.hpp"
 #include "digits.hpp"
-#include "mkatoms/cost.hpp"
-#include "mkatoms/event.hpp"
+#include "event.hpp"
 
 #include <cstddef>
 #include <cstdint>

@@ -2,7 +2,7 @@
 #define MKATOMS_CLINGO_FAMILY_HPP
 
 #include "classification.hpp"
-#include "mkatoms/event.hpp"
+#include "event.hpp"
 
 #include <cstdint>
 #include <optional>

@@ -1,7 +1,7 @@
 #ifndef MKATOMS_COMMAND_HPP
 #define MKATOMS_COMMAND_HPP
 
-#include "mkatoms/io.hpp"
+#include "io.hpp"
 
 #include <cstdint>
 #include <span>

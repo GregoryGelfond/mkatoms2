@@ -1,11 +1,11 @@
-#include "mkatoms/transcribe.hpp"
+#include "transcribe.hpp"
 
-#include "mkatoms/assembler.hpp"
-#include "mkatoms/io.hpp"
-#include "mkatoms/refusal.hpp"
-#include "mkatoms/solver.hpp"
+#include "assembler.hpp"
+#include "io.hpp"
 #include "overloaded.hpp"
 #include "printing.hpp" // IWYU pragma: keep
+#include "refusal.hpp"
+#include "solver.hpp"
 #include "transcribing.hpp"
 
 #include <catch2/catch_message.hpp>

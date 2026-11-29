@@ -1,8 +1,8 @@
 #ifndef MKATOMS_CLASSIFICATION_HPP
 #define MKATOMS_CLASSIFICATION_HPP
 
-#include "mkatoms/event.hpp"
-#include "mkatoms/refusal.hpp"
+#include "event.hpp"
+#include "refusal.hpp"
 
 #include <expected>
 

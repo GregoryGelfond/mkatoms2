@@ -1,7 +1,7 @@
 #ifndef MKATOMS_ENTRY_HPP
 #define MKATOMS_ENTRY_HPP
 
-#include "mkatoms/refusal.hpp"
+#include "refusal.hpp"
 
 #include <cstdint>
 #include <expected>

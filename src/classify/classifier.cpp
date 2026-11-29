@@ -4,9 +4,9 @@
 #include "clasp_lines.hpp"
 #include "classification.hpp"
 #include "clingcon_lines.hpp"
-#include "mkatoms/event.hpp"
-#include "mkatoms/refusal.hpp"
-#include "mkatoms/solver.hpp"
+#include "event.hpp"
+#include "refusal.hpp"
+#include "solver.hpp"
 #include "solver_table.hpp"
 #include "zetesis_lines.hpp"
 

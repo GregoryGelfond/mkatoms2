@@ -1,11 +1,11 @@
 #ifndef MKATOMS_ANSWER_SET_HPP
 #define MKATOMS_ANSWER_SET_HPP
 
-#include "mkatoms/assignment.hpp"
-#include "mkatoms/cost.hpp"
-#include "mkatoms/entry.hpp"
-#include "mkatoms/lifetime.hpp"
-#include "mkatoms/refusal.hpp"
+#include "assignment.hpp"
+#include "cost.hpp"
+#include "entry.hpp"
+#include "lifetime.hpp"
+#include "refusal.hpp"
 
 #include <cstddef>
 #include <expected>

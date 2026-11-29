@@ -1,6 +1,6 @@
 #include "command.hpp"
 
-#include "mkatoms/io.hpp"
+#include "io.hpp"
 #include "printing.hpp" // IWYU pragma: keep
 #include "running.hpp"
 #include "streaming.hpp"

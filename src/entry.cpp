@@ -1,7 +1,7 @@
-#include "mkatoms/entry.hpp"
+#include "entry.hpp"
 
 #include "entry_reading.hpp"
-#include "mkatoms/refusal.hpp"
+#include "refusal.hpp"
 #include "term_scanner.hpp"
 
 #include <cstddef>

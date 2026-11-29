@@ -1,11 +1,11 @@
-#include "mkatoms/solver.hpp"
+#include "solver.hpp"
 
 #include "classify/classifier.hpp"
 #include "classifying.hpp"
-#include "mkatoms/entry.hpp"
-#include "mkatoms/event.hpp"
-#include "mkatoms/refusal.hpp"
+#include "entry.hpp"
+#include "event.hpp"
 #include "printing.hpp" // IWYU pragma: keep
+#include "refusal.hpp"
 #include "transcribing.hpp"
 
 #include <catch2/catch_message.hpp>

@@ -1,15 +1,15 @@
-#include "mkatoms/transcribe.hpp"
+#include "transcribe.hpp"
 
+#include "answer_set.hpp"
+#include "assembler.hpp"
 #include "classify/classifier.hpp"
 #include "classify/solver_table.hpp"
-#include "mkatoms/answer_set.hpp"
-#include "mkatoms/assembler.hpp"
-#include "mkatoms/event.hpp"
-#include "mkatoms/io.hpp"
-#include "mkatoms/lifetime.hpp"
-#include "mkatoms/refusal.hpp"
-#include "mkatoms/solver.hpp"
-#include "mkatoms/view.hpp"
+#include "event.hpp"
+#include "io.hpp"
+#include "lifetime.hpp"
+#include "refusal.hpp"
+#include "solver.hpp"
+#include "view.hpp"
 
 #include <cstddef>
 #include <cstdint>

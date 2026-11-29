@@ -2,7 +2,7 @@
 mutators:
   - cxx_all
 includePaths:
-  - /(src|src/classify|app|include/mkatoms)/[^/]+$
+  - /(src|src/classify|app)/[^/]+$
 excludePaths:
   - /_deps/
 # Junk detection parses each file again with the command that compiled it, whose -c it does not use.

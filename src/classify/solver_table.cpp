@@ -2,7 +2,7 @@
 
 #include "brace_lines.hpp"
 #include "clasp_lines.hpp"
-#include "mkatoms/solver.hpp"
+#include "solver.hpp"
 #include "zetesis_lines.hpp"
 
 #include <algorithm>

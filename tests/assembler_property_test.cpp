@@ -1,9 +1,9 @@
-#include "mkatoms/assembler.hpp"
+#include "assembler.hpp"
 
 #include "assembling.hpp"
-#include "mkatoms/cost.hpp"
-#include "mkatoms/entry.hpp"
-#include "mkatoms/event.hpp"
+#include "cost.hpp"
+#include "entry.hpp"
+#include "event.hpp"
 #include "printing.hpp" // IWYU pragma: keep
 
 #include <catch2/catch_test_macros.hpp>

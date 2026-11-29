@@ -1,9 +1,9 @@
-#include "mkatoms/view.hpp"
+#include "view.hpp"
 
-#include "mkatoms/answer_set.hpp"
-#include "mkatoms/assignment.hpp"
-#include "mkatoms/entry.hpp"
-#include "mkatoms/refusal.hpp"
+#include "answer_set.hpp"
+#include "assignment.hpp"
+#include "entry.hpp"
+#include "refusal.hpp"
 
 #include <algorithm>
 #include <cstdint>

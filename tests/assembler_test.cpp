@@ -1,13 +1,13 @@
-#include "mkatoms/assembler.hpp"
+#include "assembler.hpp"
 
+#include "answer_set.hpp"
 #include "assembling.hpp"
-#include "mkatoms/answer_set.hpp"
-#include "mkatoms/cost.hpp"
-#include "mkatoms/entry.hpp"
-#include "mkatoms/event.hpp"
-#include "mkatoms/io.hpp"
-#include "mkatoms/refusal.hpp"
+#include "cost.hpp"
+#include "entry.hpp"
+#include "event.hpp"
+#include "io.hpp"
 #include "printing.hpp" // IWYU pragma: keep
+#include "refusal.hpp"
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>

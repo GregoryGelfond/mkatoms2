@@ -1,4 +1,4 @@
-#include "mkatoms/version.hpp"
+#include "version.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 

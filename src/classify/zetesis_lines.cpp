@@ -2,9 +2,9 @@
 
 #include "classification.hpp"
 #include "clingo_family.hpp"
-#include "mkatoms/entry.hpp"
-#include "mkatoms/event.hpp"
-#include "mkatoms/refusal.hpp"
+#include "entry.hpp"
+#include "event.hpp"
+#include "refusal.hpp"
 
 #include <algorithm>
 #include <array>

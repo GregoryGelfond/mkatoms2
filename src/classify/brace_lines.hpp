@@ -2,7 +2,7 @@
 #define MKATOMS_BRACE_LINES_HPP
 
 #include "classification.hpp"
-#include "mkatoms/event.hpp"
+#include "event.hpp"
 
 #include <cstdint>
 #include <optional>

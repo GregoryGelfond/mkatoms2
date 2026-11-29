@@ -1,11 +1,11 @@
 #include "brace_lines.hpp"
 
 #include "classification.hpp"
+#include "cost.hpp"
 #include "digits.hpp"
-#include "mkatoms/cost.hpp"
-#include "mkatoms/entry.hpp"
-#include "mkatoms/event.hpp"
-#include "mkatoms/refusal.hpp"
+#include "entry.hpp"
+#include "event.hpp"
+#include "refusal.hpp"
 
 #include <cstddef>
 #include <expected>

@@ -1,4 +1,4 @@
-#include "mkatoms/solver.hpp"
+#include "solver.hpp"
 
 #include "classify/brace_lines.hpp"
 #include "classify/clasp_lines.hpp"

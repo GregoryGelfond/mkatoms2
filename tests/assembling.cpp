@@ -1,12 +1,12 @@
 #include "assembling.hpp"
 
-#include "mkatoms/answer_set.hpp"
-#include "mkatoms/assembler.hpp"
-#include "mkatoms/assignment.hpp"
-#include "mkatoms/cost.hpp"
-#include "mkatoms/entry.hpp"
-#include "mkatoms/event.hpp"
-#include "mkatoms/refusal.hpp"
+#include "answer_set.hpp"
+#include "assembler.hpp"
+#include "assignment.hpp"
+#include "cost.hpp"
+#include "entry.hpp"
+#include "event.hpp"
+#include "refusal.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 

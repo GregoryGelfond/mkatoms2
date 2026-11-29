@@ -1,7 +1,7 @@
 #ifndef MKATOMS_SOLVER_TABLE_HPP
 #define MKATOMS_SOLVER_TABLE_HPP
 
-#include "mkatoms/solver.hpp"
+#include "solver.hpp"
 
 #include <cstdint>
 #include <optional>

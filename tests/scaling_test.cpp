@@ -1,6 +1,6 @@
-#include "mkatoms/io.hpp"
-#include "mkatoms/transcribe.hpp"
+#include "io.hpp"
 #include "streaming.hpp"
+#include "transcribe.hpp"
 #include "transcript_shapes.hpp"
 
 #include <catch2/catch_message.hpp>

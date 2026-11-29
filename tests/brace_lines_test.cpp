@@ -4,12 +4,12 @@
 #include "classify/classifier.hpp"
 
 #include "classifying.hpp"
-#include "mkatoms/cost.hpp"
-#include "mkatoms/entry.hpp"
-#include "mkatoms/event.hpp"
-#include "mkatoms/refusal.hpp"
-#include "mkatoms/solver.hpp"
+#include "cost.hpp"
+#include "entry.hpp"
+#include "event.hpp"
 #include "printing.hpp" // IWYU pragma: keep
+#include "refusal.hpp"
+#include "solver.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>

@@ -1,7 +1,7 @@
 #ifndef MKATOMS_IO_HPP
 #define MKATOMS_IO_HPP
 
-#include "mkatoms/lifetime.hpp"
+#include "lifetime.hpp"
 
 #include <cstddef>
 #include <cstdint>

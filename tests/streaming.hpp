@@ -1,8 +1,8 @@
 #ifndef MKATOMS_TESTS_STREAMING_HPP
 #define MKATOMS_TESTS_STREAMING_HPP
 
-#include "mkatoms/io.hpp"
-#include "mkatoms/lifetime.hpp"
+#include "io.hpp"
+#include "lifetime.hpp"
 
 #include <cstddef>
 #include <cstdint>

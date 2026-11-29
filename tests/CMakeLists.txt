@@ -42,7 +42,6 @@ add_executable(mkatoms_tests
     view_test.cpp
     zetesis_lines_test.cpp
 )
-target_include_directories(mkatoms_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(mkatoms_tests PRIVATE
     MKATOMS_TRANSCRIPTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/transcripts"
     MKATOMS_BINARY="$<TARGET_FILE:mkatoms_command>"

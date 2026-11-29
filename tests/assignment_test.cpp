@@ -1,7 +1,7 @@
-#include "mkatoms/assignment.hpp"
+#include "assignment.hpp"
 
-#include "mkatoms/refusal.hpp"
 #include "printing.hpp" // IWYU pragma: keep
+#include "refusal.hpp"
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
