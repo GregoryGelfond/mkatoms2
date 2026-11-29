@@ -25,6 +25,7 @@ namespace event = mkatoms::event;
 using mkatoms::ClaspLines;
 using mkatoms::ClingconLines;
 using mkatoms::Cost;
+using mkatoms::Cue;
 using mkatoms::Event;
 using mkatoms::LineRefusalKind;
 using enum mkatoms::Separator;
@@ -34,7 +35,7 @@ ClingconLines after_preamble() {
     ClingconLines classifier;
     REQUIRE(classify_lines(classifier,
                            {"clingcon version 5.2.1", "Reading from program.lp", "Solving..."}) ==
-            std::vector<Classification>{event::Preamble{}, event::Preamble{}, event::Preamble{}});
+            std::vector<Classification>{Cue::skipped, Cue::skipped, Cue::skipped});
     return classifier;
 }
 
@@ -45,20 +46,20 @@ TEST_CASE("the line after a clingcon answer header is its entry line whatever it
     CAPTURE(line);
     ClingconLines first = after_preamble();
     CHECK(classify_lines(first, {"Answer: 1 (Time: 0.000s)", line}) ==
-          std::vector<Classification>{event::AnswerBegins{}, event::Entries{line, space}});
+          std::vector<Classification>{Cue::answer_begins, event::Entries{line, space}});
     ClingconLines restarted = after_preamble();
     CHECK(classify_lines(restarted,
                          {"Answer: 1 (Time: 0.000s)", "a", "Answer: 1 (Time: 0.000s)", line}) ==
-          std::vector<Classification>{event::AnswerBegins{}, event::Entries{"a", space},
-                                      event::SettledAnswersFollow{}, event::Entries{line, space}});
+          std::vector<Classification>{Cue::answer_begins, event::Entries{"a", space},
+                                      Cue::settled_answers_follow, event::Entries{line, space}});
 }
 
 TEST_CASE("an assignment block follows the entry line") {
     ClingconLines classifier = after_preamble();
     CHECK(classify_lines(classifier,
                          {"Answer: 1 (Time: 0.000s)", "", "Assignment:", "x=1 y=3", "Cost: 2"}) ==
-          std::vector<Classification>{event::AnswerBegins{}, event::Entries{"", space},
-                                      event::AssignmentsFollow{}, event::Assignments{"x=1 y=3"},
+          std::vector<Classification>{Cue::answer_begins, event::Entries{"", space},
+                                      Cue::assignments_follow, event::Assignments{"x=1 y=3"},
                                       event::CostReported{Cost::positional("2").value()}});
 }
 
@@ -66,8 +67,8 @@ TEST_CASE("the line after Assignment: is the assignment line even when empty") {
     const std::string_view line = GENERATE("", "SATISFIABLE");
     ClingconLines classifier = after_preamble();
     CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "a", "Assignment:", line}) ==
-          std::vector<Classification>{event::AnswerBegins{}, event::Entries{"a", space},
-                                      event::AssignmentsFollow{}, event::Assignments{line}});
+          std::vector<Classification>{Cue::answer_begins, event::Entries{"a", space},
+                                      Cue::assignments_follow, event::Assignments{line}});
 }
 
 TEST_CASE("clingo lines are classified as clingo classifies them") {
@@ -88,7 +89,7 @@ TEST_CASE("a clingcon assignment or cost line in the preamble is refused") {
     CAPTURE(line);
     ClingconLines classifier;
     CHECK(classify_lines(classifier, {"clingcon version 5.2.1", "Reading from program.lp", line}) ==
-          std::vector<Classification>{event::Preamble{}, event::Preamble{},
+          std::vector<Classification>{Cue::skipped, Cue::skipped,
                                       std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
@@ -96,23 +97,22 @@ TEST_CASE("a clingcon cost line after the conclusion is a summary statistic") {
     ClingconLines classifier = after_preamble();
     CHECK(classify_lines(classifier, {"Answer: 1 (Time: 0.000s)", "a", "Assignment:", "x=1",
                                       "SATISFIABLE", "", "Cost: 2"}) ==
-          std::vector<Classification>{event::AnswerBegins{}, event::Entries{"a", space},
-                                      event::AssignmentsFollow{}, event::Assignments{"x=1"},
-                                      event::Satisfiable{}, event::Postamble{},
-                                      event::Postamble{}});
+          std::vector<Classification>{Cue::answer_begins, event::Entries{"a", space},
+                                      Cue::assignments_follow, event::Assignments{"x=1"},
+                                      Cue::satisfiable, Cue::skipped, Cue::skipped});
 }
 
 TEST_CASE("a clingcon cost line after any conclusion is a summary statistic") {
     const auto [conclusion, concluded] = GENERATE(table<std::string_view, Event>({
-        {"SATISFIABLE", event::Satisfiable{}},
-        {"UNSATISFIABLE", event::Unsatisfiable{}},
-        {"OPTIMUM FOUND", event::OptimumProven{}},
-        {"UNKNOWN", event::Unknown{}},
+        {"SATISFIABLE", Cue::satisfiable},
+        {"UNSATISFIABLE", Cue::unsatisfiable},
+        {"OPTIMUM FOUND", Cue::optimum_proven},
+        {"UNKNOWN", Cue::unknown},
     }));
     CAPTURE(conclusion);
     ClingconLines classifier = after_preamble();
     CHECK(classify_lines(classifier, {conclusion, "", "Cost: 2"}) ==
-          std::vector<Classification>{concluded, event::Postamble{}, event::Postamble{}});
+          std::vector<Classification>{concluded, Cue::skipped, Cue::skipped});
 }
 
 TEST_CASE("an assignment header follows only an entry line") {
@@ -122,21 +122,21 @@ TEST_CASE("an assignment header follows only an entry line") {
     ClingconLines after_assignments = after_preamble();
     CHECK(classify_lines(after_assignments,
                          {"Answer: 1 (Time: 0.000s)", "a", "Assignment:", "x=1", "Assignment:"}) ==
-          std::vector<Classification>{event::AnswerBegins{}, event::Entries{"a", space},
-                                      event::AssignmentsFollow{}, event::Assignments{"x=1"},
+          std::vector<Classification>{Cue::answer_begins, event::Entries{"a", space},
+                                      Cue::assignments_follow, event::Assignments{"x=1"},
                                       std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("a cost line follows only an assignment line") {
     ClingconLines after_entries = after_preamble();
     CHECK(classify_lines(after_entries, {"Answer: 1 (Time: 0.000s)", "a", "Cost: 2"}) ==
-          std::vector<Classification>{event::AnswerBegins{}, event::Entries{"a", space},
+          std::vector<Classification>{Cue::answer_begins, event::Entries{"a", space},
                                       std::unexpected(LineRefusalKind::unrecognised_line)});
     ClingconLines after_cost = after_preamble();
     CHECK(classify_lines(after_cost, {"Answer: 1 (Time: 0.000s)", "a", "Assignment:", "x=1",
                                       "Cost: 2", "Cost: 1"}) ==
-          std::vector<Classification>{event::AnswerBegins{}, event::Entries{"a", space},
-                                      event::AssignmentsFollow{}, event::Assignments{"x=1"},
+          std::vector<Classification>{Cue::answer_begins, event::Entries{"a", space},
+                                      Cue::assignments_follow, event::Assignments{"x=1"},
                                       event::CostReported{Cost::positional("2").value()},
                                       std::unexpected(LineRefusalKind::unrecognised_line)});
 }
@@ -145,8 +145,8 @@ TEST_CASE("a malformed cost line is refused") {
     ClingconLines classifier = after_preamble();
     CHECK(classify_lines(classifier,
                          {"Answer: 1 (Time: 0.000s)", "a", "Assignment:", "x=1", "Cost: two"}) ==
-          std::vector<Classification>{event::AnswerBegins{}, event::Entries{"a", space},
-                                      event::AssignmentsFollow{}, event::Assignments{"x=1"},
+          std::vector<Classification>{Cue::answer_begins, event::Entries{"a", space},
+                                      Cue::assignments_follow, event::Assignments{"x=1"},
                                       std::unexpected(LineRefusalKind::malformed_cost)});
 }
 
@@ -154,15 +154,15 @@ TEST_CASE("clasp's optimization line is read after the assignment block") {
     ClingconLines after_cost = after_preamble();
     CHECK(classify_lines(after_cost, {"Answer: 1 (Time: 0.000s)", "a", "Assignment:", "x=1",
                                       "Cost: 3", "Optimization: 2"}) ==
-          std::vector<Classification>{event::AnswerBegins{}, event::Entries{"a", space},
-                                      event::AssignmentsFollow{}, event::Assignments{"x=1"},
+          std::vector<Classification>{Cue::answer_begins, event::Entries{"a", space},
+                                      Cue::assignments_follow, event::Assignments{"x=1"},
                                       event::CostReported{Cost::positional("3").value()},
                                       event::CostReported{Cost::positional("2").value()}});
     ClingconLines after_assignments = after_preamble();
     CHECK(classify_lines(after_assignments, {"Answer: 1 (Time: 0.000s)", "a", "Assignment:", "x=1",
                                              "Optimization: 2"}) ==
-          std::vector<Classification>{event::AnswerBegins{}, event::Entries{"a", space},
-                                      event::AssignmentsFollow{}, event::Assignments{"x=1"},
+          std::vector<Classification>{Cue::answer_begins, event::Entries{"a", space},
+                                      Cue::assignments_follow, event::Assignments{"x=1"},
                                       event::CostReported{Cost::positional("2").value()}});
 }
 
@@ -172,11 +172,11 @@ TEST_CASE("clasp's cost line after each assignment block reports each answer set
                                       "Optimization: 2", "Answer: 2 (Time: 0.000s)", "in(1)",
                                       "Assignment:", "x=1", "Optimization: 1", "OPTIMUM FOUND"}) ==
           std::vector<Classification>{
-              event::AnswerBegins{}, event::Entries{"in(2)", space}, event::AssignmentsFollow{},
+              Cue::answer_begins, event::Entries{"in(2)", space}, Cue::assignments_follow,
               event::Assignments{"x=1"}, event::CostReported{Cost::positional("2").value()},
-              event::AnswerBegins{}, event::Entries{"in(1)", space}, event::AssignmentsFollow{},
+              Cue::answer_begins, event::Entries{"in(1)", space}, Cue::assignments_follow,
               event::Assignments{"x=1"}, event::CostReported{Cost::positional("1").value()},
-              event::OptimumProven{}});
+              Cue::optimum_proven});
 }
 
 TEST_CASE("clasp's cost line after an answer set printed without one is refused as unsupported") {
@@ -186,10 +186,10 @@ TEST_CASE("clasp's cost line after an answer set printed without one is refused 
                                       "Answer: 2 (Time: 0.001s)", "in(1)", "Assignment:", "x=1",
                                       "Optimization: 1"}) ==
           std::vector<Classification>{
-              event::AnswerBegins{}, event::Entries{"in(2)", space}, event::AssignmentsFollow{},
-              event::Assignments{"x=1"}, event::AnswerBegins{}, event::Entries{"in(1)", space},
-              event::AssignmentsFollow{}, event::Assignments{"x=1"}, event::SettledAnswersFollow{},
-              event::Entries{"in(1)", space}, event::AssignmentsFollow{}, event::Assignments{"x=1"},
+              Cue::answer_begins, event::Entries{"in(2)", space}, Cue::assignments_follow,
+              event::Assignments{"x=1"}, Cue::answer_begins, event::Entries{"in(1)", space},
+              Cue::assignments_follow, event::Assignments{"x=1"}, Cue::settled_answers_follow,
+              event::Entries{"in(1)", space}, Cue::assignments_follow, event::Assignments{"x=1"},
               std::unexpected(LineRefusalKind::unsupported_mode)});
 }
 
@@ -199,7 +199,7 @@ TEST_CASE("the next answer header follows an assignment block") {
                                       "Answer: 2 (Time: 0.000s)", "a", "Assignment:", "x=1 y=3",
                                       "SATISFIABLE"}) ==
           std::vector<Classification>{
-              event::AnswerBegins{}, event::Entries{"", space}, event::AssignmentsFollow{},
-              event::Assignments{"x=1 y=3"}, event::AnswerBegins{}, event::Entries{"a", space},
-              event::AssignmentsFollow{}, event::Assignments{"x=1 y=3"}, event::Satisfiable{}});
+              Cue::answer_begins, event::Entries{"", space}, Cue::assignments_follow,
+              event::Assignments{"x=1 y=3"}, Cue::answer_begins, event::Entries{"a", space},
+              Cue::assignments_follow, event::Assignments{"x=1 y=3"}, Cue::satisfiable});
 }

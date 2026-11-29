@@ -23,6 +23,12 @@
 CATCH_REGISTER_ENUM(mkatoms::EntryKind, mkatoms::EntryKind::positive_atom,
                     mkatoms::EntryKind::negated_atom, mkatoms::EntryKind::shown_term)
 CATCH_REGISTER_ENUM(mkatoms::Separator, mkatoms::Separator::space, mkatoms::Separator::comma_space)
+CATCH_REGISTER_ENUM(mkatoms::Cue, mkatoms::Cue::skipped, mkatoms::Cue::answer_begins,
+                    mkatoms::Cue::settled_answers_follow, mkatoms::Cue::assignments_follow,
+                    mkatoms::Cue::optimum_proven, mkatoms::Cue::satisfiable,
+                    mkatoms::Cue::unsatisfiable, mkatoms::Cue::unknown,
+                    mkatoms::Cue::search_exhausted, mkatoms::Cue::search_cut_short,
+                    mkatoms::Cue::optimisation_reported, mkatoms::Cue::costs_not_optimised)
 CATCH_REGISTER_ENUM(mkatoms::Selection, mkatoms::Selection::optimal,
                     mkatoms::Selection::every_reported)
 CATCH_REGISTER_ENUM(mkatoms::Status, mkatoms::Status::conclusive, mkatoms::Status::no_input,
@@ -150,64 +156,20 @@ template <> struct StringMaker<mkatoms::Assignment> {
     }
 };
 
-// Prints an event as its kind, with the line or cost it carries.
+// Prints an event as its cue, or as its kind with the line it carries.
 template <> struct StringMaker<mkatoms::Event> {
     // Prints each kind of event.
     struct Printer {
-        std::string operator()(const mkatoms::event::Preamble & /*event*/) const {
-            return "Preamble";
-        }
-        std::string operator()(const mkatoms::event::Ignorable & /*event*/) const {
-            return "Ignorable";
-        }
-        std::string operator()(const mkatoms::event::AnswerBegins & /*event*/) const {
-            return "AnswerBegins";
-        }
-        std::string operator()(const mkatoms::event::SettledAnswersFollow & /*event*/) const {
-            return "SettledAnswersFollow";
-        }
+        std::string operator()(mkatoms::Cue cue) const { return Detail::stringify(cue); }
         std::string operator()(const mkatoms::event::Entries &entries) const {
             return "Entries{" + Detail::stringify(entries.line) + ", " +
                    Detail::stringify(entries.separator) + "}";
-        }
-        std::string operator()(const mkatoms::event::AssignmentsFollow & /*event*/) const {
-            return "AssignmentsFollow";
         }
         std::string operator()(const mkatoms::event::Assignments &assignments) const {
             return "Assignments{" + Detail::stringify(assignments.line) + "}";
         }
         std::string operator()(const mkatoms::event::CostReported & /*event*/) const {
             return "CostReported";
-        }
-        std::string operator()(const mkatoms::event::OptimumProven & /*event*/) const {
-            return "OptimumProven";
-        }
-        std::string operator()(const mkatoms::event::Satisfiable & /*event*/) const {
-            return "Satisfiable";
-        }
-        std::string operator()(const mkatoms::event::Unsatisfiable & /*event*/) const {
-            return "Unsatisfiable";
-        }
-        std::string operator()(const mkatoms::event::Unknown & /*event*/) const {
-            return "Unknown";
-        }
-        std::string operator()(const mkatoms::event::SearchExhausted & /*event*/) const {
-            return "SearchExhausted";
-        }
-        std::string operator()(const mkatoms::event::SearchStoppedAtLimit & /*event*/) const {
-            return "SearchStoppedAtLimit";
-        }
-        std::string operator()(const mkatoms::event::SearchCutShort & /*event*/) const {
-            return "SearchCutShort";
-        }
-        std::string operator()(const mkatoms::event::OptimisationReported & /*event*/) const {
-            return "OptimisationReported";
-        }
-        std::string operator()(const mkatoms::event::CostsNotOptimised & /*event*/) const {
-            return "CostsNotOptimised";
-        }
-        std::string operator()(const mkatoms::event::Postamble & /*event*/) const {
-            return "Postamble";
         }
     };
 

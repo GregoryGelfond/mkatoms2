@@ -24,10 +24,8 @@ constexpr std::string_view cost_prefix = "Cost: ";
 
 // Whether an event of clasp's states its conclusion.
 bool states_conclusion(const Event &event) noexcept {
-    return std::holds_alternative<event::Satisfiable>(event) ||
-           std::holds_alternative<event::Unsatisfiable>(event) ||
-           std::holds_alternative<event::OptimumProven>(event) ||
-           std::holds_alternative<event::Unknown>(event);
+    return is_cue(event, Cue::satisfiable) || is_cue(event, Cue::unsatisfiable) ||
+           is_cue(event, Cue::optimum_proven) || is_cue(event, Cue::unknown);
 }
 
 } // namespace
@@ -65,8 +63,7 @@ Classification ClingconLines::clasp_line(std::string_view line) {
 }
 
 ClingconLines::Block ClingconLines::block_after(const Event &event) noexcept {
-    if (std::holds_alternative<event::AnswerBegins>(event) ||
-        std::holds_alternative<event::SettledAnswersFollow>(event)) {
+    if (is_cue(event, Cue::answer_begins) || is_cue(event, Cue::settled_answers_follow)) {
         return Block::entry_line;
     }
     if (std::holds_alternative<event::Entries>(event)) {
@@ -83,7 +80,7 @@ Classification ClingconLines::after_entries_line(std::string_view line) {
         return clasp_line(line);
     }
     block_ = Block::assignment_line;
-    return event::AssignmentsFollow{};
+    return Cue::assignments_follow;
 }
 
 Event ClingconLines::assignment_line(std::string_view line) noexcept {

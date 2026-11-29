@@ -7,8 +7,6 @@
 #include <cstdint>
 #include <optional>
 #include <string_view>
-#include <utility>
-#include <variant>
 
 namespace mkatoms::clingo_family {
 
@@ -25,7 +23,7 @@ struct EndGivesNoEvent {
 };
 
 // Returns the conclusion that a status word the family shares states, if the line is one.
-[[nodiscard]] std::optional<Event> shared_conclusion(std::string_view line);
+[[nodiscard]] std::optional<Cue> shared_conclusion(std::string_view line);
 
 // Returns the event that a cost's positional weights give, or refuses malformed weights.
 [[nodiscard]] Classification reported_cost(std::string_view weights);
@@ -35,19 +33,6 @@ struct EndGivesNoEvent {
 
 // Whether a text begins with a version: digits, a dot and digits, as in 5.8.2.
 [[nodiscard]] bool begins_with_version(std::string_view text) noexcept;
-
-// Returns a conclusion's event, if there is one, and moves stage into the postamble: to
-// after_unknown for an unknown result, and otherwise to after_conclusion.
-template <typename Stage>
-[[nodiscard]] std::optional<Event> enter_postamble(std::optional<Event> conclusion, Stage &stage,
-                                                   Stage after_unknown, Stage after_conclusion) {
-    return std::move(conclusion)
-        .transform([&stage, after_unknown, after_conclusion](Event &&event) {
-            stage =
-                std::holds_alternative<event::Unknown>(event) ? after_unknown : after_conclusion;
-            return std::move(event);
-        });
-}
 
 } // namespace mkatoms::clingo_family
 

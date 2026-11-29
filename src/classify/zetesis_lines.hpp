@@ -43,8 +43,13 @@ class ZetesisLines : public clingo_family::EndGivesNoEvent {
     // Classifies a protocol line between answer sets.
     Classification protocol_line(std::string_view line);
 
-    // Returns the event of a line the protocol lists, if it does, where no answer set is open.
-    std::optional<Classification> listed_event(std::string_view line, Event header_event);
+    // Returns the event of a line the protocol lists, if it does, where no answer set is open; an
+    // answer header gives header.
+    std::optional<Classification> listed_event(std::string_view line, Cue header);
+
+    // Returns the conclusion that a line states, if it states one, and enters the postamble, just
+    // after a line stating how far the search got when the result is unknown.
+    std::optional<Cue> conclusion_event(std::string_view line);
 
     // Classifies a line of the postamble.
     Classification postamble_line(std::string_view line);

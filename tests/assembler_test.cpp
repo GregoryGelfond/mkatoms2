@@ -30,6 +30,7 @@ using mkatoms::AnswerSet;
 using mkatoms::Assembler;
 using mkatoms::AssemblyFailure;
 using mkatoms::Cost;
+using mkatoms::Cue;
 using mkatoms::Event;
 using mkatoms::IoFailure;
 using mkatoms::LineRefusalKind;
@@ -94,7 +95,7 @@ TEST_CASE("rule 1: answer sets without costs are emitted when complete") {
     CHECK(sink.texts().empty());
     consume_accepted(assembler, answer("b"));
     CHECK(sink.texts() == Texts{"a"});
-    consume_accepted(assembler, ev(event::Satisfiable{}));
+    consume_accepted(assembler, ev(Cue::satisfiable));
     CHECK(sink.texts() == Texts{"a", "b"});
     CHECK(assembler.finish() == Outcome{Status::conclusive, 2});
 }
@@ -102,52 +103,50 @@ TEST_CASE("rule 1: answer sets without costs are emitted when complete") {
 TEST_CASE("rule 2: settled answer sets drop the candidate and are emitted as reported") {
     const Assembled assembled =
         run(Selection::optimal, {answer("a", "1 1"), answer("b", "1 0"), settled("b", "1 0"),
-                                 answer("c", "1 0"), ev(event::OptimumProven{})});
+                                 answer("c", "1 0"), ev(Cue::optimum_proven)});
     CHECK(assembled.texts == Texts{"b", "c"});
     CHECK(assembled.outcome == Outcome{Status::conclusive, 2});
 }
 
 TEST_CASE("rule 2: a cost-less brace answer after costs is settled") {
-    const Assembled assembled = run(Selection::optimal, {brace("a", "1@1"), brace("a"), brace("b"),
-                                                         ev(event::OptimumProven{})});
+    const Assembled assembled = run(
+        Selection::optimal, {brace("a", "1@1"), brace("a"), brace("b"), ev(Cue::optimum_proven)});
     CHECK(assembled.texts == Texts{"a", "b"});
     CHECK(assembled.outcome == Outcome{Status::conclusive, 2});
 }
 
 TEST_CASE("rule 2: zetesis's tied optima are settled and each emitted once") {
-    const Assembled assembled = run(
-        Selection::optimal, {settled("a", "1 0"), answer("b", "1 0"), ev(event::OptimumProven{})});
+    const Assembled assembled =
+        run(Selection::optimal, {settled("a", "1 0"), answer("b", "1 0"), ev(Cue::optimum_proven)});
     CHECK(assembled.texts == Texts{"a", "b"});
     CHECK(assembled.outcome == Outcome{Status::conclusive, 2});
 }
 
 TEST_CASE("settled answer sets without a proof leave optimality unproven") {
     const Assembled assembled =
-        run(Selection::optimal, {settled("a", "1"), answer("b", "1"), ev(event::Satisfiable{}),
-                                 ev(event::SearchStoppedAtLimit{})});
+        run(Selection::optimal, {settled("a", "1"), answer("b", "1"), ev(Cue::satisfiable)});
     CHECK(assembled.texts == Texts{"a", "b"});
     CHECK(assembled.outcome == Outcome{Status::optimality_unproven, 2});
 }
 
 TEST_CASE("another optimum without a proof leaves optimality unproven") {
     const Assembled assembled =
-        run(Selection::optimal, {answer("a", "2"), answer("b", "2"), ev(event::Satisfiable{}),
-                                 ev(event::SearchStoppedAtLimit{})});
+        run(Selection::optimal, {answer("a", "2"), answer("b", "2"), ev(Cue::satisfiable)});
     CHECK(assembled.texts == Texts{"a", "b"});
     CHECK(assembled.outcome == Outcome{Status::optimality_unproven, 2});
 }
 
 TEST_CASE("rule 3: a strictly better cost replaces the candidate") {
     const Assembled assembled =
-        run(Selection::optimal, {answer("a", "2"), answer("b", "1"), ev(event::OptimumProven{})});
+        run(Selection::optimal, {answer("a", "2"), answer("b", "1"), ev(Cue::optimum_proven)});
     CHECK(assembled.texts == Texts{"b"});
     CHECK(assembled.outcome == Outcome{Status::conclusive, 1});
 }
 
-TEST_CASE("an ignorable event between answer sets changes nothing") {
+TEST_CASE("a skipped line between answer sets changes nothing") {
     const Assembled assembled =
-        run(Selection::optimal, {answer("a", "2"), ev(event::Ignorable{}), answer("b", "1"),
-                                 ev(event::Ignorable{}), ev(event::OptimumProven{})});
+        run(Selection::optimal, {answer("a", "2"), ev(Cue::skipped), answer("b", "1"),
+                                 ev(Cue::skipped), ev(Cue::optimum_proven)});
     CHECK(assembled.texts == Texts{"b"});
     CHECK(assembled.outcome == Outcome{Status::conclusive, 1});
 }
@@ -155,7 +154,7 @@ TEST_CASE("an ignorable event between answer sets changes nothing") {
 TEST_CASE("rule 4: an equal cost without an answer header restates the candidate") {
     const Assembled assembled =
         run(Selection::optimal,
-            {brace("a", "0@2 2@1"), brace("a", "0@2 2@1"), ev(event::OptimumProven{})});
+            {brace("a", "0@2 2@1"), brace("a", "0@2 2@1"), ev(Cue::optimum_proven)});
     CHECK(assembled.texts == Texts{"a"});
     CHECK(assembled.outcome == Outcome{Status::conclusive, 1});
 }
@@ -163,7 +162,7 @@ TEST_CASE("rule 4: an equal cost without an answer header restates the candidate
 TEST_CASE("rule 4: an equal cost under a new answer number is another optimum") {
     const Assembled assembled =
         run(Selection::optimal,
-            {answer("a", "2"), answer("b", "1"), answer("c", "1"), ev(event::OptimumProven{})});
+            {answer("a", "2"), answer("b", "1"), answer("c", "1"), ev(Cue::optimum_proven)});
     CHECK(assembled.texts == Texts{"b", "c"});
     CHECK(assembled.outcome == Outcome{Status::conclusive, 2});
 }
@@ -171,23 +170,23 @@ TEST_CASE("rule 4: an equal cost under a new answer number is another optimum") 
 TEST_CASE("optima under new answer numbers are each emitted once") {
     const Assembled assembled =
         run(Selection::optimal,
-            {answer("a", "1"), answer("b", "1"), answer("c", "1"), ev(event::OptimumProven{})});
+            {answer("a", "1"), answer("b", "1"), answer("c", "1"), ev(Cue::optimum_proven)});
     CHECK(assembled.texts == Texts{"a", "b", "c"});
     CHECK(assembled.outcome == Outcome{Status::conclusive, 3});
 }
 
 TEST_CASE("a worse cost on a settled answer set is refused") {
     const Assembled at_restart =
-        run(Selection::optimal, {answer("a", "1"), settled("b", "2"), ev(event::OptimumProven{})});
+        run(Selection::optimal, {answer("a", "1"), settled("b", "2"), ev(Cue::optimum_proven)});
     CHECK(at_restart.texts == Texts{});
     CHECK(at_restart.outcome == refused(LineRefusalKind::cost_worsened));
     const Assembled after_restart =
-        run(Selection::optimal, {settled("a", "1"), answer("b", "2"), ev(event::OptimumProven{})});
+        run(Selection::optimal, {settled("a", "1"), answer("b", "2"), ev(Cue::optimum_proven)});
     CHECK(after_restart.texts == Texts{"a"});
     CHECK(after_restart.outcome == refused(LineRefusalKind::cost_worsened));
     const Assembled after_tie =
         run(Selection::optimal,
-            {answer("a", "1"), answer("b", "1"), answer("c", "2"), ev(event::OptimumProven{})});
+            {answer("a", "1"), answer("b", "1"), answer("c", "2"), ev(Cue::optimum_proven)});
     CHECK(after_tie.texts == Texts{"a", "b"});
     CHECK(after_tie.outcome == refused(LineRefusalKind::cost_worsened));
 }
@@ -204,7 +203,7 @@ TEST_CASE("a refusal of a cost comes at the line that completes its answer set")
     Assembler assembler{Selection::optimal, sink};
     consume_accepted(assembler, answer("a", "2"));
     consume_accepted(assembler, answer("b", "3"));
-    CHECK(assembler.consume(event::AnswerBegins{}) == refused(LineRefusalKind::cost_worsened));
+    CHECK(assembler.consume(Cue::answer_begins) == refused(LineRefusalKind::cost_worsened));
 }
 
 TEST_CASE("a cost of another shape is refused") {
@@ -214,8 +213,7 @@ TEST_CASE("a cost of another shape is refused") {
         {brace("a", "1@2"), brace("b", "1@1")},
         {answer("a", "1 0"), settled("b", "1")},
     }));
-    const Assembled assembled =
-        run(Selection::optimal, {first, second, ev(event::OptimumProven{})});
+    const Assembled assembled = run(Selection::optimal, {first, second, ev(Cue::optimum_proven)});
     CHECK(assembled.texts == Texts{});
     CHECK(assembled.outcome == refused(LineRefusalKind::cost_shape_changed));
 }
@@ -223,16 +221,16 @@ TEST_CASE("a cost of another shape is refused") {
 TEST_CASE("a better cost after a settled answer set is refused") {
     const Assembled from_braces =
         run(Selection::optimal,
-            {brace("a", "1@1"), brace("a"), brace("b", "0@1"), ev(event::OptimumProven{})});
+            {brace("a", "1@1"), brace("a"), brace("b", "0@1"), ev(Cue::optimum_proven)});
     CHECK(from_braces.texts == Texts{"a"});
     CHECK(from_braces.outcome == refused(LineRefusalKind::better_after_settled));
     const Assembled from_headers =
-        run(Selection::optimal, {settled("a", "2"), answer("b", "1"), ev(event::OptimumProven{})});
+        run(Selection::optimal, {settled("a", "2"), answer("b", "1"), ev(Cue::optimum_proven)});
     CHECK(from_headers.texts == Texts{"a"});
     CHECK(from_headers.outcome == refused(LineRefusalKind::better_after_settled));
     const Assembled after_tie =
         run(Selection::optimal,
-            {answer("a", "2"), answer("b", "2"), answer("c", "1"), ev(event::OptimumProven{})});
+            {answer("a", "2"), answer("b", "2"), answer("c", "1"), ev(Cue::optimum_proven)});
     CHECK(after_tie.texts == Texts{"a", "b"});
     CHECK(after_tie.outcome == refused(LineRefusalKind::better_after_settled));
 }
@@ -247,9 +245,9 @@ TEST_CASE("rule 6: SATISFIABLE then an exhausted search proves the candidate") {
     Assembler assembler{Selection::optimal, sink};
     consume_accepted(assembler, answer("a", "2"));
     consume_accepted(assembler, answer("b", "1"));
-    consume_accepted(assembler, ev(event::Satisfiable{}));
+    consume_accepted(assembler, ev(Cue::satisfiable));
     CHECK(sink.texts() == Texts{});
-    consume_accepted(assembler, ev(event::SearchExhausted{}));
+    consume_accepted(assembler, ev(Cue::search_exhausted));
     CHECK(sink.texts() == Texts{"b"});
     CHECK(assembler.finish() == Outcome{Status::conclusive, 1});
 }
@@ -259,7 +257,7 @@ TEST_CASE("rule 6: a proven optimum emits the candidate at once") {
     Assembler assembler{Selection::optimal, sink};
     consume_accepted(assembler, answer("a", "2"));
     CHECK(sink.texts() == Texts{});
-    consume_accepted(assembler, ev(event::OptimumProven{}));
+    consume_accepted(assembler, ev(Cue::optimum_proven));
     CHECK(sink.texts() == Texts{"a"});
     CHECK(assembler.finish() == Outcome{Status::conclusive, 1});
 }
@@ -268,38 +266,36 @@ TEST_CASE("an exhausted search after UNKNOWN proves nothing") {
     RecordingSink sink;
     Assembler assembler{Selection::optimal, sink};
     consume_accepted(assembler, answer("a", "2"));
-    consume_accepted(assembler, ev(event::Unknown{}));
-    consume_accepted(assembler, ev(event::SearchExhausted{}));
+    consume_accepted(assembler, ev(Cue::unknown));
+    consume_accepted(assembler, ev(Cue::search_exhausted));
     CHECK(sink.texts() == Texts{});
     CHECK(assembler.finish() == Outcome{Status::unknown, 1});
     CHECK(sink.texts() == Texts{"a"});
 }
 
 TEST_CASE("rule 7: a candidate pending at the end is emitted as unproven") {
-    const Assembled assembled = run(Selection::optimal, {answer("a", "2"), ev(event::Satisfiable{}),
-                                                         ev(event::SearchStoppedAtLimit{})});
+    const Assembled assembled = run(Selection::optimal, {answer("a", "2"), ev(Cue::satisfiable)});
     CHECK(assembled.texts == Texts{"a"});
     CHECK(assembled.outcome == Outcome{Status::optimality_unproven, 1});
 }
 
 TEST_CASE("an optimum proven without any cost is refused as unsupported") {
     const Assembled assembled =
-        run(Selection::optimal, {answer("a"), answer("b"), ev(event::OptimumProven{})});
+        run(Selection::optimal, {answer("a"), answer("b"), ev(Cue::optimum_proven)});
     CHECK(assembled.texts == Texts{"a", "b"});
     CHECK(assembled.outcome == refused(LineRefusalKind::unsupported_mode));
 }
 
 TEST_CASE("an optimisation statistic without any cost is refused as unsupported") {
-    const Assembled assembled = run(Selection::optimal, {answer("a"), ev(event::Satisfiable{}),
-                                                         ev(event::OptimisationReported{})});
+    const Assembled assembled = run(
+        Selection::optimal, {answer("a"), ev(Cue::satisfiable), ev(Cue::optimisation_reported)});
     CHECK(assembled.texts == Texts{"a"});
     CHECK(assembled.outcome == refused(LineRefusalKind::unsupported_mode));
 }
 
 TEST_CASE("a run that did not optimise its costs is refused as unsupported") {
-    const Assembled assembled =
-        run(Selection::optimal,
-            {answer("a", "5"), ev(event::OptimumProven{}), ev(event::CostsNotOptimised{})});
+    const Assembled assembled = run(Selection::optimal, {answer("a", "5"), ev(Cue::optimum_proven),
+                                                         ev(Cue::costs_not_optimised)});
     CHECK(assembled.texts == Texts{"a"});
     CHECK(assembled.outcome == refused(LineRefusalKind::unsupported_mode));
 }
@@ -307,28 +303,28 @@ TEST_CASE("a run that did not optimise its costs is refused as unsupported") {
 TEST_CASE("a satisfiable conclusion with no answer set before it is refused") {
     const Selection selection = GENERATE(Selection::optimal, Selection::every_reported);
     CAPTURE(selection);
-    CHECK(run(selection, {ev(event::Satisfiable{})}).outcome ==
+    CHECK(run(selection, {ev(Cue::satisfiable)}).outcome ==
           refused(LineRefusalKind::unsupported_mode));
 }
 
 TEST_CASE("an optimum proven as the conclusion with no answer set before it is refused") {
     const Selection selection = GENERATE(Selection::optimal, Selection::every_reported);
     CAPTURE(selection);
-    CHECK(run(selection, {ev(event::OptimumProven{})}).outcome ==
+    CHECK(run(selection, {ev(Cue::optimum_proven)}).outcome ==
           refused(LineRefusalKind::unsupported_mode));
 }
 
 TEST_CASE("an optimum proved after UNKNOWN is not a conclusion") {
     const Selection selection = GENERATE(Selection::optimal, Selection::every_reported);
     CAPTURE(selection);
-    CHECK(run(selection, {ev(event::Unknown{}), ev(event::OptimumProven{})}).outcome ==
+    CHECK(run(selection, {ev(Cue::unknown), ev(Cue::optimum_proven)}).outcome ==
           Outcome{Status::unknown, 0});
 }
 
 TEST_CASE("every-reported selection emits an answer set each time it is reported") {
     const Assembled assembled =
         run(Selection::every_reported, {answer("a", "1 1"), answer("b", "1 0"), settled("b", "1 0"),
-                                        answer("c", "1 0"), ev(event::OptimumProven{})});
+                                        answer("c", "1 0"), ev(Cue::optimum_proven)});
     CHECK(assembled.texts == Texts{"a", "b", "b", "c"});
     CHECK(assembled.outcome == Outcome{Status::conclusive, 4});
 }
@@ -336,28 +332,26 @@ TEST_CASE("every-reported selection emits an answer set each time it is reported
 TEST_CASE("every-reported selection emits a worse cost without refusing") {
     const Assembled assembled =
         run(Selection::every_reported,
-            {answer("a", "2"), answer("b", "3"), answer("c", "1"), ev(event::OptimumProven{})});
+            {answer("a", "2"), answer("b", "3"), answer("c", "1"), ev(Cue::optimum_proven)});
     CHECK(assembled.texts == Texts{"a", "b", "c"});
     CHECK(assembled.outcome == Outcome{Status::conclusive, 3});
 }
 
 TEST_CASE("every-reported selection accepts an optimum proven without costs") {
     const Assembled assembled =
-        run(Selection::every_reported, {answer("a"), answer("b"), ev(event::OptimumProven{})});
+        run(Selection::every_reported, {answer("a"), answer("b"), ev(Cue::optimum_proven)});
     CHECK(assembled.texts == Texts{"a", "b"});
     CHECK(assembled.outcome == Outcome{Status::conclusive, 2});
 }
 
 TEST_CASE("every-reported selection refuses no answer set by the selection rules") {
     const auto [events, emitted] = GENERATE(table<Events, Texts>({
-        {joined({answer("a", "1 0"), answer("b", "0"), ev(event::OptimumProven{})}),
-         Texts{"a", "b"}},
-        {joined({brace("a", "1@1"), brace("a"), brace("b", "0@1"), ev(event::OptimumProven{})}),
+        {joined({answer("a", "1 0"), answer("b", "0"), ev(Cue::optimum_proven)}), Texts{"a", "b"}},
+        {joined({brace("a", "1@1"), brace("a"), brace("b", "0@1"), ev(Cue::optimum_proven)}),
          Texts{"a", "a", "b"}},
-        {joined({answer("a"), ev(event::Satisfiable{}), ev(event::OptimisationReported{})}),
-         Texts{"a"}},
-        {joined({answer("a", "2"), cost("1"), ev(event::OptimumProven{})}), Texts{"a"}},
-        {joined({answer("a", "5"), ev(event::OptimumProven{}), ev(event::CostsNotOptimised{})}),
+        {joined({answer("a"), ev(Cue::satisfiable), ev(Cue::optimisation_reported)}), Texts{"a"}},
+        {joined({answer("a", "2"), cost("1"), ev(Cue::optimum_proven)}), Texts{"a"}},
+        {joined({answer("a", "5"), ev(Cue::optimum_proven), ev(Cue::costs_not_optimised)}),
          Texts{"a"}},
     }));
     CAPTURE(events);
@@ -368,61 +362,52 @@ TEST_CASE("every-reported selection refuses no answer set by the selection rules
 
 TEST_CASE("every-reported selection emits a proven candidate once") {
     const Assembled assembled =
-        run(Selection::every_reported, {answer("a", "2"), ev(event::OptimumProven{})});
+        run(Selection::every_reported, {answer("a", "2"), ev(Cue::optimum_proven)});
     CHECK(assembled.texts == Texts{"a"});
     CHECK(assembled.outcome == Outcome{Status::conclusive, 1});
 }
 
 TEST_CASE("every-reported selection leaves an unproven optimum unproven") {
     const Assembled assembled =
-        run(Selection::every_reported,
-            {answer("a", "2"), ev(event::Satisfiable{}), ev(event::SearchStoppedAtLimit{})});
+        run(Selection::every_reported, {answer("a", "2"), ev(Cue::satisfiable)});
     CHECK(assembled.texts == Texts{"a"});
     CHECK(assembled.outcome == Outcome{Status::optimality_unproven, 1});
 }
 
 TEST_CASE("distinct optima that print alike are both emitted") {
-    const Assembled assembled = run(Selection::optimal, {brace("a", "1@1"), brace("a"), brace("a"),
-                                                         ev(event::OptimumProven{})});
+    const Assembled assembled = run(
+        Selection::optimal, {brace("a", "1@1"), brace("a"), brace("a"), ev(Cue::optimum_proven)});
     CHECK(assembled.texts == Texts{"a", "a"});
     CHECK(assembled.outcome == Outcome{Status::conclusive, 2});
 }
 
 TEST_CASE("an answer header with no entry line is truncated") {
-    const Assembled assembled = run(Selection::optimal, {answer("a"), ev(event::AnswerBegins{})});
+    const Assembled assembled = run(Selection::optimal, {answer("a"), ev(Cue::answer_begins)});
     CHECK(assembled.texts == Texts{"a"});
     CHECK(assembled.outcome == Outcome{Status::truncated, 1});
 }
 
 TEST_CASE("an assignment header with no assignment line is truncated") {
-    const Assembled assembled =
-        run(Selection::optimal, {answer("a"), ev(event::AssignmentsFollow{})});
+    const Assembled assembled = run(Selection::optimal, {answer("a"), ev(Cue::assignments_follow)});
     CHECK(assembled.texts == Texts{});
     CHECK(assembled.outcome == Outcome{Status::truncated, 0});
 }
 
 TEST_CASE("UNKNOWN is inconclusive") {
-    const Assembled assembled = run(Selection::optimal, {answer("a"), ev(event::Unknown{})});
+    const Assembled assembled = run(Selection::optimal, {answer("a"), ev(Cue::unknown)});
     CHECK(assembled.texts == Texts{"a"});
     CHECK(assembled.outcome == Outcome{Status::unknown, 1});
 }
 
 TEST_CASE("a search cut short is inconclusive") {
-    const Assembled assembled = run(
-        Selection::optimal, {answer("a"), ev(event::Satisfiable{}), ev(event::SearchCutShort{})});
+    const Assembled assembled =
+        run(Selection::optimal, {answer("a"), ev(Cue::satisfiable), ev(Cue::search_cut_short)});
     CHECK(assembled.texts == Texts{"a"});
     CHECK(assembled.outcome == Outcome{Status::cut_short, 1});
 }
 
-TEST_CASE("a search stopped at its limit stays conclusive") {
-    const Assembled assembled = run(Selection::optimal, {answer("a"), ev(event::Satisfiable{}),
-                                                         ev(event::SearchStoppedAtLimit{})});
-    CHECK(assembled.texts == Texts{"a"});
-    CHECK(assembled.outcome == Outcome{Status::conclusive, 1});
-}
-
 TEST_CASE("an unsatisfiable run emits nothing and is conclusive") {
-    const Assembled assembled = run(Selection::optimal, {ev(event::Unsatisfiable{})});
+    const Assembled assembled = run(Selection::optimal, {ev(Cue::unsatisfiable)});
     CHECK(assembled.texts == Texts{});
     CHECK(assembled.outcome == Outcome{Status::conclusive, 0});
 }
@@ -435,14 +420,14 @@ TEST_CASE("a run with no conclusion is inconclusive") {
 
 TEST_CASE("the first status that applies is the run's") {
     const auto [events, status] = GENERATE(table<Events, Status>({
-        {Events{event::Unknown{}, event::AnswerBegins{}}, Status::truncated},
-        {Events{event::Unknown{}, event::SearchCutShort{}}, Status::unknown},
-        {Events{event::SearchCutShort{}}, Status::cut_short},
-        {joined({answer("a", "2"), ev(event::Satisfiable{}), ev(event::SearchCutShort{})}),
+        {Events{Cue::unknown, Cue::answer_begins}, Status::truncated},
+        {Events{Cue::unknown, Cue::search_cut_short}, Status::unknown},
+        {Events{Cue::search_cut_short}, Status::cut_short},
+        {joined({answer("a", "2"), ev(Cue::satisfiable), ev(Cue::search_cut_short)}),
          Status::cut_short},
         {answer("a", "2"), Status::no_conclusion},
-        {joined({answer("a", "2"), ev(event::Satisfiable{})}), Status::optimality_unproven},
-        {joined({answer("a"), ev(event::Satisfiable{})}), Status::conclusive},
+        {joined({answer("a", "2"), ev(Cue::satisfiable)}), Status::optimality_unproven},
+        {joined({answer("a"), ev(Cue::satisfiable)}), Status::conclusive},
     }));
     CAPTURE(events);
     CHECK(run(Selection::optimal, {events}).outcome.transform([](const Outcome &outcome) {
@@ -453,7 +438,7 @@ TEST_CASE("the first status that applies is the run's") {
 TEST_CASE("a malformed entry line is refused") {
     const Selection selection = GENERATE(Selection::optimal, Selection::every_reported);
     CAPTURE(selection);
-    CHECK(run(selection, {answer("a("), ev(event::Satisfiable{})}).outcome ==
+    CHECK(run(selection, {answer("a("), ev(Cue::satisfiable)}).outcome ==
           refused(LineRefusalKind::malformed_entry));
 }
 
@@ -465,7 +450,7 @@ TEST_CASE("a malformed brace line is refused after the answer set before it comp
 
 TEST_CASE("a malformed assignment line is refused") {
     CHECK(run(Selection::optimal,
-              {answer("a"), ev(event::AssignmentsFollow{}), ev(event::Assignments{"x="})})
+              {answer("a"), ev(Cue::assignments_follow), ev(event::Assignments{"x="})})
               .outcome == refused(LineRefusalKind::malformed_assignment));
 }
 
@@ -473,8 +458,8 @@ TEST_CASE("an answer set keeps its assignments") {
     RecordingSink sink;
     Assembler assembler{Selection::optimal, sink};
     consume_accepted(assembler, answer("a"));
-    consume_accepted(assembler, Events{event::AssignmentsFollow{}, event::Assignments{"x=1 y=3"},
-                                       event::Satisfiable{}});
+    consume_accepted(assembler, Events{Cue::assignments_follow, event::Assignments{"x=1 y=3"},
+                                       Cue::satisfiable});
     CHECK(sink.texts() == Texts{"a"});
     CHECK(sink.assignment_texts() == Texts{"x=1 y=3"});
 }
@@ -485,13 +470,13 @@ TEST_CASE("an answer set keeps what its lines held after they are gone") {
     std::string entry_line = "a -b(\"x y\")";
     std::string assignment_line = "x=1";
     consume_accepted(assembler,
-                     Events{event::AnswerBegins{},
+                     Events{Cue::answer_begins,
                             event::Entries{.line = entry_line, .separator = space},
-                            event::AssignmentsFollow{}, event::Assignments{assignment_line}});
+                            Cue::assignments_follow, event::Assignments{assignment_line}});
     consume_accepted(assembler, cost("2"));
     std::ranges::fill(entry_line, '#');
     std::ranges::fill(assignment_line, '#');
-    consume_accepted(assembler, ev(event::OptimumProven{}));
+    consume_accepted(assembler, ev(Cue::optimum_proven));
     CHECK(sink.texts() == Texts{"a -b(\"x y\")"});
     CHECK(sink.assignment_texts() == Texts{"x=1"});
 }
@@ -500,11 +485,11 @@ TEST_CASE("a sink's failure stops the assembly") {
     ClosedSink sink;
     Assembler completing{Selection::optimal, sink};
     consume_accepted(completing, answer("a"));
-    CHECK(completing.consume(event::Satisfiable{}) ==
+    CHECK(completing.consume(Cue::satisfiable) ==
           std::unexpected<AssemblyFailure>{IoFailure{IoFailure::Act::write_output, EBADF}});
     Assembler finishing{Selection::optimal, sink};
     consume_accepted(finishing, answer("a", "2"));
-    consume_accepted(finishing, ev(event::Satisfiable{}));
+    consume_accepted(finishing, ev(Cue::satisfiable));
     CHECK(finishing.finish() ==
           std::unexpected<AssemblyFailure>{IoFailure{IoFailure::Act::write_output, EBADF}});
 }

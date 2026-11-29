@@ -86,11 +86,11 @@ std::optional<Event> BraceLines::finish() const noexcept {
     if (stage_ != Stage::listing) {
         return std::nullopt;
     }
-    return event::Satisfiable{};
+    return Cue::satisfiable;
 }
 
 Classification BraceLines::preamble_line(std::string_view line) {
-    return listed_event(line).value_or(event::Preamble{});
+    return listed_event(line).value_or(Cue::skipped);
 }
 
 Classification BraceLines::searching_line(std::string_view line) {
@@ -104,18 +104,18 @@ std::optional<Classification> BraceLines::listed_event(std::string_view line) {
     }
     if (is_bound(line)) {
         stage_ = Stage::searching;
-        return event::Ignorable{};
+        return Cue::skipped;
     }
     if (line.starts_with(opening_brace) || line.starts_with(cost_prefix)) {
         return std::unexpected(LineRefusalKind::unrecognised_line);
     }
     if (line == optimum_word) {
         stage_ = Stage::concluded;
-        return event::OptimumProven{};
+        return Cue::optimum_proven;
     }
     if (line == incoherent_word) {
         stage_ = Stage::concluded;
-        return event::Unsatisfiable{};
+        return Cue::unsatisfiable;
     }
     return std::nullopt;
 }
@@ -125,14 +125,14 @@ Classification BraceLines::listing_line(std::string_view line) {
         return *entries;
     }
     if (is_bound(line)) {
-        return event::Ignorable{};
+        return Cue::skipped;
     }
     if (line.starts_with(cost_prefix)) {
         return reported_cost(line | std::views::drop(cost_prefix.size()));
     }
     if (line == optimum_word) {
         stage_ = Stage::concluded;
-        return event::OptimumProven{};
+        return Cue::optimum_proven;
     }
     return std::unexpected(LineRefusalKind::unrecognised_line);
 }

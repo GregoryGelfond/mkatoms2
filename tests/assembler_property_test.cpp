@@ -26,6 +26,7 @@ namespace {
 
 namespace event = mkatoms::event;
 using mkatoms::Cost;
+using mkatoms::Cue;
 using mkatoms::Selection;
 
 // The weights of a cost, highest priority first.
@@ -235,17 +236,16 @@ Events events_of(const GeneratedRun &run) {
     const auto first_settled = static_cast<std::size_t>(std::ranges::distance(
         run.answer_sets.begin(),
         std::ranges::find(run.answer_sets, Role::settled, &ReportedAnswerSet::role)));
-    Events events =
-        std::views::zip(std::views::iota(std::size_t{0}), run.answer_sets) |
-        std::views::transform([&run, first_settled](const auto &placed) {
-            const auto &[position, answer_set] = placed;
-            return events_of_answer_set(run, answer_set,
-                                        position == first_settled
-                                            ? mkatoms::Event{event::SettledAnswersFollow{}}
-                                            : mkatoms::Event{event::AnswerBegins{}});
-        }) |
-        std::views::join | std::ranges::to<Events>();
-    events.emplace_back(event::OptimumProven{});
+    Events events = std::views::zip(std::views::iota(std::size_t{0}), run.answer_sets) |
+                    std::views::transform([&run, first_settled](const auto &placed) {
+                        const auto &[position, answer_set] = placed;
+                        return events_of_answer_set(
+                            run, answer_set,
+                            position == first_settled ? mkatoms::Event{Cue::settled_answers_follow}
+                                                      : mkatoms::Event{Cue::answer_begins});
+                    }) |
+                    std::views::join | std::ranges::to<Events>();
+    events.emplace_back(Cue::optimum_proven);
     return events;
 }
 

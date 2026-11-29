@@ -26,13 +26,12 @@ class ClaspLines : public clingo_family::EndGivesNoEvent {
   private:
     // Where the classifier stands in clasp's output.
     enum class Stage : std::uint8_t {
-        preamble,               // before the solving starts
-        protocol,               // solving, before the first answer set or between answer sets
-        entry_line,             // after an answer header, whose entry line comes next
-        after_entries,          // after an answer set's entry line, which its cost may follow
-        summary,                // after the conclusion, in the summary
-        incomplete_run_summary, // the same, once the run is shown incomplete
-        detailed_statistics,    // after the summary, in the sections of detailed statistics
+        preamble,            // before the solving starts
+        protocol,            // solving, before the first answer set or between answer sets
+        entry_line,          // after an answer header, whose entry line comes next
+        after_entries,       // after an answer set's entry line, which its cost may follow
+        summary,             // after the conclusion, in the summary
+        detailed_statistics, // after the summary, in the sections of detailed statistics
     };
 
     // Whether an answer set completed without a cost line.
@@ -60,9 +59,8 @@ class ClaspLines : public clingo_family::EndGivesNoEvent {
     // but is none, where no answer set is open, if the line is one.
     [[nodiscard]] std::optional<LineRefusalKind> answer_line_refusal(std::string_view line) const;
 
-    // Returns the event of the conclusion that a line states, if it states one, and begins the
-    // summary.
-    std::optional<Event> conclusion_event(std::string_view line);
+    // Returns the conclusion that a line states, if it states one, and begins the summary.
+    std::optional<Cue> conclusion_event(std::string_view line);
 
     // Classifies a line of the summary, which right after Optimum shows whether the run optimised.
     Classification summary_line(std::string_view line);
@@ -73,14 +71,15 @@ class ClaspLines : public clingo_family::EndGivesNoEvent {
     // Returns the event a statistic of the summary gives, by its key and value.
     Classification summary_statistic(std::string_view key, std::string_view value);
 
-    // Returns a model count's event: N exhausted, N+ stopped at a limit, or nothing if incomplete.
-    [[nodiscard]] Classification model_count(std::string_view count) const;
+    // Returns a model count's event: N exhausted the search, N+ is skipped, and any other count is
+    // refused.
+    [[nodiscard]] static Classification model_count(std::string_view count);
 
     // Classifies a line of the detailed statistics.
     [[nodiscard]] static Classification detailed_statistics_line(std::string_view line);
 
     // Begins the answer set whose header is numbered number.
-    Event begin_answer(std::uint64_t number) noexcept;
+    Cue begin_answer(std::uint64_t number) noexcept;
 
     // Whether a line starts a run, a solve call or an answer set, or states a conclusion.
     [[nodiscard]] static bool starts_or_concludes(std::string_view line) noexcept;

@@ -15,7 +15,6 @@
 #include <ranges>
 #include <string_view>
 #include <utility>
-#include <variant>
 
 namespace mkatoms {
 
@@ -119,9 +118,9 @@ std::optional<Meaning> meaning_of(std::string_view key) {
 }
 
 // Returns the conclusion that a status word states, if the line is one.
-std::optional<Event> conclusion_of(std::string_view line) {
+std::optional<Cue> conclusion_of(std::string_view line) {
     if (line == "UNKNOWN") {
-        return event::Unknown{};
+        return Cue::unknown;
     }
     return clingo_family::shared_conclusion(line);
 }
@@ -184,7 +183,6 @@ Classification ClaspLines::classify(std::string_view line) {
     case Stage::after_entries:
         return after_entries_line(line);
     case Stage::summary:
-    case Stage::incomplete_run_summary:
         return summary_line(line);
     case Stage::detailed_statistics:
         return detailed_statistics_line(line);
@@ -195,9 +193,9 @@ Classification ClaspLines::classify(std::string_view line) {
 Classification ClaspLines::preamble_line(std::string_view line) {
     if (line == solving_line) {
         stage_ = Stage::protocol;
-        return event::Preamble{};
+        return Cue::skipped;
     }
-    return listed_event(line).value_or(event::Preamble{});
+    return listed_event(line).value_or(Cue::skipped);
 }
 
 Classification ClaspLines::protocol_line(std::string_view line) {
@@ -230,7 +228,7 @@ Classification ClaspLines::after_entries_line(std::string_view line) {
 std::optional<Classification> ClaspLines::listed_event(std::string_view line) {
     if (line.starts_with(progression_prefix)) {
         stage_ = Stage::protocol;
-        return event::Ignorable{};
+        return Cue::skipped;
     }
     if (line.starts_with(update_prefix) || line.starts_with(consequences_prefix)) {
         return std::unexpected(LineRefusalKind::unsupported_mode);
@@ -255,17 +253,18 @@ std::optional<LineRefusalKind> ClaspLines::answer_line_refusal(std::string_view 
     return std::nullopt;
 }
 
-std::optional<Event> ClaspLines::conclusion_event(std::string_view line) {
-    return clingo_family::enter_postamble(conclusion_of(line), stage_,
-                                          Stage::incomplete_run_summary, Stage::summary);
+std::optional<Cue> ClaspLines::conclusion_event(std::string_view line) {
+    return conclusion_of(line).transform([this](Cue conclusion) {
+        stage_ = Stage::summary;
+        return conclusion;
+    });
 }
 
 Classification ClaspLines::summary_line(std::string_view line) {
     const PreviousLine previous = std::exchange(previous_line_, PreviousLine::other);
     return summary_line_event(line).transform([previous](Event classified) -> Event {
-        if (previous == PreviousLine::optimum &&
-            !std::holds_alternative<event::OptimisationReported>(classified)) {
-            return event::CostsNotOptimised{};
+        if (previous == PreviousLine::optimum && !is_cue(classified, Cue::optimisation_reported)) {
+            return Cue::costs_not_optimised;
         }
         return classified;
     });
@@ -273,7 +272,7 @@ Classification ClaspLines::summary_line(std::string_view line) {
 
 Classification ClaspLines::summary_line_event(std::string_view line) {
     if (line.empty()) {
-        return event::Postamble{};
+        return Cue::skipped;
     }
     if (starts_or_concludes(line)) {
         return std::unexpected(LineRefusalKind::unsupported_mode);
@@ -282,59 +281,55 @@ Classification ClaspLines::summary_line_event(std::string_view line) {
         return summary_statistic(statistic->key, statistic->value);
     }
     stage_ = Stage::detailed_statistics;
-    return event::Postamble{};
+    return Cue::skipped;
 }
 
 Classification ClaspLines::summary_statistic(std::string_view key, std::string_view value) {
     const std::optional<Meaning> meaning = meaning_of(key);
     if (!meaning) {
-        return event::Postamble{};
+        return Cue::skipped;
     }
     switch (*meaning) {
     case Meaning::search_cut_short:
-        stage_ = Stage::incomplete_run_summary;
-        return event::SearchCutShort{};
+        return Cue::search_cut_short;
     case Meaning::model_count:
         return model_count(value);
     case Meaning::optimum:
         previous_line_ = PreviousLine::optimum;
-        return event::OptimisationReported{};
+        return Cue::optimisation_reported;
     case Meaning::optimisation:
-        return event::OptimisationReported{};
+        return Cue::optimisation_reported;
     case Meaning::consequence_mode:
         return std::unexpected(LineRefusalKind::unsupported_mode);
     }
     std::unreachable();
 }
 
-Classification ClaspLines::model_count(std::string_view count) const {
+Classification ClaspLines::model_count(std::string_view count) {
     if (clingo_family::decimal(count)) {
-        return event::SearchExhausted{};
+        return Cue::search_exhausted;
     }
     if (!count.ends_with(more_models_mark) ||
         !clingo_family::decimal(count | std::views::take(count.size() - more_models_mark.size()))) {
         return std::unexpected(LineRefusalKind::unrecognised_line);
     }
-    if (stage_ == Stage::incomplete_run_summary) {
-        return event::Postamble{};
-    }
-    return event::SearchStoppedAtLimit{};
+    return Cue::skipped;
 }
 
 Classification ClaspLines::detailed_statistics_line(std::string_view line) {
     if (starts_or_concludes(line)) {
         return std::unexpected(LineRefusalKind::unsupported_mode);
     }
-    return event::Postamble{};
+    return Cue::skipped;
 }
 
-Event ClaspLines::begin_answer(std::uint64_t number) noexcept {
+Cue ClaspLines::begin_answer(std::uint64_t number) noexcept {
     const std::optional<std::uint64_t> last = std::exchange(last_answer_number_, number);
     stage_ = Stage::entry_line;
     if (last && number <= *last) {
-        return event::SettledAnswersFollow{};
+        return Cue::settled_answers_follow;
     }
-    return event::AnswerBegins{};
+    return Cue::answer_begins;
 }
 
 bool ClaspLines::starts_or_concludes(std::string_view line) noexcept {

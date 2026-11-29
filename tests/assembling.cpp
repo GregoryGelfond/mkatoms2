@@ -24,7 +24,7 @@ mkatoms::Event cost_reported(std::expected<mkatoms::Cost, mkatoms::LineRefusalKi
 }
 
 Events answer(std::string_view entries) {
-    return Events{mkatoms::event::AnswerBegins{},
+    return Events{mkatoms::Cue::answer_begins,
                   mkatoms::event::Entries{.line = entries, .separator = mkatoms::Separator::space}};
 }
 
@@ -35,7 +35,7 @@ Events answer(std::string_view entries, std::string_view weights) {
 }
 
 Events settled(std::string_view entries, std::string_view weights) {
-    return Events{mkatoms::event::SettledAnswersFollow{},
+    return Events{mkatoms::Cue::settled_answers_follow,
                   mkatoms::event::Entries{.line = entries, .separator = mkatoms::Separator::space},
                   cost_reported(mkatoms::Cost::positional(weights))};
 }

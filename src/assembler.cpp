@@ -37,45 +37,14 @@ Assembler::Assembler(Selection selection, AnswerSink &sink) noexcept
 std::expected<void, AssemblyFailure> Assembler::consume(const Event &event) {
     return std::visit(
         Overloaded{
-            [](const event::Preamble &) -> Step { return {}; },
-            [](const event::Ignorable &) -> Step { return {}; },
-            [this](const event::AnswerBegins &) { return begin_answer(); },
-            [this](const event::SettledAnswersFollow &) { return begin_settled_answers(); },
+            [this](Cue cue) { return take_cue(cue); },
             [this](const event::Entries &entries) { return take_entry_line(entries); },
-            [this](const event::AssignmentsFollow &) -> Step {
-                position_ = Position::assignment_line;
-                return {};
-            },
             [this](const event::Assignments &assignments) {
                 return take_assignment_line(assignments);
             },
             [this](const event::CostReported &cost_reported) {
                 return take_cost(cost_reported.cost);
             },
-            [this](const event::OptimumProven &) { return prove_optimum(); },
-            [this](const event::Satisfiable &) {
-                return complete_open().and_then(
-                    [this] { return conclude(Conclusion::satisfiable); });
-            },
-            [this](const event::Unsatisfiable &) {
-                return complete_open().and_then(
-                    [this] { return conclude(Conclusion::unsatisfiable); });
-            },
-            [this](const event::Unknown &) {
-                return complete_open().and_then([this] { return conclude(Conclusion::unknown); });
-            },
-            [this](const event::SearchExhausted &) { return exhaust_search(); },
-            [this](const event::SearchStoppedAtLimit &) { return complete_open(); },
-            [this](const event::SearchCutShort &) {
-                return complete_open().transform([this] { search_ = Search::cut_short; });
-            },
-            [this](const event::OptimisationReported &) {
-                return complete_open().and_then([this] { return require_costs(); });
-            },
-            [this](const event::CostsNotOptimised &) {
-                return complete_open().and_then([this] { return refuse_unoptimised_costs(); });
-            },
-            [this](const event::Postamble &) { return complete_open(); },
         },
         event);
 }
@@ -86,6 +55,37 @@ std::expected<Outcome, AssemblyFailure> Assembler::finish() {
         return release_candidate().transform(
             [this, run_status] { return Outcome{.status = run_status, .emitted = emitted_}; });
     });
+}
+
+std::expected<void, AssemblyFailure> Assembler::take_cue(Cue cue) {
+    switch (cue) {
+    case Cue::skipped:
+        return {};
+    case Cue::answer_begins:
+        return begin_answer();
+    case Cue::settled_answers_follow:
+        return begin_settled_answers();
+    case Cue::assignments_follow:
+        position_ = Position::assignment_line;
+        return {};
+    case Cue::optimum_proven:
+        return prove_optimum();
+    case Cue::satisfiable:
+        return complete_open().and_then([this] { return conclude(Conclusion::satisfiable); });
+    case Cue::unsatisfiable:
+        return complete_open().and_then([this] { return conclude(Conclusion::unsatisfiable); });
+    case Cue::unknown:
+        return complete_open().and_then([this] { return conclude(Conclusion::unknown); });
+    case Cue::search_exhausted:
+        return exhaust_search();
+    case Cue::search_cut_short:
+        return complete_open().transform([this] { search_ = Search::cut_short; });
+    case Cue::optimisation_reported:
+        return complete_open().and_then([this] { return require_costs(); });
+    case Cue::costs_not_optimised:
+        return complete_open().and_then([this] { return refuse_unoptimised_costs(); });
+    }
+    std::unreachable();
 }
 
 bool Assembler::awaits_line() const noexcept {

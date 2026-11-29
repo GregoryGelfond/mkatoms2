@@ -57,28 +57,29 @@ bool is_answer_header(std::string_view line) {
 }
 
 // Returns the conclusion that a status word states, if the line is one.
-std::optional<Event> conclusion_of(std::string_view line) {
+std::optional<Cue> conclusion_of(std::string_view line) {
     if (line.starts_with(incomplete_prefix)) {
-        return event::Unknown{};
+        return Cue::unknown;
     }
     return clingo_family::shared_conclusion(line);
 }
 
-// Returns the event a model count gives: N, N (answer limit reached) or N (search incomplete).
+// Returns the event a model count gives: N exhausted the search, N (answer limit reached) is
+// skipped, and N (search incomplete) cut it short.
 Classification model_count(std::string_view count) {
     const auto *const space = std::ranges::find(count, ' ');
     if (!clingo_family::decimal(std::string_view{count.begin(), space})) {
         return std::unexpected(LineRefusalKind::unrecognised_line);
     }
     if (space == count.end()) {
-        return event::SearchExhausted{};
+        return Cue::search_exhausted;
     }
     const std::string_view qualification{space, count.end()};
     if (qualification == answer_limit_reached) {
-        return event::SearchStoppedAtLimit{};
+        return Cue::skipped;
     }
     if (qualification == search_incomplete) {
-        return event::SearchCutShort{};
+        return Cue::search_cut_short;
     }
     return std::unexpected(LineRefusalKind::unrecognised_line);
 }
@@ -126,11 +127,11 @@ Classification ZetesisLines::classify(std::string_view line) {
 }
 
 Classification ZetesisLines::preamble_line(std::string_view line) {
-    return listed_event(line, event::SettledAnswersFollow{}).value_or(event::Preamble{});
+    return listed_event(line, Cue::settled_answers_follow).value_or(Cue::skipped);
 }
 
 Classification ZetesisLines::protocol_line(std::string_view line) {
-    return listed_event(line, event::AnswerBegins{})
+    return listed_event(line, Cue::answer_begins)
         .value_or(std::unexpected(LineRefusalKind::unrecognised_line));
 }
 
@@ -147,27 +148,32 @@ Classification ZetesisLines::after_entries_line(std::string_view line) {
     return clingo_family::reported_cost(line | std::views::drop(clingo_family::cost_prefix.size()));
 }
 
-std::optional<Classification> ZetesisLines::listed_event(std::string_view line,
-                                                         Event header_event) {
+std::optional<Classification> ZetesisLines::listed_event(std::string_view line, Cue header) {
     if (is_answer_header(line)) {
         stage_ = Stage::entry_line;
-        return header_event;
+        return header;
     }
     if (line.starts_with(clingo_family::answer_prefix) ||
         line.starts_with(clingo_family::cost_prefix)) {
         return std::unexpected(LineRefusalKind::unrecognised_line);
     }
-    return clingo_family::enter_postamble(conclusion_of(line), stage_, Stage::coverage_stated,
-                                          Stage::postamble);
+    return conclusion_event(line);
+}
+
+std::optional<Cue> ZetesisLines::conclusion_event(std::string_view line) {
+    return conclusion_of(line).transform([this](Cue conclusion) {
+        stage_ = conclusion == Cue::unknown ? Stage::coverage_stated : Stage::postamble;
+        return conclusion;
+    });
 }
 
 Classification ZetesisLines::postamble_line(std::string_view line) {
     if (line.starts_with(coverage_prefix)) {
         stage_ = Stage::coverage_stated;
-        return event::Postamble{};
+        return Cue::skipped;
     }
     if (line.empty() || is_skipped_statistic(line)) {
-        return event::Postamble{};
+        return Cue::skipped;
     }
     if (line.starts_with(models_prefix)) {
         return model_count(line | std::views::drop(models_prefix.size()));
@@ -181,7 +187,7 @@ Classification ZetesisLines::postamble_line(std::string_view line) {
 Classification ZetesisLines::coverage_stated_line(std::string_view line) {
     stage_ = Stage::postamble;
     if (line.starts_with(optimum_proved_prefix)) {
-        return event::OptimumProven{};
+        return Cue::optimum_proven;
     }
     return postamble_line(line);
 }

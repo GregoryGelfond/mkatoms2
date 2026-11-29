@@ -27,6 +27,7 @@ namespace event = mkatoms::event;
 using mkatoms::BraceLines;
 using mkatoms::Classifier;
 using mkatoms::Cost;
+using mkatoms::Cue;
 using mkatoms::Event;
 using mkatoms::LineRefusalKind;
 using mkatoms::Solver;
@@ -36,7 +37,7 @@ using enum mkatoms::Separator;
 BraceLines after_banner() {
     BraceLines classifier;
     REQUIRE(classify_lines(classifier, {"DLV 2.1.2", ""}) ==
-            std::vector<Classification>{event::Preamble{}, event::Preamble{}});
+            std::vector<Classification>{Cue::skipped, Cue::skipped});
     return classifier;
 }
 
@@ -47,7 +48,7 @@ BraceLines after_optimum() {
     REQUIRE(classify_lines(classifier, {"{in(1)}", "COST 1@1", "OPTIMUM"}) ==
             std::vector<Classification>{event::Entries{"in(1)", comma_space},
                                         event::CostReported{Cost::levelled("1@1").value()},
-                                        event::OptimumProven{}});
+                                        Cue::optimum_proven});
     return classifier;
 }
 
@@ -77,14 +78,13 @@ TEST_CASE("OPTIMUM proves the optimum") {
     CHECK(classify_lines(classifier, {"{in(1)}", "COST 1@1", "{in(1)}", "OPTIMUM"}) ==
           std::vector<Classification>{event::Entries{"in(1)", comma_space},
                                       event::CostReported{Cost::levelled("1@1").value()},
-                                      event::Entries{"in(1)", comma_space},
-                                      event::OptimumProven{}});
+                                      event::Entries{"in(1)", comma_space}, Cue::optimum_proven});
 }
 
 TEST_CASE("INCOHERENT is unsatisfiable") {
     BraceLines classifier = after_banner();
     CHECK(classify_lines(classifier, {"INCOHERENT"}) ==
-          std::vector<Classification>{event::Unsatisfiable{}});
+          std::vector<Classification>{Cue::unsatisfiable});
     CHECK_FALSE(classifier.finish().has_value());
 }
 
@@ -93,7 +93,7 @@ TEST_CASE("a transcript that listed answer sets ends satisfiable") {
     REQUIRE(classify_lines(classifier, {"{b, c}", "{a, c}"}) ==
             std::vector<Classification>{event::Entries{"b, c", comma_space},
                                         event::Entries{"a, c", comma_space}});
-    CHECK(classifier.finish() == std::optional<Event>{event::Satisfiable{}});
+    CHECK(classifier.finish() == std::optional<Event>{Cue::satisfiable});
 }
 
 TEST_CASE("a transcript with only a banner implies nothing") {
@@ -101,14 +101,13 @@ TEST_CASE("a transcript with only a banner implies nothing") {
     CHECK_FALSE(classifier.finish().has_value());
 }
 
-TEST_CASE("a WASP bound line is ignorable") {
+TEST_CASE("a WASP bound line is skipped") {
     BraceLines classifier;
     CHECK(classify_lines(classifier,
                          {"WASP 2.0", "", "{in(2)}", "COST UB: 0", "COST 0@2 2@1", "COST LB: 0"}) ==
-          std::vector<Classification>{event::Preamble{}, event::Preamble{},
-                                      event::Entries{"in(2)", comma_space}, event::Ignorable{},
-                                      event::CostReported{Cost::levelled("0@2 2@1").value()},
-                                      event::Ignorable{}});
+          std::vector<Classification>{
+              Cue::skipped, Cue::skipped, event::Entries{"in(2)", comma_space}, Cue::skipped,
+              event::CostReported{Cost::levelled("0@2 2@1").value()}, Cue::skipped});
 }
 
 TEST_CASE("WASP lines are classified as DLV 2 classifies them") {
@@ -128,14 +127,14 @@ TEST_CASE("a bound line ends the preamble") {
     const std::string_view line = GENERATE("", "WASP 2.0");
     BraceLines classifier;
     CHECK(classify_lines(classifier, {"WASP 2.0", "", "COST LB: 1", line}) ==
-          std::vector<Classification>{event::Preamble{}, event::Preamble{}, event::Ignorable{},
+          std::vector<Classification>{Cue::skipped, Cue::skipped, Cue::skipped,
                                       std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("a bound line may come before any answer set") {
     BraceLines classifier;
     CHECK(classify_lines(classifier, {"WASP 2.0", "", "COST LB: 1", "{in(1)}"}) ==
-          std::vector<Classification>{event::Preamble{}, event::Preamble{}, event::Ignorable{},
+          std::vector<Classification>{Cue::skipped, Cue::skipped, Cue::skipped,
                                       event::Entries{"in(1)", comma_space}});
 }
 
@@ -143,7 +142,7 @@ TEST_CASE("an unlisted preamble line of the DLV family is skipped") {
     const std::string_view line = GENERATE("Answer: 1 (Time: 0.000s)", "Solving...");
     BraceLines classifier = after_banner();
     CHECK(classify_lines(classifier, {line, "{a}"}) ==
-          std::vector<Classification>{event::Preamble{}, event::Entries{"a", comma_space}});
+          std::vector<Classification>{Cue::skipped, event::Entries{"a", comma_space}});
 }
 
 TEST_CASE("an orphan COST line before any answer set is refused") {
@@ -152,7 +151,7 @@ TEST_CASE("an orphan COST line before any answer set is refused") {
           std::vector<Classification>{std::unexpected(LineRefusalKind::unrecognised_line)});
     BraceLines after_bound;
     CHECK(classify_lines(after_bound, {"WASP 2.0", "", "COST LB: 1", "COST 1@1"}) ==
-          std::vector<Classification>{event::Preamble{}, event::Preamble{}, event::Ignorable{},
+          std::vector<Classification>{Cue::skipped, Cue::skipped, Cue::skipped,
                                       std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
@@ -165,12 +164,12 @@ TEST_CASE("a malformed brace line before any answer set is refused") {
 TEST_CASE("OPTIMUM before any answer set is a conclusion") {
     BraceLines without_bound = after_banner();
     CHECK(classify_lines(without_bound, {"OPTIMUM", "{a}"}) ==
-          std::vector<Classification>{event::OptimumProven{},
+          std::vector<Classification>{Cue::optimum_proven,
                                       std::unexpected(LineRefusalKind::unsupported_mode)});
     BraceLines after_bound;
-    CHECK(classify_lines(after_bound, {"WASP 2.0", "", "COST LB: 1", "OPTIMUM"}) ==
-          std::vector<Classification>{event::Preamble{}, event::Preamble{}, event::Ignorable{},
-                                      event::OptimumProven{}});
+    CHECK(
+        classify_lines(after_bound, {"WASP 2.0", "", "COST LB: 1", "OPTIMUM"}) ==
+        std::vector<Classification>{Cue::skipped, Cue::skipped, Cue::skipped, Cue::optimum_proven});
     CHECK_FALSE(after_bound.finish().has_value());
 }
 
@@ -206,9 +205,9 @@ TEST_CASE("an unrecognised line of the DLV family is refused") {
 
 TEST_CASE("another solver's banner as the first non-blank line is skipped") {
     BraceLines classifier;
-    CHECK(classify_lines(classifier, {"WASP 2.0 [script: PYTHON]", "", "{a}"}) ==
-          std::vector<Classification>{event::Preamble{}, event::Preamble{},
-                                      event::Entries{"a", comma_space}});
+    CHECK(
+        classify_lines(classifier, {"WASP 2.0 [script: PYTHON]", "", "{a}"}) ==
+        std::vector<Classification>{Cue::skipped, Cue::skipped, event::Entries{"a", comma_space}});
 }
 
 TEST_CASE("a concluded transcript implies nothing more at its end") {

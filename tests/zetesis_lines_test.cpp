@@ -20,6 +20,7 @@ namespace {
 
 namespace event = mkatoms::event;
 using mkatoms::Cost;
+using mkatoms::Cue;
 using mkatoms::Event;
 using mkatoms::LineRefusalKind;
 using mkatoms::ZetesisLines;
@@ -31,7 +32,7 @@ ZetesisLines after_preamble() {
     REQUIRE(classify_lines(classifier,
                            {"zetesis 0.8.0 | Copyright (c) 2026 Gregory Gelfond | MIT License",
                             "Backend: CPU · 14 threads · eager grounding", ""}) ==
-            std::vector<Classification>{event::Preamble{}, event::Preamble{}, event::Preamble{}});
+            std::vector<Classification>{Cue::skipped, Cue::skipped, Cue::skipped});
     return classifier;
 }
 
@@ -40,8 +41,8 @@ ZetesisLines after_incomplete() {
     ZetesisLines classifier = after_preamble();
     REQUIRE(
         classify_lines(classifier, {"Answer: 1", "a", "INCOMPLETE: operation deadline expired"}) ==
-        std::vector<Classification>{event::SettledAnswersFollow{}, event::Entries{"a", space},
-                                    event::Unknown{}});
+        std::vector<Classification>{Cue::settled_answers_follow, event::Entries{"a", space},
+                                    Cue::unknown});
     return classifier;
 }
 
@@ -49,8 +50,8 @@ ZetesisLines after_incomplete() {
 ZetesisLines after_satisfiable() {
     ZetesisLines classifier = after_preamble();
     REQUIRE(classify_lines(classifier, {"Answer: 1", "a", "SATISFIABLE"}) ==
-            std::vector<Classification>{event::SettledAnswersFollow{}, event::Entries{"a", space},
-                                        event::Satisfiable{}});
+            std::vector<Classification>{Cue::settled_answers_follow, event::Entries{"a", space},
+                                        Cue::satisfiable});
     return classifier;
 }
 
@@ -59,61 +60,61 @@ ZetesisLines after_satisfiable() {
 TEST_CASE("a later zetesis answer header begins an answer set") {
     ZetesisLines classifier = after_preamble();
     CHECK(classify_lines(classifier, {"Answer: 1", "in(1)", "Optimization: 1 0", "Answer: 2"}) ==
-          std::vector<Classification>{event::SettledAnswersFollow{}, event::Entries{"in(1)", space},
+          std::vector<Classification>{Cue::settled_answers_follow, event::Entries{"in(1)", space},
                                       event::CostReported{Cost::positional("1 0").value()},
-                                      event::AnswerBegins{}});
+                                      Cue::answer_begins});
 }
 
-TEST_CASE("an answer limit stops the search at its limit") {
+TEST_CASE("a model count that reached the answer limit is skipped") {
     ZetesisLines classifier = after_satisfiable();
     CHECK(classify_lines(classifier, {"Models: 1 (answer limit reached)"}) ==
-          std::vector<Classification>{event::SearchStoppedAtLimit{}});
+          std::vector<Classification>{Cue::skipped});
 }
 
 TEST_CASE("an incomplete search is cut short") {
     ZetesisLines classifier = after_incomplete();
     CHECK(classify_lines(classifier, {"Models: 67993 (search incomplete)"}) ==
-          std::vector<Classification>{event::SearchCutShort{}});
+          std::vector<Classification>{Cue::search_cut_short});
 }
 
 TEST_CASE("INCOMPLETE is an unknown conclusion") {
     ZetesisLines classifier = after_preamble();
     CHECK(classify_lines(classifier,
                          {"Answer: 1", "a", "INCOMPLETE: SAT operation deadline expired", ""}) ==
-          std::vector<Classification>{event::SettledAnswersFollow{}, event::Entries{"a", space},
-                                      event::Unknown{}, event::Postamble{}});
+          std::vector<Classification>{Cue::settled_answers_follow, event::Entries{"a", space},
+                                      Cue::unknown, Cue::skipped});
 }
 
 TEST_CASE("a proved optimum with an incomplete family proves the optimum") {
     ZetesisLines classifier = after_incomplete();
     CHECK(classify_lines(classifier, {"Optimum proved; optimal family incomplete",
                                       "Models: 1 (search incomplete)"}) ==
-          std::vector<Classification>{event::OptimumProven{}, event::SearchCutShort{}});
+          std::vector<Classification>{Cue::optimum_proven, Cue::search_cut_short});
 }
 
 TEST_CASE("every zetesis answer set is settled") {
     ZetesisLines classifier = after_preamble();
     CHECK(classify_lines(classifier, {"Answer: 1"}) ==
-          std::vector<Classification>{event::SettledAnswersFollow{}});
+          std::vector<Classification>{Cue::settled_answers_follow});
 }
 
-TEST_CASE("a publication statistic is postamble") {
+TEST_CASE("a publication statistic is skipped") {
     ZetesisLines classifier = after_incomplete();
     CHECK(classify_lines(classifier, {"Publication: incomplete; complete model records: 1"}) ==
-          std::vector<Classification>{event::Postamble{}});
+          std::vector<Classification>{Cue::skipped});
 }
 
 TEST_CASE("a zetesis model count without a qualification exhausted the search") {
     ZetesisLines classifier = after_satisfiable();
     CHECK(classify_lines(classifier, {"Models: 2"}) ==
-          std::vector<Classification>{event::SearchExhausted{}});
+          std::vector<Classification>{Cue::search_exhausted});
 }
 
 TEST_CASE("the line after a zetesis answer header is its entry line even when empty") {
     const std::string_view line = GENERATE("", "SATISFIABLE", "Answer: 2");
     ZetesisLines classifier = after_preamble();
     CHECK(classify_lines(classifier, {"Answer: 1", line}) ==
-          std::vector<Classification>{event::SettledAnswersFollow{}, event::Entries{line, space}});
+          std::vector<Classification>{Cue::settled_answers_follow, event::Entries{line, space}});
 }
 
 TEST_CASE("a zetesis cost or malformed header before any answer set is refused") {
@@ -128,37 +129,36 @@ TEST_CASE("an unlisted zetesis preamble line is skipped") {
     const std::string_view line = GENERATE("Solving...", "Models: 1");
     ZetesisLines classifier = after_preamble();
     CHECK(classify_lines(classifier, {line, "Answer: 1"}) ==
-          std::vector<Classification>{event::Preamble{}, event::SettledAnswersFollow{}});
+          std::vector<Classification>{Cue::skipped, Cue::settled_answers_follow});
 }
 
 TEST_CASE("a zetesis optimization line follows only an entry line") {
     ZetesisLines after_cost = after_preamble();
     CHECK(
         classify_lines(after_cost, {"Answer: 1", "in(1)", "Optimization: 1", "Optimization: 1"}) ==
-        std::vector<Classification>{event::SettledAnswersFollow{}, event::Entries{"in(1)", space},
+        std::vector<Classification>{Cue::settled_answers_follow, event::Entries{"in(1)", space},
                                     event::CostReported{Cost::positional("1").value()},
                                     std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("each zetesis status word maps to its conclusion") {
     const auto [word, conclusion] = GENERATE(table<std::string_view, Event>({
-        {"SATISFIABLE", event::Satisfiable{}},
-        {"UNSATISFIABLE", event::Unsatisfiable{}},
-        {"OPTIMUM FOUND", event::OptimumProven{}},
+        {"SATISFIABLE", Cue::satisfiable},
+        {"UNSATISFIABLE", Cue::unsatisfiable},
+        {"OPTIMUM FOUND", Cue::optimum_proven},
     }));
     CAPTURE(word);
     ZetesisLines classifier = after_preamble();
     CHECK(classify_lines(classifier, {word, "Models: 0"}) ==
-          std::vector<Classification>{conclusion, event::SearchExhausted{}});
+          std::vector<Classification>{conclusion, Cue::search_exhausted});
 }
 
-TEST_CASE("zetesis's time and coverage lines are postamble") {
+TEST_CASE("zetesis's time and coverage lines are skipped") {
     ZetesisLines classifier = after_incomplete();
     CHECK(classify_lines(classifier, {"Publication: incomplete; complete model records: 1",
                                       "Search coverage: Some(Exhausted)", "",
                                       "Time: grounding 0.266 ms · solving 0.132 ms"}) ==
-          std::vector<Classification>{event::Postamble{}, event::Postamble{}, event::Postamble{},
-                                      event::Postamble{}});
+          std::vector<Classification>{Cue::skipped, Cue::skipped, Cue::skipped, Cue::skipped});
 }
 
 TEST_CASE("a proved optimum after a stopped delivery proves the optimum") {
@@ -166,8 +166,7 @@ TEST_CASE("a proved optimum after a stopped delivery proves the optimum") {
     CHECK(classify_lines(classifier, {"Publication: incomplete; complete model records: 1",
                                       "Search coverage: Some(Exhausted)",
                                       "Optimum proved; delivery incomplete"}) ==
-          std::vector<Classification>{event::Postamble{}, event::Postamble{},
-                                      event::OptimumProven{}});
+          std::vector<Classification>{Cue::skipped, Cue::skipped, Cue::optimum_proven});
 }
 
 TEST_CASE("a proved optimum anywhere else is refused") {
@@ -177,12 +176,12 @@ TEST_CASE("a proved optimum anywhere else is refused") {
     ZetesisLines after_model_count = after_incomplete();
     CHECK(classify_lines(after_model_count, {"Models: 1 (search incomplete)",
                                              "Optimum proved; optimal family incomplete"}) ==
-          std::vector<Classification>{event::SearchCutShort{},
+          std::vector<Classification>{Cue::search_cut_short,
                                       std::unexpected(LineRefusalKind::unrecognised_line)});
     ZetesisLines after_publication = after_incomplete();
     CHECK(classify_lines(after_publication, {"Publication: incomplete; complete model records: 1",
                                              "Optimum proved; delivery incomplete"}) ==
-          std::vector<Classification>{event::Postamble{},
+          std::vector<Classification>{Cue::skipped,
                                       std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
@@ -215,6 +214,6 @@ TEST_CASE("an unrecognised zetesis line is refused") {
         GENERATE("Answer: 2 (Time: 0.000s)", "Progression : [1;2]", "", "UNKNOWN");
     ZetesisLines classifier = after_preamble();
     CHECK(classify_lines(classifier, {"Answer: 1", "a", line}) ==
-          std::vector<Classification>{event::SettledAnswersFollow{}, event::Entries{"a", space},
+          std::vector<Classification>{Cue::settled_answers_follow, event::Entries{"a", space},
                                       std::unexpected(LineRefusalKind::unrecognised_line)});
 }

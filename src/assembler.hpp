@@ -115,6 +115,9 @@ class Assembler {
     // Whether the statistics show that the search was cut short.
     enum class Search : std::uint8_t { not_cut_short, cut_short };
 
+    // Takes in the cue that the transcript's next line gives.
+    std::expected<void, AssemblyFailure> take_cue(Cue cue);
+
     // Whether the open answer set awaits a line that the protocol fixes.
     [[nodiscard]] bool awaits_line() const noexcept;
 

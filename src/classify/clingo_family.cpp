@@ -16,15 +16,15 @@
 
 namespace mkatoms::clingo_family {
 
-std::optional<Event> shared_conclusion(std::string_view line) {
+std::optional<Cue> shared_conclusion(std::string_view line) {
     if (line == "SATISFIABLE") {
-        return event::Satisfiable{};
+        return Cue::satisfiable;
     }
     if (line == "UNSATISFIABLE") {
-        return event::Unsatisfiable{};
+        return Cue::unsatisfiable;
     }
     if (line == "OPTIMUM FOUND") {
-        return event::OptimumProven{};
+        return Cue::optimum_proven;
     }
     return std::nullopt;
 }
