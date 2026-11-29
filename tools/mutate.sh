@@ -2,8 +2,9 @@
 # Builds the test programs with Mull's mutants of the library and the command, runs mkatoms_tests
 # once for each mutant and mkatoms_allocation_tests once for each mutant of src/io.cpp and app, each
 # without the scaling tripwire and the tools' tests and stopping at the first failing test, writes
-# Mull's messages without its progress bars and the mutants that no program kills to mutants.txt,
-# and fails unless those mutants are the ones that tests/mutation-equivalents.txt lists.
+# Mull's messages without its progress bars and its report of the mutants that survive the runs to
+# mutants.txt, and fails unless those mutants are the ones that tests/mutation-equivalents.txt
+# lists.
 set -eu
 unset CDPATH
 
@@ -28,7 +29,7 @@ run_mull() {
             --no-output --reporters SQLite --report-dir "$build" --report-name mutants \
             "$build/tests/$1" '~[scaling]~[tool]' --abort 2>&1 || status=$?
         echo "$status" > "$build/mull-runner.status"
-    } | sed -u '/^ *\[[#-]*\] [0-9]*\/[0-9]*\. /d'
+    } | sed -u '/^ *\[[#-]*\] [0-9]*\/[0-9]*\. \(Finished in \)\{0,1\}[0-9][0-9.hms]*$/d'
     return "$(cat "$build/mull-runner.status")"
 }
 
@@ -37,9 +38,25 @@ run_mull mkatoms_tests "$source/mull.yml"
 run_mull mkatoms_allocation_tests "$source/mull-allocation-tests.yml"
 "$mull/mull-reporter" --allow-surviving --reporters IDE --report-dir "$build" \
     --report-name mutants "$build/mutants.sqlite"
-# The survivors that Mull's report lists and the listed equivalent mutants, each as
-# file:line:column: mutator; the run fails unless they are the same.
-sed -n -e "s|^$source/||" -e 's/: warning: Survived: .* \[\([a-z_]*\)\]$/: \1/p' \
-    "$build/mutants.txt" | sort > "$build/survivors.txt"
+# Mull's status of a mutant's run in which every test passed.
+passed=2
+# The survivors, the mutants every run of which passed, and the listed equivalent mutants, each as
+# file:line:column: mutator.
+/usr/bin/sqlite3 "$build/mutants.sqlite" "select substr(filename, ${#source} + 2) || ':' ||
+    line_number || ':' || column_number || ': ' || mutator from mutant group by mutant_id
+    having min(execution_status = $passed)" | sort > "$build/survivors.txt"
 grep '^[^#]' tests/mutation-equivalents.txt | cut -d : -f 1-4 | sort > "$build/equivalents.txt"
+# Fails unless Mull's report counts as many survivors, none where it lists none, and lists no
+# mutant as not covered, and then unless the survivors are the listed equivalent mutants.
+reported_count=$(sed -n 's/^\[info\] Survived mutants (\([0-9]*\)\/[0-9]*):$/\1/p' \
+    "$build/mutants.txt")
+survivor_count=$(($(wc -l < "$build/survivors.txt")))
+if [ "$survivor_count" -ne "${reported_count:-0}" ]; then
+    echo "$0: $survivor_count mutants survive, and Mull's report counts ${reported_count:-0}" >&2
+    exit 1
+fi
+if grep '^\[info\] Not Covered mutants' "$build/mutants.txt" >&2; then
+    echo "$0: Mull's report lists mutants as not covered" >&2
+    exit 1
+fi
 diff -u "$build/equivalents.txt" "$build/survivors.txt"
