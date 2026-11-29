@@ -85,9 +85,6 @@ class AnswerSet {
         Span value;
     };
 
-    // Returns where part lies in line, the text it refers to.
-    [[nodiscard]] static Span span_in(const std::string &line, std::string_view part) noexcept;
-
     // Returns the text that span covers in line.
     [[nodiscard]] static std::string_view text_of(const std::string &line, Span span) {
         return std::string_view{line} | std::views::drop(span.offset) |

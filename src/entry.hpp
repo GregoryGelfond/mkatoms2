@@ -1,12 +1,8 @@
 #ifndef MKATOMS_ENTRY_HPP
 #define MKATOMS_ENTRY_HPP
 
-#include "refusal.hpp"
-
 #include <cstdint>
-#include <expected>
 #include <string_view>
-#include <vector>
 
 namespace mkatoms {
 
@@ -23,10 +19,6 @@ struct Entry {
 
 // The text that separates the entries of an entry line: " " or ", ".
 enum class Separator : std::uint8_t { space, comma_space };
-
-// Replaces entries with those of an entry line, each referring to the line; a refusal leaves none.
-[[nodiscard]] std::expected<void, LineRefusalKind>
-split_entries(std::string_view line, Separator separator, std::vector<Entry> &entries);
 
 } // namespace mkatoms
 

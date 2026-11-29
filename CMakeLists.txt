@@ -60,7 +60,6 @@ add_library(mkatoms STATIC
     app/command_line.cpp
     src/answer_set.cpp
     src/assembler.cpp
-    src/assignment.cpp
     src/classify/brace_lines.cpp
     src/classify/clasp_lines.cpp
     src/classify/classifier.cpp
@@ -69,7 +68,6 @@ add_library(mkatoms STATIC
     src/classify/solver_table.cpp
     src/classify/zetesis_lines.cpp
     src/cost.cpp
-    src/entry.cpp
     src/escaped.cpp
     src/io.cpp
     src/refusal.cpp

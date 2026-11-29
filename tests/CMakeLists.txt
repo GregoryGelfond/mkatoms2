@@ -31,7 +31,6 @@ add_executable(mkatoms_tests
     refusal_test.cpp
     running.cpp
     scaling_test.cpp
-    separated_test.cpp
     solver_test.cpp
     term_scanner_test.cpp
     transcribe_test.cpp

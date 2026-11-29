@@ -1,11 +1,7 @@
 #ifndef MKATOMS_ASSIGNMENT_HPP
 #define MKATOMS_ASSIGNMENT_HPP
 
-#include "refusal.hpp"
-
-#include <expected>
 #include <string_view>
-#include <vector>
 
 namespace mkatoms {
 
@@ -16,11 +12,6 @@ struct Assignment {
 
     friend bool operator==(const Assignment &, const Assignment &) = default;
 };
-
-// Replaces assignments with those of an assignment line, each referring to it; a refusal
-// leaves none.
-[[nodiscard]] std::expected<void, LineRefusalKind>
-split_assignments(std::string_view line, std::vector<Assignment> &assignments);
 
 } // namespace mkatoms
 
