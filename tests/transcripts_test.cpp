@@ -3,6 +3,7 @@
 #include "mkatoms/assembler.hpp"
 #include "mkatoms/io.hpp"
 #include "mkatoms/refusal.hpp"
+#include "mkatoms/solver.hpp"
 #include "overloaded.hpp"
 #include "printing.hpp" // IWYU pragma: keep
 #include "transcribing.hpp"
@@ -16,6 +17,7 @@
 #include <cstddef>
 #include <expected>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -172,29 +174,31 @@ Reading reading_of(std::string_view recorded_case, const Options &options,
 TEST_CASE("each recorded transcript is read as expected") {
     const std::string recorded_case = GENERATE(from_range(recorded_cases()));
     DYNAMIC_SECTION("transcript " << recorded_case << " is read as expected") {
+        const std::optional<mkatoms::Solver> solver = recorded_solver(recorded_case);
         for (const Selection selection : selections) {
             CAPTURE(selection);
             const Expectation expectation = expectation_of(recorded_case, selection);
-            const Reading named = reading_of(
-                recorded_case, {.solver = recorded_solver(recorded_case), .selection = selection});
-            CHECK(named.output == recorded_file(recorded_case, expectation.output_file));
-            CHECK(named.result ==
+            const Options options{.solver = solver, .selection = selection};
+            const Reading reading = reading_of(recorded_case, options);
+            CHECK(reading.output == recorded_file(recorded_case, expectation.output_file));
+            CHECK(reading.result ==
                   first_line(recorded_file(recorded_case, expectation.status_file)));
-            const Reading recognised = reading_of(recorded_case, {.selection = selection});
-            if (holds_recognised_expectations(recorded_case)) {
-                CHECK(recognised.output ==
-                      recorded_output(recorded_case, expectation.recognised_output_file));
-                CHECK(recognised.result ==
-                      first_line(recorded_file(recorded_case, expectation.recognised_status_file)));
-            } else {
-                CHECK(recognised.output == named.output);
-                CHECK(recognised.result == named.result);
+            if (solver.has_value()) {
+                const Reading recognised = reading_of(recorded_case, {.selection = selection});
+                if (holds_recognised_expectations(recorded_case)) {
+                    CHECK(recognised.output ==
+                          recorded_output(recorded_case, expectation.recognised_output_file));
+                    CHECK(recognised.result ==
+                          first_line(
+                              recorded_file(recorded_case, expectation.recognised_status_file)));
+                } else {
+                    CHECK(recognised.output == reading.output);
+                    CHECK(recognised.result == reading.result);
+                }
             }
-            const Reading in_small_reads = reading_of(
-                recorded_case, {.solver = recorded_solver(recorded_case), .selection = selection},
-                small_chunk_bytes);
-            CHECK(in_small_reads.output == named.output);
-            CHECK(in_small_reads.result == named.result);
+            const Reading in_small_reads = reading_of(recorded_case, options, small_chunk_bytes);
+            CHECK(in_small_reads.output == reading.output);
+            CHECK(in_small_reads.result == reading.result);
         }
     }
 }
