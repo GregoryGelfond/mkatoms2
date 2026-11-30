@@ -10,9 +10,9 @@
 
 namespace mkatoms {
 
-// The protocols that the solvers print, each read by a classifier of its own: clasp's, clingcon's,
-// zetesis's, and the brace lines.
-enum class Protocol : std::uint8_t { clasp, clingcon, zetesis, brace };
+// The protocols that the solvers print, each read by a classifier of its own: clasp's, zetesis's,
+// and the brace lines.
+enum class Protocol : std::uint8_t { clasp, zetesis, brace };
 
 // A solver that mkatoms reads: its name on the command line, the test of whether a line is its
 // banner, and the protocol it prints.

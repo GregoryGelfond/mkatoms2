@@ -29,7 +29,7 @@ constexpr std::array rows{
               .name = "clingcon",
               .is_banner =
                   [](std::string_view line) noexcept { return is_clasp_banner(line, "clingcon"); },
-              .protocol = Protocol::clingcon},
+              .protocol = Protocol::clasp},
     SolverRow{.solver = Solver::zetesis,
               .name = "zetesis",
               .is_banner = is_zetesis_banner,

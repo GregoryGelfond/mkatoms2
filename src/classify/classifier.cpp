@@ -3,7 +3,6 @@
 #include "brace_lines.hpp"
 #include "clasp_lines.hpp"
 #include "classification.hpp"
-#include "clingcon_lines.hpp"
 #include "event.hpp"
 #include "refusal.hpp"
 #include "solver.hpp"
@@ -39,8 +38,6 @@ Classifier::Lines Classifier::lines_of(Protocol protocol) noexcept {
     switch (protocol) {
     case Protocol::clasp:
         return ClaspLines{};
-    case Protocol::clingcon:
-        return ClingconLines{};
     case Protocol::zetesis:
         return ZetesisLines{};
     case Protocol::brace:

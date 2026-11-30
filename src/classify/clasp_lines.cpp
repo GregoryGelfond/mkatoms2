@@ -32,6 +32,12 @@ constexpr std::string_view solving_line = "Solving...";
 // The start of the header of an updated answer set.
 constexpr std::string_view update_prefix = "Update: ";
 
+// The header of an answer set's assignment line, which clingcon prints.
+constexpr std::string_view assignment_header = "Assignment:";
+
+// The start of clingcon's cost line.
+constexpr std::string_view clingcon_cost_prefix = "Cost: ";
+
 // The start of the time that may end an answer header.
 constexpr std::string_view time_prefix = " (Time: ";
 
@@ -182,6 +188,12 @@ Classification ClaspLines::classify(std::string_view line) {
         return entry_line(line);
     case Stage::after_entries:
         return after_entries_line(line);
+    case Stage::assignment_line:
+        return assignment_line(line);
+    case Stage::after_assignments:
+        return after_assignments_line(line);
+    case Stage::after_clingcon_cost:
+        return after_answer_line(line);
     case Stage::summary:
         return summary_line(line);
     case Stage::detailed_statistics:
@@ -214,6 +226,27 @@ Classification ClaspLines::entry_line(std::string_view line) {
 }
 
 Classification ClaspLines::after_entries_line(std::string_view line) {
+    if (line == assignment_header) {
+        stage_ = Stage::assignment_line;
+        return Cue::assignments_follow;
+    }
+    return after_answer_line(line);
+}
+
+Event ClaspLines::assignment_line(std::string_view line) noexcept {
+    stage_ = Stage::after_assignments;
+    return event::Assignments{line};
+}
+
+Classification ClaspLines::after_assignments_line(std::string_view line) {
+    if (!line.starts_with(clingcon_cost_prefix)) {
+        return after_answer_line(line);
+    }
+    stage_ = Stage::after_clingcon_cost;
+    return clingo_family::reported_cost(line | std::views::drop(clingcon_cost_prefix.size()));
+}
+
+Classification ClaspLines::after_answer_line(std::string_view line) {
     stage_ = Stage::protocol;
     if (!line.starts_with(clingo_family::cost_prefix)) {
         answer_without_cost_line_ = AnswerWithoutCostLine::completed;
@@ -247,7 +280,8 @@ std::optional<LineRefusalKind> ClaspLines::answer_line_refusal(std::string_view 
                    ? LineRefusalKind::unsupported_mode
                    : LineRefusalKind::unrecognised_line;
     }
-    if (line.starts_with(clingo_family::answer_prefix)) {
+    if (line.starts_with(clingo_family::answer_prefix) || line.starts_with(assignment_header) ||
+        line.starts_with(clingcon_cost_prefix)) {
         return LineRefusalKind::unrecognised_line;
     }
     return std::nullopt;
@@ -263,7 +297,7 @@ std::optional<Cue> ClaspLines::conclusion_event(std::string_view line) {
 Classification ClaspLines::summary_line(std::string_view line) {
     const PreviousLine previous = std::exchange(previous_line_, PreviousLine::other);
     return summary_line_event(line).transform([previous](Event classified) -> Event {
-        if (previous == PreviousLine::optimum && !is_cue(classified, Cue::optimisation_reported)) {
+        if (previous == PreviousLine::optimum && classified != Event{Cue::optimisation_reported}) {
             return Cue::costs_not_optimised;
         }
         return classified;

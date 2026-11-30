@@ -4,7 +4,6 @@
 #include "brace_lines.hpp"
 #include "clasp_lines.hpp"
 #include "classification.hpp"
-#include "clingcon_lines.hpp"
 #include "event.hpp"
 #include "solver.hpp"
 #include "solver_table.hpp"
@@ -31,8 +30,8 @@ class Classifier {
     [[nodiscard]] std::optional<Event> finish() const noexcept;
 
   private:
-    // The classifier of each protocol: clasp's, clingcon's, zetesis's, or the brace lines.
-    using Lines = std::variant<ClaspLines, ClingconLines, ZetesisLines, BraceLines>;
+    // The classifier of each protocol: clasp's, zetesis's, or the brace lines.
+    using Lines = std::variant<ClaspLines, ZetesisLines, BraceLines>;
 
     // Whether the transcript's first non-blank line, the only one that may be a banner, was read.
     enum class FirstNonBlankLine : std::uint8_t { unread, read };

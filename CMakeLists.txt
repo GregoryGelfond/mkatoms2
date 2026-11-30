@@ -63,7 +63,6 @@ add_library(mkatoms STATIC
     src/classify/brace_lines.cpp
     src/classify/clasp_lines.cpp
     src/classify/classifier.cpp
-    src/classify/clingcon_lines.cpp
     src/classify/clingo_family.cpp
     src/classify/solver_table.cpp
     src/classify/zetesis_lines.cpp

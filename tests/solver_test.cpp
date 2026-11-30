@@ -163,9 +163,7 @@ TEST_CASE("an unknown solver name names no solver") {
 
 TEST_CASE("a classifier reads the lines of the solver it was made for") {
     const auto [solver, classified] = GENERATE(table<Solver, std::vector<Classification>>({
-        {Solver::clingo,
-         {Cue::answer_begins, event::Entries{"a", space},
-          std::unexpected(LineRefusalKind::unrecognised_line)}},
+        {Solver::clingo, {Cue::answer_begins, event::Entries{"a", space}, Cue::assignments_follow}},
         {Solver::clingcon,
          {Cue::answer_begins, event::Entries{"a", space}, Cue::assignments_follow}},
         {Solver::zetesis,

@@ -59,12 +59,6 @@ namespace mkatoms {
 // A classified line: its cue, or the entry line, the assignment line or the cost it carries.
 using Event = std::variant<Cue, event::Entries, event::Assignments, event::CostReported>;
 
-// Whether an event is a given cue.
-[[nodiscard]] inline bool is_cue(const Event &event, Cue cue) noexcept {
-    const Cue *const held = std::get_if<Cue>(&event);
-    return held != nullptr && *held == cue;
-}
-
 } // namespace mkatoms
 
 #endif // MKATOMS_EVENT_HPP
