@@ -209,6 +209,15 @@ TEST_CASE("an unrecognised zetesis postamble line is refused") {
           std::vector<Classification>{std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
+TEST_CASE("a zetesis postamble line that only resembles a skipped statistic is refused") {
+    const std::string_view line =
+        GENERATE("Time:", "time: 0.1 ms", "Publication", "Publications: 1");
+    CAPTURE(line);
+    ZetesisLines classifier = after_satisfiable();
+    CHECK(classify_lines(classifier, {line}) ==
+          std::vector<Classification>{std::unexpected(LineRefusalKind::unrecognised_line)});
+}
+
 TEST_CASE("an unrecognised zetesis line is refused") {
     const std::string_view line =
         GENERATE("Answer: 2 (Time: 0.000s)", "Progression : [1;2]", "", "UNKNOWN");
