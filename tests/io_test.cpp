@@ -34,7 +34,7 @@ using mkatoms::IoFailure;
 using mkatoms::LineReader;
 
 // The lines of a transcript, each copied, in order.
-using Lines = std::vector<std::string>;
+using TranscriptLines = std::vector<std::string>;
 
 // The descriptor that no open file has, which a real read rejects with EBADF.
 constexpr int no_descriptor = -1;
@@ -52,8 +52,8 @@ constexpr int no_descriptor = -1;
 }
 
 // Returns the lines a reader gives, up to the end of the input or a read failure.
-std::expected<Lines, IoFailure> lines_of(LineReader &reader) {
-    Lines lines;
+std::expected<TranscriptLines, IoFailure> lines_of(LineReader &reader) {
+    TranscriptLines lines;
     for (;;) {
         const std::expected<std::optional<std::string_view>, IoFailure> line = reader.next();
         if (!line) {
@@ -67,13 +67,13 @@ std::expected<Lines, IoFailure> lines_of(LineReader &reader) {
 }
 
 // Returns the lines of the bytes a source gives, up to the end of the input or a read failure.
-std::expected<Lines, IoFailure> lines_of(mkatoms::ByteSource &source) {
+std::expected<TranscriptLines, IoFailure> lines_of(mkatoms::ByteSource &source) {
     LineReader reader{source};
     return lines_of(reader);
 }
 
 // Returns the lines of a text served in chunks of at most chunk_bytes.
-std::expected<Lines, IoFailure> lines_of(std::string text, std::size_t chunk_bytes) {
+std::expected<TranscriptLines, IoFailure> lines_of(std::string text, std::size_t chunk_bytes) {
     ChunkedSource source{std::move(text), chunk_bytes};
     return lines_of(source);
 }
@@ -105,39 +105,41 @@ TEST_CASE("lines are split at newlines") {
     const std::size_t chunk_bytes =
         GENERATE(std::size_t{1}, std::size_t{2}, std::size_t{5}, io_chunk_bytes);
     CAPTURE(chunk_bytes);
-    CHECK(lines_of("a\nbb\nccc\n", chunk_bytes) == Lines{"a", "bb", "ccc"});
+    CHECK(lines_of("a\nbb\nccc\n", chunk_bytes) == TranscriptLines{"a", "bb", "ccc"});
 }
 
 TEST_CASE("a final line without a newline is a line") {
-    CHECK(lines_of("a\nb", io_chunk_bytes) == Lines{"a", "b"});
+    CHECK(lines_of("a\nb", io_chunk_bytes) == TranscriptLines{"a", "b"});
 }
 
 TEST_CASE("a final line without a newline is returned whole") {
     const std::string line = digit_line(io_chunk_bytes);
-    CHECK((lines_of("a\n" + line, io_chunk_bytes) == Lines{"a", line}));
+    CHECK((lines_of("a\n" + line, io_chunk_bytes) == TranscriptLines{"a", line}));
 }
 
 TEST_CASE("a carriage return before a newline is removed") {
     const std::size_t chunk_bytes = GENERATE(std::size_t{1}, io_chunk_bytes);
     CAPTURE(chunk_bytes);
-    CHECK(lines_of("a\r\nb\r\n", chunk_bytes) == Lines{"a", "b"});
+    CHECK(lines_of("a\r\nb\r\n", chunk_bytes) == TranscriptLines{"a", "b"});
 }
 
 TEST_CASE("a carriage return not before a newline is kept") {
-    CHECK(lines_of("a\rb\nc\r", io_chunk_bytes) == Lines{"a\rb", "c\r"});
+    CHECK(lines_of("a\rb\nc\r", io_chunk_bytes) == TranscriptLines{"a\rb", "c\r"});
 }
 
 TEST_CASE("a line longer than a read is returned whole") {
     constexpr std::size_t line_bytes = std::size_t{3} << 20U;
     constexpr std::size_t read_bytes = std::size_t{1} << 10U;
     const std::string line = digit_line(line_bytes);
-    CHECK((lines_of(line + "\nb\n", read_bytes) == Lines{line, "b"}));
+    CHECK((lines_of(line + "\nb\n", read_bytes) == TranscriptLines{line, "b"}));
 }
 
-TEST_CASE("an empty input has no lines") { CHECK(lines_of("", io_chunk_bytes) == Lines{}); }
+TEST_CASE("an empty input has no lines") {
+    CHECK(lines_of("", io_chunk_bytes) == TranscriptLines{});
+}
 
 TEST_CASE("an empty line is a line") {
-    CHECK(lines_of("\na\n\n", io_chunk_bytes) == Lines{"", "a", ""});
+    CHECK(lines_of("\na\n\n", io_chunk_bytes) == TranscriptLines{"", "a", ""});
 }
 
 TEST_CASE("line numbers count from one") {
@@ -152,7 +154,7 @@ TEST_CASE("line numbers count from one") {
 TEST_CASE("the end of the input keeps the last line's number") {
     ChunkedSource source{"a\nb", io_chunk_bytes};
     LineReader reader{source};
-    REQUIRE(lines_of(reader) == Lines{"a", "b"});
+    REQUIRE(lines_of(reader) == TranscriptLines{"a", "b"});
     CHECK(reader.line_number() == 2);
 }
 
