@@ -1,6 +1,5 @@
-#include "solver.hpp"
+#include "classify/solvers.hpp"
 
-#include "classify/classifier.hpp"
 #include "classifying.hpp"
 #include "entry.hpp"
 #include "event.hpp"
@@ -75,6 +74,19 @@ TEST_CASE("a banner with any dotted version recognises its solver") {
     CHECK(mkatoms::recognise(banner) == solver);
 }
 
+TEST_CASE("a banner recognises its solver whatever follows its version") {
+    const auto [banner, solver] = GENERATE(table<std::string_view, Solver>({
+        {"clingo version 5.8.2 (release)", Solver::clingo},
+        {"clingcon version 5.2.1-dev", Solver::clingcon},
+        {"zetesis 0.8.0", Solver::zetesis},
+        {"zetesis 0.8.0 x", Solver::zetesis},
+        {"DLV 2.1 beta", Solver::dlv},
+        {"WASP 2.0 [script: PYTHON]", Solver::wasp},
+    }));
+    CAPTURE(banner);
+    CHECK(mkatoms::recognise(banner) == solver);
+}
+
 TEST_CASE("every recorded banner recognises its solver") {
     const Solver solver =
         GENERATE(Solver::clingo, Solver::clingcon, Solver::zetesis, Solver::dlv, Solver::wasp);
@@ -129,9 +141,9 @@ TEST_CASE("a program line is not recognised") {
 TEST_CASE("a line resembling a banner is not recognised") {
     const std::string_view line = GENERATE(
         "clingo version release", "", "clingo version", "clingo 5.8.2", "clingo version 5",
-        "clingcon version 5.", "clingcon version .2", "zetesis f(\" |\")", "zetesis 0.8.0",
-        "zetesis 0.8.0 x", "zetesis  | MIT License", "zetesis 0. |", "DLV 2", "DLV x.1", "DLV .1",
-        "DLV 2 x", "WASP 2", "WASP x.0", "WASP2.0", "answer: 1", "a, b}", "gringo version 5.8.2",
+        "clingcon version 5.", "clingcon version .2", "zetesis f(\" |\")", "zetesis  | MIT License",
+        "zetesis 0. |", "DLV 2", "DLV 2.", "DLV 2.x", "DLV x.1", "DLV .1", "DLV 2 x", "WASP 2",
+        "WASP 2.", "WASP x.0", "WASP2.0", "answer: 1", "a, b}", "gringo version 5.8.2",
         "clingo release 5.8.2", "Zetesis 0.8.0 | MIT License", "clingo version 5x8");
     CAPTURE(line);
     CHECK_FALSE(mkatoms::recognise(line).has_value());
@@ -145,13 +157,13 @@ TEST_CASE("every solver name round-trips") {
         {Solver::dlv, "dlv"},
         {Solver::wasp, "wasp"},
     }));
-    CHECK(mkatoms::solver_name(solver) == name);
+    CHECK(mkatoms::row_of(solver).name == name);
     CHECK(mkatoms::solver_named(name) == solver);
 }
 
-TEST_CASE("the solver names are clingo, clingcon, zetesis, dlv and wasp, in that order") {
+TEST_CASE("the solver table names clingo, clingcon, zetesis, dlv and wasp, in that order") {
     CHECK(std::ranges::equal(
-        mkatoms::solver_names(),
+        mkatoms::solver_table() | std::views::transform(&mkatoms::SolverRow::name),
         std::vector<std::string_view>{"clingo", "clingcon", "zetesis", "dlv", "wasp"}));
 }
 

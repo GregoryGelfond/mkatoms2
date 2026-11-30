@@ -2,13 +2,11 @@
 
 #include "answer_set.hpp"
 #include "assembler.hpp"
-#include "classify/classifier.hpp"
-#include "classify/solver_table.hpp"
+#include "classify/solvers.hpp"
 #include "event.hpp"
 #include "io.hpp"
 #include "lifetime.hpp"
 #include "refusal.hpp"
-#include "solver.hpp"
 #include "view.hpp"
 
 #include <cstddef>

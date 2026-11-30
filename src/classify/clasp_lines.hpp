@@ -11,9 +11,6 @@
 
 namespace mkatoms {
 
-// Whether a line is a clasp-based solver's banner: banner_name, " version " and a version.
-[[nodiscard]] bool is_clasp_banner(std::string_view line, std::string_view banner_name) noexcept;
-
 // Whether a line is an answer header that states the time its answer set was found.
 [[nodiscard]] bool is_timed_answer_header(std::string_view line) noexcept;
 

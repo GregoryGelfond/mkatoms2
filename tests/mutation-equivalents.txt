@@ -3,10 +3,9 @@
 # mutant that its runs kill or that Mull does not make.
 app/command.cpp:92:9: cxx_remove_void_call: std::unreachable() follows a switch that returns for every request
 src/assembler.cpp:88:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every cue
-src/classify/brace_lines.cpp:82:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every stage
-src/classify/clasp_lines.cpp:202:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every stage
-src/classify/clasp_lines.cpp:339:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every meaning
-src/classify/classifier.cpp:46:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every protocol
-src/classify/zetesis_lines.cpp:126:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every stage
+src/classify/brace_lines.cpp:71:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every stage
+src/classify/clasp_lines.cpp:190:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every stage
+src/classify/clasp_lines.cpp:327:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every meaning
+src/classify/zetesis_lines.cpp:109:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every stage
 src/term_scanner.cpp:127:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every state
 src/term_scanner.cpp:169:5: cxx_remove_void_call: the mutant removes the call to std::terminate on the path where pop_back throws, which it never does

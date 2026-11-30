@@ -1,7 +1,7 @@
 // The DLV family's lines, as alviano/wasp@4332268 src/outputBuilders/ and DLV 2.1.2 print them.
 #include "classify/brace_lines.hpp"
 
-#include "classify/classifier.hpp"
+#include "classify/solvers.hpp"
 
 #include "classifying.hpp"
 #include "cost.hpp"
@@ -9,7 +9,6 @@
 #include "event.hpp"
 #include "printing.hpp" // IWYU pragma: keep
 #include "refusal.hpp"
-#include "solver.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>

@@ -62,15 +62,13 @@ add_library(mkatoms STATIC
     src/assembler.cpp
     src/classify/brace_lines.cpp
     src/classify/clasp_lines.cpp
-    src/classify/classifier.cpp
     src/classify/clingo_family.cpp
-    src/classify/solver_table.cpp
+    src/classify/solvers.cpp
     src/classify/zetesis_lines.cpp
     src/cost.cpp
     src/escaped.cpp
     src/io.cpp
     src/refusal.cpp
-    src/solver.cpp
     src/term_scanner.cpp
     src/transcribe.cpp
     src/view.cpp

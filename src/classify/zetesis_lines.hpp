@@ -11,9 +11,6 @@
 
 namespace mkatoms {
 
-// Whether a line is zetesis's banner: zetesis, its version, then " |".
-[[nodiscard]] bool is_zetesis_banner(std::string_view line) noexcept;
-
 // Classifies zetesis's output lines.
 class ZetesisLines : public clingo_family::EndGivesNoEvent {
   public:

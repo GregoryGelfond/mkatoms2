@@ -1,9 +1,8 @@
 #include "input_header.hpp"
 
 #include "assembler.hpp"
-#include "classify/solver_table.hpp"
+#include "classify/solvers.hpp"
 #include "io.hpp"
-#include "solver.hpp"
 #include "transcribe.hpp"
 #include "view.hpp"
 

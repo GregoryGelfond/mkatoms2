@@ -2,9 +2,9 @@
 #define MKATOMS_TRANSCRIBE_HPP
 
 #include "assembler.hpp"
+#include "classify/solvers.hpp"
 #include "io.hpp"
 #include "refusal.hpp"
-#include "solver.hpp"
 #include "view.hpp"
 
 #include <expected>

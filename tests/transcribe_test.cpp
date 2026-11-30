@@ -1,10 +1,10 @@
 #include "transcribe.hpp"
 
 #include "assembler.hpp"
+#include "classify/solvers.hpp"
 #include "io.hpp"
 #include "printing.hpp" // IWYU pragma: keep
 #include "refusal.hpp"
-#include "solver.hpp"
 #include "streaming.hpp"
 #include "transcribing.hpp"
 #include "view.hpp"

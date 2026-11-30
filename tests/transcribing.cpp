@@ -1,7 +1,7 @@
 #include "transcribing.hpp"
 
 #include "assembler.hpp"
-#include "solver.hpp"
+#include "classify/solvers.hpp"
 #include "streaming.hpp"
 #include "transcribe.hpp"
 

@@ -1,6 +1,6 @@
 #include "assembler.hpp"
+#include "classify/solvers.hpp"
 #include "running.hpp"
-#include "solver.hpp"
 #include "transcribing.hpp"
 #include "view.hpp"
 
@@ -187,7 +187,7 @@ std::string with_k_from_one(std::string_view output, const OptionSet &option_set
 std::string mkatoms_arguments(std::string_view recorded_case, const OptionSet &option_set) {
     const std::optional<mkatoms::Solver> solver = recorded_solver(recorded_case);
     const std::string named_solver =
-        solver ? "-s " + std::string{mkatoms::solver_name(*solver)} + " " : std::string{};
+        solver ? "-s " + std::string{mkatoms::row_of(*solver).name} + " " : std::string{};
     return named_solver + std::string{option_set.arguments};
 }
 

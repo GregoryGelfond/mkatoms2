@@ -2,8 +2,8 @@
 #define MKATOMS_TESTS_TRANSCRIBING_HPP
 
 #include "assembler.hpp"
+#include "classify/solvers.hpp"
 #include "io.hpp"
-#include "solver.hpp"
 #include "transcribe.hpp"
 
 #include <cstddef>

@@ -3,13 +3,13 @@
 
 #include "assembler.hpp"
 #include "assignment.hpp"
+#include "classify/solvers.hpp"
 #include "command.hpp"
 #include "command_line.hpp"
 #include "entry.hpp"
 #include "event.hpp"
 #include "io.hpp"
 #include "refusal.hpp"
-#include "solver.hpp"
 #include "transcribe.hpp"
 #include "view.hpp"
 
@@ -47,7 +47,7 @@ namespace Catch {
 // Prints a solver as its name on the command line.
 template <> struct StringMaker<mkatoms::Solver> {
     static std::string convert(mkatoms::Solver solver) {
-        return std::string{mkatoms::solver_name(solver)};
+        return std::string{mkatoms::row_of(solver).name};
     }
 };
 

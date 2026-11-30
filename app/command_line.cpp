@@ -1,9 +1,9 @@
 #include "command_line.hpp"
 
 #include "assembler.hpp"
+#include "classify/solvers.hpp"
 #include "escaped.hpp"
 #include "lifetime.hpp"
-#include "solver.hpp"
 #include "view.hpp"
 
 #include <algorithm>
@@ -246,9 +246,9 @@ parse_command_line(std::span<const std::string_view> arguments) {
 }
 
 std::string usage_text() {
-    const std::string solver_names = mkatoms::solver_names() |
-                                     std::views::join_with(std::string_view{" | "}) |
-                                     std::ranges::to<std::string>();
+    const std::string solver_names =
+        mkatoms::solver_table() | std::views::transform(&mkatoms::SolverRow::name) |
+        std::views::join_with(std::string_view{" | "}) | std::ranges::to<std::string>();
     return std::format(R"(mkatoms [OPTION]... < SOLVER-OUTPUT
 
   -a, --facts              write each atom as a fact; marker %%endmodel

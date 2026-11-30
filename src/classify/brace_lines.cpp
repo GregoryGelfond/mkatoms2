@@ -2,12 +2,10 @@
 
 #include "classification.hpp"
 #include "cost.hpp"
-#include "digits.hpp"
 #include "entry.hpp"
 #include "event.hpp"
 #include "refusal.hpp"
 
-#include <cstddef>
 #include <expected>
 #include <optional>
 #include <ranges>
@@ -54,15 +52,6 @@ Classification reported_cost(std::string_view pairs) {
 }
 
 } // namespace
-
-bool is_brace_banner(std::string_view line, std::string_view banner_prefix) noexcept {
-    if (!line.starts_with(banner_prefix)) {
-        return false;
-    }
-    const std::string_view version = line | std::views::drop(banner_prefix.size());
-    const std::size_t major_length = leading_digit_count(version);
-    return major_length != 0 && (version | std::views::drop(major_length)).starts_with('.');
-}
 
 bool is_brace_line(std::string_view line) noexcept {
     return line.starts_with(opening_brace) && line.ends_with(closing_brace);

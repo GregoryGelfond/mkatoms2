@@ -20,9 +20,6 @@ namespace mkatoms {
 
 namespace {
 
-// The text between a clasp-based solver's name and its version in its banner.
-constexpr std::string_view version_mark = " version ";
-
 // The start of the line that names the input.
 constexpr std::string_view reading_prefix = "Reading from ";
 
@@ -162,15 +159,6 @@ std::optional<AnswerHeader> answer_header_of(std::string_view line) {
 }
 
 } // namespace
-
-bool is_clasp_banner(std::string_view line, std::string_view banner_name) noexcept {
-    if (!line.starts_with(banner_name)) {
-        return false;
-    }
-    const std::string_view rest = line | std::views::drop(banner_name.size());
-    return rest.starts_with(version_mark) &&
-           clingo_family::begins_with_version(rest | std::views::drop(version_mark.size()));
-}
 
 // NOLINTNEXTLINE(bugprone-exception-escape): transform reads the value only once there is one
 bool is_timed_answer_header(std::string_view line) noexcept {

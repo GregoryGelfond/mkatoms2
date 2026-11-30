@@ -10,9 +10,6 @@
 
 namespace mkatoms {
 
-// Whether a line is the banner of a DLV family solver: banner_prefix, a version's digits, a dot.
-[[nodiscard]] bool is_brace_banner(std::string_view line, std::string_view banner_prefix) noexcept;
-
 // Whether a line is a brace line: an entry line between braces, such as {a, b}.
 [[nodiscard]] bool is_brace_line(std::string_view line) noexcept;
 

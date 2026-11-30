@@ -8,7 +8,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cstddef>
 #include <expected>
 #include <optional>
 #include <ranges>
@@ -18,12 +17,6 @@
 namespace mkatoms {
 
 namespace {
-
-// The text before zetesis's version in its banner.
-constexpr std::string_view banner_prefix = "zetesis ";
-
-// The text after zetesis's version in its banner.
-constexpr std::string_view version_end = " |";
 
 // The start of the line that names the backend.
 constexpr std::string_view backend_prefix = "Backend: ";
@@ -97,16 +90,6 @@ bool starts_or_concludes(std::string_view line) {
 }
 
 } // namespace
-
-bool is_zetesis_banner(std::string_view line) noexcept {
-    if (!line.starts_with(banner_prefix)) {
-        return false;
-    }
-    const std::string_view rest = line | std::views::drop(banner_prefix.size());
-    const std::size_t version_length = rest.find(' ');
-    return clingo_family::begins_with_version(rest) && version_length != std::string_view::npos &&
-           (rest | std::views::drop(version_length)).starts_with(version_end);
-}
 
 Classification ZetesisLines::classify(std::string_view line) {
     switch (stage_) {
