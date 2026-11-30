@@ -157,10 +157,12 @@ TEST_CASE("the argument -- ends the options") {
     CHECK(parsed({"--"}) == transcribing({}));
     CHECK(parsed({"--", "x"}) == misused("unexpected argument 'x'"));
     CHECK(parsed({"--", "-a"}) == misused("unexpected argument '-a'"));
+    CHECK(parsed({"--", "--help"}) == misused("unexpected argument '--help'"));
 }
 
 TEST_CASE("the first usage error is the one reported") {
     CHECK(parsed({"-q", "transcript.txt"}) == misused("unknown option '-q'"));
+    CHECK(parsed({"-qz"}) == misused("unknown option '-q'"));
 }
 
 TEST_CASE("the options -h and --help request help, whatever else is given") {
@@ -171,6 +173,7 @@ TEST_CASE("the options -h and --help request help, whatever else is given") {
         {"--version", "--help"},
         {"--help", "-V"},
         {"-q", "--help"},
+        {"-qh"},
         {"--solver=gringo", "-h"},
         {"-h", "transcript.txt"},
     }));
