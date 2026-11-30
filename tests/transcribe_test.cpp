@@ -161,7 +161,7 @@ TEST_CASE("the excerpt of a refused line cuts a character at its 80th byte") {
 
 TEST_CASE("a second transcript after the first is refused") {
     CHECK(transcribed(std::string{two_answer_sets} + std::string{two_answer_sets}).result ==
-          refused(9, LineRefusalKind::unsupported_mode, "clingo version 5.8.2"));
+          refused(9, LineRefusalKind::unrecognised_line, "clingo version 5.8.2"));
 }
 
 TEST_CASE("crlf and lf transcripts give the same bytes") {

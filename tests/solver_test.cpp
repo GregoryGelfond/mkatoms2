@@ -196,36 +196,36 @@ TEST_CASE("another solver's banner after the conclusion is refused") {
           std::vector<Classification>{Cue::skipped, Cue::skipped, Cue::skipped, Cue::answer_begins,
                                       event::Entries{"a", space}, Cue::satisfiable, Cue::skipped,
                                       Cue::search_exhausted, Cue::skipped,
-                                      std::unexpected(LineRefusalKind::unsupported_mode)});
+                                      std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
-TEST_CASE("a banner in the detailed statistics is refused as unsupported") {
+TEST_CASE("a banner in the detailed statistics is refused as an unrecognised line") {
     Classifier classifier{Solver::clingo};
     CHECK(classify_lines(classifier, {"clingo version 5.8.2", "Solving...", "UNSATISFIABLE", "",
                                       "Models       : 0", "============ Thread Stats ============",
                                       "clingo version 5.8.2"}) ==
           std::vector<Classification>{Cue::skipped, Cue::skipped, Cue::unsatisfiable, Cue::skipped,
                                       Cue::search_exhausted, Cue::skipped,
-                                      std::unexpected(LineRefusalKind::unsupported_mode)});
+                                      std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("a banner after the first non-blank line is refused wherever it stands") {
     Classifier in_preamble{Solver::wasp};
     CHECK(classify_lines(in_preamble, {"WASP 2.0", "", "DLV 2.1.2"}) ==
           std::vector<Classification>{Cue::skipped, Cue::skipped,
-                                      std::unexpected(LineRefusalKind::unsupported_mode)});
+                                      std::unexpected(LineRefusalKind::unrecognised_line)});
     Classifier as_entry_line{Solver::clingo};
     CHECK(classify_lines(as_entry_line, {"clingo version 5.8.2", "Solving...",
                                          "Answer: 1 (Time: 0.000s)", "clingo version 5.8.2"}) ==
           std::vector<Classification>{Cue::skipped, Cue::skipped, Cue::answer_begins,
-                                      std::unexpected(LineRefusalKind::unsupported_mode)});
+                                      std::unexpected(LineRefusalKind::unrecognised_line)});
     Classifier after_entries{Solver::zetesis};
     CHECK(classify_lines(after_entries,
                          {"zetesis 0.8.0 | Copyright (c) 2026 Gregory Gelfond | MIT License",
                           "Answer: 1", "a", "clingcon version 5.2.1"}) ==
           std::vector<Classification>{Cue::skipped, Cue::settled_answers_follow,
                                       event::Entries{"a", space},
-                                      std::unexpected(LineRefusalKind::unsupported_mode)});
+                                      std::unexpected(LineRefusalKind::unrecognised_line)});
 }
 
 TEST_CASE("an entry line that begins like a banner is read as entries") {

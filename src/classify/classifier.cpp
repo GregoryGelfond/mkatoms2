@@ -22,7 +22,7 @@ Classifier::Classifier(Solver solver) : lines_{lines_of(row_of(solver).protocol)
 
 Classification Classifier::classify(std::string_view line) {
     if (first_non_blank_line_ == FirstNonBlankLine::read && solver_of_banner(line)) {
-        return std::unexpected(LineRefusalKind::unsupported_mode);
+        return std::unexpected(LineRefusalKind::unrecognised_line);
     }
     if (!line.empty()) {
         first_non_blank_line_ = FirstNonBlankLine::read;
