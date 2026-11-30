@@ -5,7 +5,6 @@
 #include "assignment.hpp"
 #include "classify/solvers.hpp"
 #include "command.hpp"
-#include "command_line.hpp"
 #include "entry.hpp"
 #include "event.hpp"
 #include "io.hpp"

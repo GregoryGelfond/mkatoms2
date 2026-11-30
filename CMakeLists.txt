@@ -57,7 +57,6 @@ include(cmake/warnings.cmake)
 
 add_library(mkatoms STATIC
     app/command.cpp
-    app/command_line.cpp
     src/answer_set.cpp
     src/assembler.cpp
     src/classify/brace_lines.cpp

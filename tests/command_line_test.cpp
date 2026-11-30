@@ -1,4 +1,4 @@
-#include "command_line.hpp"
+#include "command.hpp"
 
 #include "assembler.hpp"
 #include "classify/solvers.hpp"

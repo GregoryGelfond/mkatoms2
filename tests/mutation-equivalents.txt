@@ -1,7 +1,6 @@
 # The mutants that no test can kill, since none changes what mkatoms does, one to a line, as
 # file:line:column: mutator: why. The mutation run fails on any other survivor, and on a listed
 # mutant that its runs kill or that Mull does not make.
-app/command.cpp:92:9: cxx_remove_void_call: std::unreachable() follows a switch that returns for every request
 src/assembler.cpp:88:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every cue
 src/classify/brace_lines.cpp:71:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every stage
 src/classify/clasp_lines.cpp:190:5: cxx_remove_void_call: std::unreachable() follows a switch that returns for every stage
