@@ -195,7 +195,7 @@ TEST_CASE("the usage shows the synopsis and every option") {
           "  -a, --facts              write each atom as a fact; marker %%endmodel\n"
           "  -m, --meta-model         write entries as holds_in(E,K), K numbering the answer sets\n"
           "  -n, --no-marker          omit the end-of-answer-set marker\n"
-          "  -x, --all-answer-sets    keep every reported answer set; ignore optimisation\n"
+          "  -x, --all-answer-sets    keep every reported answer set, not only the optimal ones\n"
           "  -s, --solver=NAME        clingo | clingcon | zetesis | dlv | wasp   (default: "
           "recognise)\n"
           "  -h, --help               print usage and exit\n"

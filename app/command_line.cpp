@@ -254,7 +254,7 @@ std::string usage_text() {
   -a, --facts              write each atom as a fact; marker %%endmodel
   -m, --meta-model         write entries as holds_in(E,K), K numbering the answer sets
   -n, --no-marker          omit the end-of-answer-set marker
-  -x, --all-answer-sets    keep every reported answer set; ignore optimisation
+  -x, --all-answer-sets    keep every reported answer set, not only the optimal ones
   -s, --solver=NAME        {}   (default: recognise)
   -h, --help               print usage and exit
   -V, --version            print the version and exit
