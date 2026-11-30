@@ -44,7 +44,7 @@ constexpr std::string_view answer_limit_reached = " (answer limit reached)";
 constexpr std::string_view search_incomplete = " (search incomplete)";
 
 // The starts of the statistics that do not change the run's meaning.
-constexpr std::array<std::string_view, 2> skipped_prefixes{"Time: ", "Publication: "};
+constexpr auto skipped_prefixes = std::to_array<std::string_view>({"Time: ", "Publication: "});
 
 // The start of the statistic stating how far a search whose delivery stopped got.
 constexpr std::string_view coverage_prefix = "Search coverage: ";
